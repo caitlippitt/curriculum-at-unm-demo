@@ -10,6 +10,8 @@ With particular thanks to Fred Gibbs and the CEDAR project contributors for deve
 
 Thank you to the members of UNM's Faculty Senate Academic Council for their ongoing work and conversations about improving curricular design and review, and to the GitHub and broader open-source community for enabling collaborative software development, documentation, and shared methods.
 
+We also acknowledge faculty colleagues who have shared their experience through UNM's Escalera curricular redesign discussions. Their insights inform the original, general planning guidance in the curricular design workbench; internal proposals, presentations and departmental data are not reproduced. See [DESIGN_WORKBENCH.md](DESIGN_WORKBENCH.md).
+
 These acknowledgments do not imply endorsement, sponsorship, formal collaboration, approval, or responsibility on the part of any of the named individuals, communities, or institutions.
 
 ## CEDAR citation and source use

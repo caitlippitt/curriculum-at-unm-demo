@@ -46,3 +46,25 @@ const profileHtml=fs.readFileSync(root+'/unit-profiles.html','utf8');
 assert(profileHtml.includes('src="dependency-data.js"')&&profileHtml.includes('src="impact-model.js"'));
 assert(profileHtml.indexOf('src="impact-model.js"')<profileHtml.indexOf('src="unit-profiles.js"'));
 console.log('Course impact evidence and rule semantics passed.');
+
+/* Design workbench: ten stages and local brief export. */
+const designModel=require(root+'/design-model.js');
+assert.equal(designModel.stages.length,10);
+assert.equal(new Set(designModel.stages.map(s=>s.id)).size,10);
+assert(designModel.stages.every(s=>s.questions.length===3&&s.output&&s.purpose));
+const designRecords={diagnose:{status:'Decision documented',evidence:'First source\nSecond source',decision:'Compare options'},purpose:{status:'In discussion'},sustain:{status:'Revisit'}};
+const designProgress=designModel.progress(designRecords);
+assert.equal(designProgress['Decision documented'],1);
+assert.equal(designProgress['In discussion'],1);
+assert.equal(designProgress.Revisit,1);
+assert.equal(designProgress['Not started'],7);
+assert.equal(designModel.progress({diagnose:{status:'Approved'}})['Not started'],10);
+const designBrief=designModel.brief({unit:'Example department',scope:'Example degree'},designRecords);
+assert(designBrief.includes('Example department')&&designBrief.includes('Example degree'));
+assert(designBrief.includes('First source\nSecond source'));
+assert(designBrief.includes('Not entered'));
+assert(designModel.stages.every(s=>designBrief.includes(s.title)));
+const workbenchHtml=fs.readFileSync(root+'/design-workbench.html','utf8');
+assert(workbenchHtml.indexOf('src="design-model.js"')<workbenchHtml.indexOf('src="design-workbench.js"'));
+assert(html.split('href="design-workbench.html"').length>=3);
+console.log('Design workbench model, local export and navigation passed.');

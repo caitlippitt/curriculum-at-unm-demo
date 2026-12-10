@@ -13,4 +13,4 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - run: node --check catalog-data.js && node --check catalog-app.js && node tests/verify.cjs && node --check history-data.js && node --check history-app.js && node tests/verify-history.cjs && node --check landscape-model.js && node --check landscape-app.js && node tests/verify-landscape.cjs
+      - run: node --check catalog-data.js && node --check catalog-app.js && node tests/verify.cjs && node --check history-data.js && node --check history-app.js && node tests/verify-history.cjs && node --check landscape-model.js && node --check landscape-app.js && node tests/verify-landscape.cjs && node --check requirements-model.js && node --check requirements-app.js && node tests/verify-requirements.cjs

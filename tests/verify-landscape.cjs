@@ -1,6 +1,6 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict'),M=require('../landscape-model.js');
 const sb={window:{}};vm.runInNewContext(fs.readFileSync('catalog-data.js','utf8'),sb);const d=sb.window.CurriculumCatalog,r=d.records;
-assert.equal(r.length,439);const mapped=r.filter(x=>x.department);assert.equal(mapped.length,113);
+assert.equal(r.length,439);const mapped=r.filter(x=>x.department);assert.equal(mapped.length,179);
 assert.equal(M.entities(r,'group').reduce((s,u)=>s+u.rows.length,0),r.length);assert.equal(M.entities(r,'department').reduce((s,u)=>s+u.rows.length,0),mapped.length);
 const g=M.entities(r,'department').find(u=>u.label==='Geography & Environmental Studies');assert(g);for(const a of ['BA','BS','MS','PhD','Minor'])assert(g.rows.some(x=>x.name==='Geography'&&x.award===a));assert(g.rows.filter(x=>x.award==='MS'||x.award==='PhD').every(x=>d.sources[x.departmentSource]));
 assert(M.classify('Geographic Information Science (GIS/GIScience)').some(t=>t.id==='spatial'));assert(M.classify('Environmental Planning & Design').some(t=>t.id==='earth'));assert(!M.classify('Retail').some(t=>t.id==='data'));assert(!M.classify('Artisan').some(t=>t.id==='arts'));assert(M.classify('Environmental Planning & Design').length>1);

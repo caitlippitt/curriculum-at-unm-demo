@@ -21,3 +21,28 @@ for(const [,href] of html.matchAll(/href="((?!https?:|#|mailto:)[^"#]+)(?:#[^"]*
 for(const view of ['explore','collaboration'])assert(html.includes('id="hub-'+view+'"'));
 assert(html.includes('Copyright (c) 2025 Cedar Project Contributors'));
 console.log('Atlas navigation, source acknowledgment and local links passed.');
+
+/* Course-impact lookup: exact codes, AND/OR semantics and edition boundaries. */
+const impactModel=require(root+'/impact-model.js');
+const impactSandbox={window:{}};
+vm.runInNewContext(fs.readFileSync(root+'/requirements-data.js','utf8'),impactSandbox);
+vm.runInNewContext(fs.readFileSync(root+'/dependency-data.js','utf8'),impactSandbox);
+const reqEvidence=impactSandbox.window.CurriculumRequirements, depEvidence=impactSandbox.window.CurriculumDependencyEvidence;
+let result=impactModel.lookup(reqEvidence,depEvidence,' geog  381l ',2022);
+assert.equal(result.code,'GEOG 381L');assert.equal(result.valid,true);
+assert(result.programs.length>0);
+assert(result.downstream.some(x=>x.rule.course==='GEOG 427'&&x.relation==='Required named reference'));
+assert(result.downstream.some(x=>x.rule.course==='GEOG 421L'&&x.relation==='Alternative / permission option'));
+assert(result.downstream.some(x=>x.rule.course==='GEOG 485L'&&impactModel.ruleText(x.rule).includes('Instructor permission')));
+result=impactModel.lookup(reqEvidence,depEvidence,'GEOG 320',2022);
+assert(result.upstream.some(r=>impactModel.ruleText(r)==='GEOG 1160 AND GEOG 1160L'));
+result=impactModel.lookup(reqEvidence,depEvidence,'GEOG 381L',2021);
+assert.equal(result.ruleCoverageAvailable,false);assert.equal(result.downstream.length,0);assert.equal(result.upstream.length,0);
+result=impactModel.lookup(reqEvidence,depEvidence,'GEOG 1160L',2022);
+assert(result.upstream.some(r=>r.type==='pre-or-corequisite'));assert(result.genEd.some(r=>r.area==='III'));
+assert.equal(impactModel.lookup(reqEvidence,depEvidence,'ZZZZ 9999',2022).programs.length,0);
+assert.equal(impactModel.lookup(reqEvidence,depEvidence,'<script>',2022).valid,false);
+const profileHtml=fs.readFileSync(root+'/unit-profiles.html','utf8');
+assert(profileHtml.includes('src="dependency-data.js"')&&profileHtml.includes('src="impact-model.js"'));
+assert(profileHtml.indexOf('src="impact-model.js"')<profileHtml.indexOf('src="unit-profiles.js"'));
+console.log('Course impact evidence and rule semantics passed.');

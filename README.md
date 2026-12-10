@@ -18,3 +18,7 @@ Open index.html via a static local server or GitHub Pages. catalog-data.js store
 ## Attribution
 
 The design and implementation strategy of Fred Gibbs and the CEDAR project contributors informed this complementary independent resource. Acknowledgments and the applicable CEDAR MIT license notice are retained on the Sources & Methods page. Original project licensing is pending.
+
+## Historical curriculum
+
+See [historical methodology](HISTORY.md) and `history.html`. The central catalog summary pilot compares 2021–2022 and 2022–2023; later snapshots are explicitly not extracted. Its counts must not be mixed with the current directory's different scope.

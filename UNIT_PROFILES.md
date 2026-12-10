@@ -17,3 +17,9 @@ Current published directory listings are not an authoritative active-program inv
 - Release gate: verify browser interaction, mobile layout, source accuracy, accessibility and Pages deployment before merging changes.
 
 Next priority: authoritative versioned current requirements and course prerequisite/corequisite rules; then broader coverage of A&S and other academic units. Keep explicit unresolved mappings, evidence scopes and data freshness for every dataset.
+
+## Course-change evidence lookup
+
+The interactive lookup uses exact code matches and preserves three independent evidence layers: captured compulsory program requirements for the selected historical edition; selected Geography prerequisite/pre-or-corequisite rules from 2022–2023; and selected General Education observations dated 2026–2027. Prerequisite data for 2022–2023 are not silently carried backward or forward to other editions. Alternative (OR) options and separate permission restrictions are visible in the full rule. The lookup does not expand elective ranges, infer current program ownership, traverse indirect dependencies, calculate curricular complexity, or identify every program affected by a change. No match is not evidence of no impact. See dependency-data.js for source locators.
+
+The consultation checklist is a local, unsaved planning aid; CEDAR and Kuali remain authoritative for their respective institutional processes and data. Review current catalog sources and discuss potential effects with affected units.

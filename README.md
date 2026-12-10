@@ -67,3 +67,7 @@ The expanded historical pilot contains 23 program versions across ten academic d
 ## Course-change consultation pilot
 
 The academic-unit profile's course-change evidence lookup now connects the historical required-course index with selected, explicitly dated Geography prerequisite rules and a separately dated General Education list. Its checklist supports cross-unit consultation rather than approval decisions. See [UNIT_PROFILES.md](UNIT_PROFILES.md) for scope and limitations.
+
+## Curricular design workbench
+
+Area 02 includes a ten-stage interactive faculty planning worksheet with discussion prompts, suggested deliverables, evidence links, self-reported status and a locally generated Markdown working brief. It is informed by faculty curricular redesign experience, including Escalera discussions, but is independent guidance, not an official Escalera or UNM template. Entries are held only in the page and cleared on refresh. See [DESIGN_WORKBENCH.md](DESIGN_WORKBENCH.md).

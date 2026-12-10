@@ -1,4 +1,4 @@
-/* Published program listings, with source references and scope. */
+/* Published program listings; sources and scope included. */
 window.CurriculumCatalog = {
   "retrieved": "2026-12-10",
   "scope": "Published program listings; not a certified catalog inventory or unique credential count",
@@ -122,6 +122,106 @@ window.CurriculumCatalog = {
     "geog-grad-phd": [
       "UNM Graduate Studies · Geography PhD",
       "https://grad.unm.edu/graduate-programs/application-instructions/geography-phd.html"
+    ],
+    "aff-american-studies": [
+      "UNM Graduate Studies · American Studies program information",
+      "https://grad.unm.edu/graduate-programs/application-instructions/american-studies.html"
+    ],
+    "aff-anthropology": [
+      "UNM Graduate Studies · Anthropology program information",
+      "https://grad.unm.edu/graduate-programs/application-instructions/anthropology.html"
+    ],
+    "aff-biology": [
+      "UNM Graduate Studies · Biology program information",
+      "https://grad.unm.edu/graduate-programs/application-instructions/biology.html"
+    ],
+    "aff-chemistry-chemical-biology": [
+      "UNM Graduate Studies · Chemistry & Chemical Biology program information",
+      "https://grad.unm.edu/graduate-programs/application-instructions/chemistry-chemical-biology.html"
+    ],
+    "aff-chicana-chicano-ma-phd": [
+      "UNM Graduate Studies · Chicana & Chicano Studies program information",
+      "https://grad.unm.edu/graduate-programs/application-instructions/chicana-chicano-ma-phd.html"
+    ],
+    "aff-communication-journalism": [
+      "UNM Graduate Studies · Communication & Journalism program information",
+      "https://grad.unm.edu/graduate-programs/application-instructions/communication-journalism.html"
+    ],
+    "aff-english-mfa": [
+      "UNM Graduate Studies · English program information",
+      "https://grad.unm.edu/graduate-programs/application-instructions/english-mfa.html"
+    ],
+    "aff-earth-planetary-sciences": [
+      "UNM Graduate Studies · Earth & Planetary Sciences program information",
+      "https://grad.unm.edu/graduate-programs/application-instructions/earth-planetary-sciences.html"
+    ],
+    "aff-economics": [
+      "UNM Graduate Studies · Economics program information",
+      "https://grad.unm.edu/graduate-programs/application-instructions/economics.html"
+    ],
+    "aff-history": [
+      "UNM Graduate Studies · History program information",
+      "https://grad.unm.edu/graduate-programs/application-instructions/history.html"
+    ],
+    "aff-mathematics": [
+      "UNM Graduate Studies · Mathematics & Statistics program information",
+      "https://grad.unm.edu/graduate-programs/application-instructions/mathematics.html"
+    ],
+    "aff-chemical-engineering": [
+      "UNM Graduate Studies · Chemical and Biological Engineering program information",
+      "https://grad.unm.edu/graduate-programs/application-instructions/chemical-engineering.html"
+    ],
+    "aff-civil-construction-environmental-engineering": [
+      "UNM Graduate Studies · Civil, Construction, and Environmental Engineering program information",
+      "https://grad.unm.edu/graduate-programs/application-instructions/civil-construction-environmental-engineering.html"
+    ],
+    "aff-construction-management": [
+      "UNM Graduate Studies · Civil, Construction, and Environmental Engineering program information",
+      "https://grad.unm.edu/graduate-programs/application-instructions/construction-management.html"
+    ],
+    "aff-computer-engineering": [
+      "UNM Graduate Studies · Electrical and Computer Engineering program information",
+      "https://grad.unm.edu/graduate-programs/application-instructions/computer-engineering.html"
+    ],
+    "aff-electrical-engineering": [
+      "UNM Graduate Studies · Electrical and Computer Engineering program information",
+      "https://grad.unm.edu/graduate-programs/application-instructions/electrical-engineering.html"
+    ],
+    "aff-computer-science": [
+      "UNM Graduate Studies · Computer Science program information",
+      "https://grad.unm.edu/graduate-programs/application-instructions/computer-science.html"
+    ],
+    "aff-mechanical-engineering": [
+      "UNM Graduate Studies · Mechanical Engineering program information",
+      "https://grad.unm.edu/graduate-programs/application-instructions/mechanical-engineering.html"
+    ],
+    "aff-nuclear-engineering": [
+      "UNM Graduate Studies · Nuclear Engineering program information",
+      "https://grad.unm.edu/graduate-programs/application-instructions/nuclear-engineering.html"
+    ],
+    "aff-grad-lcl": [
+      "UNM Graduate Studies · Languages, Cultures, and Literatures heading",
+      "https://grad.unm.edu/graduate-programs/degrees-advisors-instructions.html"
+    ],
+    "aff-grad-hess": [
+      "UNM Graduate Studies · Health, Exercise, and Sports Sciences heading",
+      "https://grad.unm.edu/graduate-programs/degrees-advisors-instructions.html"
+    ],
+    "aff-grad-theatre": [
+      "UNM Graduate Studies · Theatre and Dance heading",
+      "https://grad.unm.edu/graduate-programs/degrees-advisors-instructions.html"
+    ],
+    "aff-saap-arch": [
+      "UNM Architecture and Planning · published program list",
+      "https://saap.unm.edu/academics/"
+    ],
+    "aff-saap-crp": [
+      "UNM Architecture and Planning · published program list",
+      "https://saap.unm.edu/academics/"
+    ],
+    "aff-saap-la": [
+      "UNM Architecture and Planning · published program list",
+      "https://saap.unm.edu/academics/"
     ]
   },
   "records": [
@@ -171,9 +271,10 @@ window.CurriculumCatalog = {
       "level": "Master's / graduate",
       "campus": "Albuquerque",
       "unit": "College of Education & Human Sciences",
-      "department": "",
+      "department": "Health, Exercise, and Sports Sciences",
       "source": "grad",
-      "id": "public-listing-005"
+      "id": "public-listing-005",
+      "departmentSource": "aff-grad-hess"
     },
     {
       "name": "Advanced Graduate Counseling",
@@ -222,9 +323,10 @@ window.CurriculumCatalog = {
       "level": "Master's / graduate",
       "campus": "Albuquerque",
       "unit": "College of Arts & Sciences",
-      "department": "",
+      "department": "American Studies",
       "source": "grad",
-      "id": "public-listing-010"
+      "id": "public-listing-010",
+      "departmentSource": "aff-american-studies"
     },
     {
       "name": "American Studies",
@@ -232,9 +334,10 @@ window.CurriculumCatalog = {
       "level": "Doctoral / professional",
       "campus": "Albuquerque",
       "unit": "College of Arts & Sciences",
-      "department": "",
+      "department": "American Studies",
       "source": "grad",
-      "id": "public-listing-011"
+      "id": "public-listing-011",
+      "departmentSource": "aff-american-studies"
     },
     {
       "name": "American Studies",
@@ -263,9 +366,10 @@ window.CurriculumCatalog = {
       "level": "Master's / graduate",
       "campus": "Albuquerque",
       "unit": "College of Arts & Sciences",
-      "department": "",
+      "department": "Anthropology",
       "source": "grad",
-      "id": "public-listing-014"
+      "id": "public-listing-014",
+      "departmentSource": "aff-anthropology"
     },
     {
       "name": "Anthropology",
@@ -273,9 +377,10 @@ window.CurriculumCatalog = {
       "level": "Master's / graduate",
       "campus": "Albuquerque",
       "unit": "College of Arts & Sciences",
-      "department": "",
+      "department": "Anthropology",
       "source": "grad",
-      "id": "public-listing-015"
+      "id": "public-listing-015",
+      "departmentSource": "aff-anthropology"
     },
     {
       "name": "Anthropology",
@@ -283,9 +388,10 @@ window.CurriculumCatalog = {
       "level": "Doctoral / professional",
       "campus": "Albuquerque",
       "unit": "College of Arts & Sciences",
-      "department": "",
+      "department": "Anthropology",
       "source": "grad",
-      "id": "public-listing-016"
+      "id": "public-listing-016",
+      "departmentSource": "aff-anthropology"
     },
     {
       "name": "Anthropology",
@@ -334,9 +440,10 @@ window.CurriculumCatalog = {
       "level": "Master's / graduate",
       "campus": "Albuquerque",
       "unit": "School of Architecture & Planning",
-      "department": "",
+      "department": "Architecture",
       "source": "grad",
-      "id": "public-listing-021"
+      "id": "public-listing-021",
+      "departmentSource": "aff-saap-arch"
     },
     {
       "name": "Architecture",
@@ -344,9 +451,10 @@ window.CurriculumCatalog = {
       "level": "Master's / graduate",
       "campus": "Albuquerque",
       "unit": "School of Architecture & Planning",
-      "department": "",
+      "department": "Architecture",
       "source": "grad",
-      "id": "public-listing-022"
+      "id": "public-listing-022",
+      "departmentSource": "aff-saap-arch"
     },
     {
       "name": "Architecture",
@@ -354,9 +462,10 @@ window.CurriculumCatalog = {
       "level": "Bachelor's / undergraduate",
       "campus": "Albuquerque",
       "unit": "School of Architecture & Planning",
-      "department": "",
+      "department": "Architecture",
       "source": "admissions",
-      "id": "public-listing-023"
+      "id": "public-listing-023",
+      "departmentSource": "aff-saap-arch"
     },
     {
       "name": "Art Education",
@@ -585,9 +694,10 @@ window.CurriculumCatalog = {
       "level": "Master's / graduate",
       "campus": "Albuquerque",
       "unit": "College of Education & Human Sciences",
-      "department": "",
+      "department": "Health, Exercise, and Sports Sciences",
       "source": "grad",
-      "id": "public-listing-046"
+      "id": "public-listing-046",
+      "departmentSource": "aff-grad-hess"
     },
     {
       "name": "Automotive Technology",
@@ -646,9 +756,10 @@ window.CurriculumCatalog = {
       "level": "Master's / graduate",
       "campus": "Albuquerque",
       "unit": "College of Arts & Sciences",
-      "department": "",
+      "department": "Biology",
       "source": "grad",
-      "id": "public-listing-052"
+      "id": "public-listing-052",
+      "departmentSource": "aff-biology"
     },
     {
       "name": "Biology",
@@ -656,9 +767,10 @@ window.CurriculumCatalog = {
       "level": "Doctoral / professional",
       "campus": "Albuquerque",
       "unit": "College of Arts & Sciences",
-      "department": "",
+      "department": "Biology",
       "source": "grad",
-      "id": "public-listing-053"
+      "id": "public-listing-053",
+      "departmentSource": "aff-biology"
     },
     {
       "name": "Biology",
@@ -888,9 +1000,10 @@ window.CurriculumCatalog = {
       "level": "Master's / graduate",
       "campus": "Albuquerque",
       "unit": "School of Engineering",
-      "department": "",
+      "department": "Chemical and Biological Engineering",
       "source": "grad",
-      "id": "public-listing-076"
+      "id": "public-listing-076",
+      "departmentSource": "aff-chemical-engineering"
     },
     {
       "name": "Chemical Engineering",
@@ -898,9 +1011,10 @@ window.CurriculumCatalog = {
       "level": "Doctoral / professional",
       "campus": "Albuquerque",
       "unit": "School of Engineering",
-      "department": "",
+      "department": "Chemical and Biological Engineering",
       "source": "grad",
-      "id": "public-listing-077"
+      "id": "public-listing-077",
+      "departmentSource": "aff-chemical-engineering"
     },
     {
       "name": "Chemical Engineering",
@@ -929,9 +1043,10 @@ window.CurriculumCatalog = {
       "level": "Master's / graduate",
       "campus": "Albuquerque",
       "unit": "College of Arts & Sciences",
-      "department": "",
+      "department": "Chemistry & Chemical Biology",
       "source": "grad",
-      "id": "public-listing-080"
+      "id": "public-listing-080",
+      "departmentSource": "aff-chemistry-chemical-biology"
     },
     {
       "name": "Chemistry and Chemical Biology",
@@ -939,9 +1054,10 @@ window.CurriculumCatalog = {
       "level": "Doctoral / professional",
       "campus": "Albuquerque",
       "unit": "College of Arts & Sciences",
-      "department": "",
+      "department": "Chemistry & Chemical Biology",
       "source": "grad",
-      "id": "public-listing-081"
+      "id": "public-listing-081",
+      "departmentSource": "aff-chemistry-chemical-biology"
     },
     {
       "name": "Chicana & Chicano Studies",
@@ -970,9 +1086,10 @@ window.CurriculumCatalog = {
       "level": "Graduate certificate",
       "campus": "Albuquerque",
       "unit": "College of Arts & Sciences",
-      "department": "",
+      "department": "Chicana & Chicano Studies",
       "source": "grad",
-      "id": "public-listing-084"
+      "id": "public-listing-084",
+      "departmentSource": "aff-chicana-chicano-ma-phd"
     },
     {
       "name": "Chicana and Chicano Studies",
@@ -980,9 +1097,10 @@ window.CurriculumCatalog = {
       "level": "Master's / graduate",
       "campus": "Albuquerque",
       "unit": "College of Arts & Sciences",
-      "department": "",
+      "department": "Chicana & Chicano Studies",
       "source": "grad",
-      "id": "public-listing-085"
+      "id": "public-listing-085",
+      "departmentSource": "aff-chicana-chicano-ma-phd"
     },
     {
       "name": "Chicana and Chicano Studies",
@@ -990,9 +1108,10 @@ window.CurriculumCatalog = {
       "level": "Doctoral / professional",
       "campus": "Albuquerque",
       "unit": "College of Arts & Sciences",
-      "department": "",
+      "department": "Chicana & Chicano Studies",
       "source": "grad",
-      "id": "public-listing-086"
+      "id": "public-listing-086",
+      "departmentSource": "aff-chicana-chicano-ma-phd"
     },
     {
       "name": "Chinese",
@@ -1020,9 +1139,10 @@ window.CurriculumCatalog = {
       "level": "Master's / graduate",
       "campus": "Albuquerque",
       "unit": "School of Engineering",
-      "department": "",
+      "department": "Civil, Construction, and Environmental Engineering",
       "source": "grad",
-      "id": "public-listing-089"
+      "id": "public-listing-089",
+      "departmentSource": "aff-civil-construction-environmental-engineering"
     },
     {
       "name": "Civil, Construction, and Environmental Engineering",
@@ -1030,9 +1150,10 @@ window.CurriculumCatalog = {
       "level": "Master's / graduate",
       "campus": "Albuquerque",
       "unit": "School of Engineering",
-      "department": "",
+      "department": "Civil, Construction, and Environmental Engineering",
       "source": "grad",
-      "id": "public-listing-090"
+      "id": "public-listing-090",
+      "departmentSource": "aff-civil-construction-environmental-engineering"
     },
     {
       "name": "Civil, Construction, and Environmental Engineering",
@@ -1040,9 +1161,10 @@ window.CurriculumCatalog = {
       "level": "Doctoral / professional",
       "campus": "Albuquerque",
       "unit": "School of Engineering",
-      "department": "",
+      "department": "Civil, Construction, and Environmental Engineering",
       "source": "grad",
-      "id": "public-listing-091"
+      "id": "public-listing-091",
+      "departmentSource": "aff-civil-construction-environmental-engineering"
     },
     {
       "name": "Classical Studies",
@@ -1082,9 +1204,10 @@ window.CurriculumCatalog = {
       "level": "Master's / graduate",
       "campus": "Albuquerque",
       "unit": "College of Arts & Sciences",
-      "department": "",
+      "department": "Communication & Journalism",
       "source": "grad",
-      "id": "public-listing-095"
+      "id": "public-listing-095",
+      "departmentSource": "aff-communication-journalism"
     },
     {
       "name": "Communication and Journalism",
@@ -1092,9 +1215,10 @@ window.CurriculumCatalog = {
       "level": "Doctoral / professional",
       "campus": "Albuquerque",
       "unit": "College of Arts & Sciences",
-      "department": "",
+      "department": "Communication & Journalism",
       "source": "grad",
-      "id": "public-listing-096"
+      "id": "public-listing-096",
+      "departmentSource": "aff-communication-journalism"
     },
     {
       "name": "Communication Sciences and Disorders",
@@ -1112,9 +1236,10 @@ window.CurriculumCatalog = {
       "level": "Master's / graduate",
       "campus": "Albuquerque",
       "unit": "School of Architecture & Planning",
-      "department": "",
+      "department": "Community and Regional Planning",
       "source": "grad",
-      "id": "public-listing-098"
+      "id": "public-listing-098",
+      "departmentSource": "aff-saap-crp"
     },
     {
       "name": "Community Health",
@@ -1153,9 +1278,10 @@ window.CurriculumCatalog = {
       "level": "Master's / graduate",
       "campus": "Albuquerque",
       "unit": "College of Arts & Sciences",
-      "department": "",
+      "department": "Languages, Cultures, and Literatures",
       "source": "grad",
-      "id": "public-listing-102"
+      "id": "public-listing-102",
+      "departmentSource": "aff-grad-lcl"
     },
     {
       "name": "Comparative Literatures and Cultural Studies with Classical Languages Concentration",
@@ -1163,9 +1289,10 @@ window.CurriculumCatalog = {
       "level": "Master's / graduate",
       "campus": "Albuquerque",
       "unit": "College of Arts & Sciences",
-      "department": "",
+      "department": "Languages, Cultures, and Literatures",
       "source": "grad",
-      "id": "public-listing-103"
+      "id": "public-listing-103",
+      "departmentSource": "aff-grad-lcl"
     },
     {
       "name": "Computational Mathematics",
@@ -1193,9 +1320,10 @@ window.CurriculumCatalog = {
       "level": "Master's / graduate",
       "campus": "Albuquerque",
       "unit": "School of Engineering",
-      "department": "",
+      "department": "Electrical and Computer Engineering",
       "source": "grad",
-      "id": "public-listing-106"
+      "id": "public-listing-106",
+      "departmentSource": "aff-computer-engineering"
     },
     {
       "name": "Computer Engineering",
@@ -1203,9 +1331,10 @@ window.CurriculumCatalog = {
       "level": "Doctoral / professional",
       "campus": "Albuquerque",
       "unit": "School of Engineering",
-      "department": "",
+      "department": "Electrical and Computer Engineering",
       "source": "grad",
-      "id": "public-listing-107"
+      "id": "public-listing-107",
+      "departmentSource": "aff-computer-engineering"
     },
     {
       "name": "Computer Engineering",
@@ -1223,9 +1352,10 @@ window.CurriculumCatalog = {
       "level": "Master's / graduate",
       "campus": "Albuquerque",
       "unit": "School of Engineering",
-      "department": "",
+      "department": "Computer Science",
       "source": "grad",
-      "id": "public-listing-109"
+      "id": "public-listing-109",
+      "departmentSource": "aff-computer-science"
     },
     {
       "name": "Computer Science",
@@ -1233,9 +1363,10 @@ window.CurriculumCatalog = {
       "level": "Doctoral / professional",
       "campus": "Albuquerque",
       "unit": "School of Engineering",
-      "department": "",
+      "department": "Computer Science",
       "source": "grad",
-      "id": "public-listing-110"
+      "id": "public-listing-110",
+      "departmentSource": "aff-computer-science"
     },
     {
       "name": "Computer Science",
@@ -1263,9 +1394,10 @@ window.CurriculumCatalog = {
       "level": "Master's / graduate",
       "campus": "Albuquerque",
       "unit": "School of Engineering",
-      "department": "",
+      "department": "Civil, Construction, and Environmental Engineering",
       "source": "grad",
-      "id": "public-listing-113"
+      "id": "public-listing-113",
+      "departmentSource": "aff-construction-management"
     },
     {
       "name": "Construction Management",
@@ -1353,9 +1485,10 @@ window.CurriculumCatalog = {
       "level": "Master's / graduate",
       "campus": "Albuquerque",
       "unit": "College of Arts & Sciences",
-      "department": "",
+      "department": "English",
       "source": "grad",
-      "id": "public-listing-122"
+      "id": "public-listing-122",
+      "departmentSource": "aff-english-mfa"
     },
     {
       "name": "Criminal Justice",
@@ -1464,9 +1597,10 @@ window.CurriculumCatalog = {
       "level": "Master's / graduate",
       "campus": "Albuquerque",
       "unit": "College of Fine Arts",
-      "department": "",
+      "department": "Theatre & Dance",
       "source": "grad",
-      "id": "public-listing-133"
+      "id": "public-listing-133",
+      "departmentSource": "aff-grad-theatre"
     },
     {
       "name": "Dance",
@@ -1484,9 +1618,10 @@ window.CurriculumCatalog = {
       "level": "Master's / graduate",
       "campus": "Albuquerque",
       "unit": "College of Fine Arts",
-      "department": "",
+      "department": "Theatre & Dance",
       "source": "grad",
-      "id": "public-listing-135"
+      "id": "public-listing-135",
+      "departmentSource": "aff-grad-theatre"
     },
     {
       "name": "Dental Assisting",
@@ -1544,9 +1679,10 @@ window.CurriculumCatalog = {
       "level": "Master's / graduate",
       "campus": "Albuquerque",
       "unit": "College of Fine Arts",
-      "department": "",
+      "department": "Theatre & Dance",
       "source": "grad",
-      "id": "public-listing-141"
+      "id": "public-listing-141",
+      "departmentSource": "aff-grad-theatre"
     },
     {
       "name": "Early Childhood Education",
@@ -1635,9 +1771,10 @@ window.CurriculumCatalog = {
       "level": "Master's / graduate",
       "campus": "Albuquerque",
       "unit": "College of Arts & Sciences",
-      "department": "",
+      "department": "Earth & Planetary Sciences",
       "source": "grad",
-      "id": "public-listing-150"
+      "id": "public-listing-150",
+      "departmentSource": "aff-earth-planetary-sciences"
     },
     {
       "name": "Earth and Planetary Sciences",
@@ -1645,9 +1782,10 @@ window.CurriculumCatalog = {
       "level": "Doctoral / professional",
       "campus": "Albuquerque",
       "unit": "College of Arts & Sciences",
-      "department": "",
+      "department": "Earth & Planetary Sciences",
       "source": "grad",
-      "id": "public-listing-151"
+      "id": "public-listing-151",
+      "departmentSource": "aff-earth-planetary-sciences"
     },
     {
       "name": "East Asian Studies",
@@ -1666,9 +1804,10 @@ window.CurriculumCatalog = {
       "level": "Master's / graduate",
       "campus": "Albuquerque",
       "unit": "College of Arts & Sciences",
-      "department": "",
+      "department": "Economics",
       "source": "grad",
-      "id": "public-listing-153"
+      "id": "public-listing-153",
+      "departmentSource": "aff-economics"
     },
     {
       "name": "Economics",
@@ -1676,9 +1815,10 @@ window.CurriculumCatalog = {
       "level": "Doctoral / professional",
       "campus": "Albuquerque",
       "unit": "College of Arts & Sciences",
-      "department": "",
+      "department": "Economics",
       "source": "grad",
-      "id": "public-listing-154"
+      "id": "public-listing-154",
+      "departmentSource": "aff-economics"
     },
     {
       "name": "Economics",
@@ -1797,9 +1937,10 @@ window.CurriculumCatalog = {
       "level": "Master's / graduate",
       "campus": "Albuquerque",
       "unit": "School of Engineering",
-      "department": "",
+      "department": "Electrical and Computer Engineering",
       "source": "grad",
-      "id": "public-listing-166"
+      "id": "public-listing-166",
+      "departmentSource": "aff-electrical-engineering"
     },
     {
       "name": "Electrical Engineering",
@@ -1807,9 +1948,10 @@ window.CurriculumCatalog = {
       "level": "Doctoral / professional",
       "campus": "Albuquerque",
       "unit": "School of Engineering",
-      "department": "",
+      "department": "Electrical and Computer Engineering",
       "source": "grad",
-      "id": "public-listing-167"
+      "id": "public-listing-167",
+      "departmentSource": "aff-electrical-engineering"
     },
     {
       "name": "Electrical Engineering",
@@ -2007,9 +2149,10 @@ window.CurriculumCatalog = {
       "level": "Master's / graduate",
       "campus": "Albuquerque",
       "unit": "College of Arts & Sciences",
-      "department": "",
+      "department": "English",
       "source": "grad",
-      "id": "public-listing-187"
+      "id": "public-listing-187",
+      "departmentSource": "aff-english-mfa"
     },
     {
       "name": "English",
@@ -2017,9 +2160,10 @@ window.CurriculumCatalog = {
       "level": "Doctoral / professional",
       "campus": "Albuquerque",
       "unit": "College of Arts & Sciences",
-      "department": "",
+      "department": "English",
       "source": "grad",
-      "id": "public-listing-188"
+      "id": "public-listing-188",
+      "departmentSource": "aff-english-mfa"
     },
     {
       "name": "English",
@@ -2079,9 +2223,10 @@ window.CurriculumCatalog = {
       "level": "Bachelor's / undergraduate",
       "campus": "Albuquerque",
       "unit": "School of Architecture & Planning",
-      "department": "",
+      "department": "Community and Regional Planning",
       "source": "admissions",
-      "id": "public-listing-194"
+      "id": "public-listing-194",
+      "departmentSource": "aff-saap-crp"
     },
     {
       "name": "Environmental Planning & Design",
@@ -2130,9 +2275,10 @@ window.CurriculumCatalog = {
       "level": "Master's / graduate",
       "campus": "Albuquerque",
       "unit": "College of Education & Human Sciences",
-      "department": "",
+      "department": "Health, Exercise, and Sports Sciences",
       "source": "grad",
-      "id": "public-listing-199"
+      "id": "public-listing-199",
+      "departmentSource": "aff-grad-hess"
     },
     {
       "name": "Exercise Science",
@@ -2140,9 +2286,10 @@ window.CurriculumCatalog = {
       "level": "Doctoral / professional",
       "campus": "Albuquerque",
       "unit": "College of Education & Human Sciences",
-      "department": "",
+      "department": "Health, Exercise, and Sports Sciences",
       "source": "grad",
-      "id": "public-listing-200"
+      "id": "public-listing-200",
+      "departmentSource": "aff-grad-hess"
     },
     {
       "name": "Exercise Science",
@@ -2300,9 +2447,10 @@ window.CurriculumCatalog = {
       "level": "Master's / graduate",
       "campus": "Albuquerque",
       "unit": "College of Arts & Sciences",
-      "department": "",
+      "department": "Languages, Cultures, and Literatures",
       "source": "grad",
-      "id": "public-listing-216"
+      "id": "public-listing-216",
+      "departmentSource": "aff-grad-lcl"
     },
     {
       "name": "French",
@@ -2310,9 +2458,10 @@ window.CurriculumCatalog = {
       "level": "Doctoral / professional",
       "campus": "Albuquerque",
       "unit": "College of Arts & Sciences",
-      "department": "",
+      "department": "Languages, Cultures, and Literatures",
       "source": "grad",
-      "id": "public-listing-217"
+      "id": "public-listing-217",
+      "departmentSource": "aff-grad-lcl"
     },
     {
       "name": "French",
@@ -2351,9 +2500,10 @@ window.CurriculumCatalog = {
       "level": "Master's / graduate",
       "campus": "Albuquerque",
       "unit": "College of Education & Human Sciences",
-      "department": "",
+      "department": "Health, Exercise, and Sports Sciences",
       "source": "grad",
-      "id": "public-listing-221"
+      "id": "public-listing-221",
+      "departmentSource": "aff-grad-hess"
     },
     {
       "name": "General Science",
@@ -2514,9 +2664,10 @@ window.CurriculumCatalog = {
       "level": "Master's / graduate",
       "campus": "Albuquerque",
       "unit": "College of Education & Human Sciences",
-      "department": "",
+      "department": "Health, Exercise, and Sports Sciences",
       "source": "grad",
-      "id": "public-listing-237"
+      "id": "public-listing-237",
+      "departmentSource": "aff-grad-hess"
     },
     {
       "name": "Health Equity Sciences",
@@ -2565,9 +2716,10 @@ window.CurriculumCatalog = {
       "level": "Graduate certificate",
       "campus": "Albuquerque",
       "unit": "School of Architecture & Planning",
-      "department": "",
+      "department": "Landscape Architecture",
       "source": "grad",
-      "id": "public-listing-242"
+      "id": "public-listing-242",
+      "departmentSource": "aff-saap-la"
     },
     {
       "name": "History",
@@ -2575,9 +2727,10 @@ window.CurriculumCatalog = {
       "level": "Master's / graduate",
       "campus": "Albuquerque",
       "unit": "College of Arts & Sciences",
-      "department": "",
+      "department": "History",
       "source": "grad",
-      "id": "public-listing-243"
+      "id": "public-listing-243",
+      "departmentSource": "aff-history"
     },
     {
       "name": "History",
@@ -2585,9 +2738,10 @@ window.CurriculumCatalog = {
       "level": "Doctoral / professional",
       "campus": "Albuquerque",
       "unit": "College of Arts & Sciences",
-      "department": "",
+      "department": "History",
       "source": "grad",
-      "id": "public-listing-244"
+      "id": "public-listing-244",
+      "departmentSource": "aff-history"
     },
     {
       "name": "History",
@@ -2676,9 +2830,10 @@ window.CurriculumCatalog = {
       "level": "Graduate certificate",
       "campus": "Albuquerque",
       "unit": "School of Architecture & Planning",
-      "department": "",
+      "department": "Community and Regional Planning",
       "source": "grad",
-      "id": "public-listing-253"
+      "id": "public-listing-253",
+      "departmentSource": "aff-saap-crp"
     },
     {
       "name": "Information Technology",
@@ -2758,9 +2913,10 @@ window.CurriculumCatalog = {
       "level": "Master's / graduate",
       "campus": "Albuquerque",
       "unit": "School of Architecture & Planning",
-      "department": "",
+      "department": "Landscape Architecture",
       "source": "grad",
-      "id": "public-listing-261"
+      "id": "public-listing-261",
+      "departmentSource": "aff-saap-la"
     },
     {
       "name": "Landscape Architecture",
@@ -2768,9 +2924,10 @@ window.CurriculumCatalog = {
       "level": "Bachelor's / undergraduate",
       "campus": "Albuquerque",
       "unit": "School of Architecture & Planning",
-      "department": "",
+      "department": "Landscape Architecture",
       "source": "admissions",
-      "id": "public-listing-262"
+      "id": "public-listing-262",
+      "departmentSource": "aff-saap-la"
     },
     {
       "name": "Language, Literacy, and Sociocultural Studies",
@@ -3022,9 +3179,10 @@ window.CurriculumCatalog = {
       "level": "Master's / graduate",
       "campus": "Albuquerque",
       "unit": "College of Arts & Sciences",
-      "department": "",
+      "department": "Mathematics & Statistics",
       "source": "grad",
-      "id": "public-listing-287"
+      "id": "public-listing-287",
+      "departmentSource": "aff-mathematics"
     },
     {
       "name": "Mathematics and Statistics",
@@ -3032,9 +3190,10 @@ window.CurriculumCatalog = {
       "level": "Doctoral / professional",
       "campus": "Albuquerque",
       "unit": "College of Arts & Sciences",
-      "department": "",
+      "department": "Mathematics & Statistics",
       "source": "grad",
-      "id": "public-listing-288"
+      "id": "public-listing-288",
+      "departmentSource": "aff-mathematics"
     },
     {
       "name": "Mechanical Engineering",
@@ -3042,9 +3201,10 @@ window.CurriculumCatalog = {
       "level": "Master's / graduate",
       "campus": "Albuquerque",
       "unit": "School of Engineering",
-      "department": "",
+      "department": "Mechanical Engineering",
       "source": "grad",
-      "id": "public-listing-289"
+      "id": "public-listing-289",
+      "departmentSource": "aff-mechanical-engineering"
     },
     {
       "name": "Mechanical Engineering",
@@ -3052,9 +3212,10 @@ window.CurriculumCatalog = {
       "level": "Doctoral / professional",
       "campus": "Albuquerque",
       "unit": "School of Engineering",
-      "department": "",
+      "department": "Mechanical Engineering",
       "source": "grad",
-      "id": "public-listing-290"
+      "id": "public-listing-290",
+      "departmentSource": "aff-mechanical-engineering"
     },
     {
       "name": "Mechanical Engineering",
@@ -3473,9 +3634,10 @@ window.CurriculumCatalog = {
       "level": "Master's / graduate",
       "campus": "Albuquerque",
       "unit": "School of Engineering",
-      "department": "",
+      "department": "Nuclear Engineering",
       "source": "grad",
-      "id": "public-listing-332"
+      "id": "public-listing-332",
+      "departmentSource": "aff-nuclear-engineering"
     },
     {
       "name": "Nuclear Engineering",
@@ -3483,9 +3645,10 @@ window.CurriculumCatalog = {
       "level": "Doctoral / professional",
       "campus": "Albuquerque",
       "unit": "School of Engineering",
-      "department": "",
+      "department": "Nuclear Engineering",
       "source": "grad",
-      "id": "public-listing-333"
+      "id": "public-listing-333",
+      "departmentSource": "aff-nuclear-engineering"
     },
     {
       "name": "Nuclear Engineering",
@@ -4345,9 +4508,10 @@ window.CurriculumCatalog = {
       "level": "Master's / graduate",
       "campus": "Albuquerque",
       "unit": "College of Education & Human Sciences",
-      "department": "",
+      "department": "Health, Exercise, and Sports Sciences",
       "source": "grad",
-      "id": "public-listing-418"
+      "id": "public-listing-418",
+      "departmentSource": "aff-grad-hess"
     },
     {
       "name": "Sports Administration",
@@ -4355,9 +4519,10 @@ window.CurriculumCatalog = {
       "level": "Doctoral / professional",
       "campus": "Albuquerque",
       "unit": "College of Education & Human Sciences",
-      "department": "",
+      "department": "Health, Exercise, and Sports Sciences",
       "source": "grad",
-      "id": "public-listing-419"
+      "id": "public-listing-419",
+      "departmentSource": "aff-grad-hess"
     },
     {
       "name": "Statistics",
@@ -4486,9 +4651,10 @@ window.CurriculumCatalog = {
       "level": "Graduate certificate",
       "campus": "Albuquerque",
       "unit": "School of Architecture & Planning",
-      "department": "",
+      "department": "Architecture",
       "source": "grad",
-      "id": "public-listing-432"
+      "id": "public-listing-432",
+      "departmentSource": "aff-saap-arch"
     },
     {
       "name": "Water Resources",

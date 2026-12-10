@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Curriculum at UNM is an independent, public-facing resource to help faculty and staff explore UNM's curriculum and support informed, transparent, collaborative curricular design, development, and review. It complements existing institutional resources rather than replacing them.
+Curriculum Atlas at UNM is an independent, public-facing resource to help faculty and staff explore UNM's curriculum and support informed, transparent, collaborative curricular design, development, and review. It complements existing institutional resources rather than replacing them.
 
 ## Acknowledgments
 
@@ -35,7 +35,7 @@ The published UNM Catalog (https://catalog.unm.edu/) and archived editions are t
 
 ## CEDAR MIT notice retained from supplied source distribution
 
-The upstream repository identifies its software license as MIT. The notice below is preserved from the previously supplied distribution; confirm the exact upstream license and revision for any direct reuse. It does not designate a license for the original Curriculum at UNM project, which remains to be established.
+The upstream repository identifies its software license as MIT. The notice below is preserved from the previously supplied distribution; confirm the exact upstream license and revision for any direct reuse. It does not designate a license for the original Curriculum Atlas at UNM project, which remains to be established.
 
 ```text
 MIT License

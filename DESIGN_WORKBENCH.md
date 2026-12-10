@@ -1,0 +1,33 @@
+# Curricular design workbench
+
+The workbench is an independent, original faculty planning aid in Area 02 of Curriculum Atlas. It translates lessons from curricular redesign discussions into ten manageable stages. It is not a substitute for institutional curricular policy, formal review, disciplinary standards, or authorized analytics.
+
+## Stages
+1. **Understand your existing curriculum.** A concise problem statement, a source-linked evidence summary, and an agreed faculty discussion plan.
+2. **Establish program purpose and goals.** A short program purpose statement and a shared list of program goals, with documented tradeoffs.
+3. **Define student learning outcomes.** A reviewed set of program-level outcomes with suggested assessment evidence; distinguish outcomes from courses, activities, and aspirations.
+4. **Map courses to learning outcomes.** A curriculum map with course-to-outcome relationships, a progression level for each mapped relationship, candidate assessment artifacts, and course-alignment actions.
+5. **Design degree requirements and pathways.** A draft requirement structure, a prerequisite map, and sample first-time and transfer student pathways. Verify credit and policy constraints against current institutional sources.
+6. **Evaluate curricular feasibility.** A course rotation and capacity check with alternate scenarios, resource assumptions, and unresolved risks.
+7. **Evaluate the student experience.** A student pathway review, a list of potential barriers and mitigations, and a plan for advising, accessibility, experiential learning, and catalog transitions.
+8. **Coordinate across academic units.** An affected-unit and consultation record, including issues raised, responses, and actions to resolve outstanding dependencies.
+9. **Prepare for curricular review.** A draft proposal brief, a supporting-document checklist, a transition plan, and confirmation of official submission requirements.
+10. **Assess and refine your curriculum.** An implementation and assessment plan with assigned responsibilities, evidence sources, review dates, and a process for ongoing improvement.
+
+The design distinguishes degree architecture and course-level learning alignment from implementation, transition, and long-term review. The stages are iterative, not a prescribed sequence or required UNM workflow. Discussion prompts are intended to support faculty deliberation and document evidence, uncertainties, choices, and responsibility for next actions. They do not decide whether a degree or course should be changed.
+
+## Source use and attribution
+
+Informed by faculty experience in curricular redesign, including UNM's Escalera discussions. Thanks to the faculty who have shared their expertise. This is newly authored general guidance; no internal proposal, presentation, department-specific case details, or internal data have been reproduced. An acknowledgment is not a claim of endorsement or official Escalera guidance. See [project acknowledgments](ACKNOWLEDGMENTS.md) for CEDAR and institutional source attribution.
+
+For planning evidence, use published UNM curriculum sources and CEDAR through authorized access. Official review and submission remain in established institutional processes. Confirm any current procedural requirements with the relevant offices.
+
+## Local data behavior and limits
+
+Entries are held in the open page only. There is no server, storage, analytics, automatic transmission, or import. A text download is generated locally from the current fields. Refreshing the page loses entries. Print functionality opens all stages before the print dialog; long text fields may be truncated by browser printing, so the complete Markdown download is recommended for recordkeeping. Do not enter identifiable student data or sensitive records; manage working files in appropriate institutional storage. No status in the workbench indicates institutional approval.
+
+The current implementation provides a structured planning brief; it does not yet contain an editable course-to-outcome matrix, a prerequisite graph, or a capacity simulator. Those tools should be designed after faculty review of the workflow and evaluated against existing CEDAR functionality.
+
+## Testing
+
+The pure model is regression-tested for stage completeness, progress counts, working brief export, missing entries, and preservation of multiline notes. Structural checks confirm linkage from the homepage and design section and that scripts load in dependency order. Browser/mobile/accessibility and deployment checks remain necessary before release.

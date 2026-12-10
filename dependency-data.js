@@ -1,8 +1,8 @@
-/* Selected published course relationships; distinct editions and evidence layers. */
+/* Verified public sources; distinct editions and evidence layers. */
 window.CurriculumDependencyEvidence = {
-  "scope": "Selected explicit 2022–2023 GEOG prerequisite/pre-or-corequisite rules; not a complete course inventory. 2026–2027 General Education observations are separate.",
+  "scope": "Source-verified selected explicit 2022–2023 GEOG prerequisite and pre-or-corequisite rules. Not a complete course inventory or current advising. 2026–2027 General Education observations are separate.",
   "ruleYear": 2022,
-  "ruleSource": "https://catalog.unm.edu/catalogs/2022-2023/colleges/arts-sciences/geography-environmental-studies/index.html",
+  "ruleSource": "https://catalog.unm.edu/catalogs/2022-2023/courses/GEOG/index.html",
   "genEdYear": 2026,
   "genEdOverview": "https://gened.unm.edu/",
   "rules": [
@@ -250,7 +250,7 @@ window.CurriculumDependencyEvidence = {
           "GEOG 502"
         ]
       ],
-      "note": "Instructor permission is also required."
+      "note": "Instructor permission is a separate restriction."
     },
     {
       "course": "GEOG 602",
@@ -278,7 +278,7 @@ window.CurriculumDependencyEvidence = {
           "GEOG 601"
         ]
       ],
-      "note": "Instructor permission is also required."
+      "note": "Instructor permission is a separate restriction."
     }
   ],
   "genEd": [
@@ -317,5 +317,6 @@ window.CurriculumDependencyEvidence = {
       "area": "V-A",
       "source": "https://gened.unm.edu/areas-of-study/humanities.html"
     }
-  ]
+  ],
+  "reviewed": "2026-12-10"
 };

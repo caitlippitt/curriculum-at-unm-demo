@@ -1,14 +1,24 @@
-# Curriculum at UNM — public demonstration
+# Curriculum at UNM — public program directory
 
-A shared resource to help faculty and staff explore and better understand UNM’s curriculum and support a more informed, transparent, and collaborative approach to curricular design, development, and review.
+Independent public resource for informed curricular design, development and review. This release replaces the fictional dashboard dataset with factual academic program listings from publicly available UNM sources.
 
-This independent interactive design demonstration is not an official UNM website or an approval authority. All curricular records, participation counts and sample calendar dates are fictional. No original institutional records are included; file import is disabled. Consult official institutional sources for current guidance.
+## Data scope
 
-The preview includes proposal planning, fictional field examples, review activity, agendas, program landscape, course references, relationships among offerings and participation analysis. The full institutional application and development history are separate.
+- Reviewed December 10, 2026. Source names and URLs are stored with the data in catalog-data.js and displayed for each listing.
+- 439 source listings across 5 campus groups. These are listings, not an authoritative count of distinct credentials or active programs. They include published award variants, concentration options, minors, certificates and directory listings with an unspecified award.
+- The 2026–2027 admissions application provides undergraduate major names, not all exact degree variants. The A&S program directory and Fine Arts and Geography pages supply additional details. The Graduate Studies directory supplies graduate awards, and campus websites provide branch program listings. Los Alamos coverage is partial and derived from individual program pages; its full program finder was not available as readable text. Not all campus, college, certificate, minor or concentration options have been reconciled against the current catalog.
+- The official UNM Catalog and Degree Roadmaps remain authoritative. Unknown information is not invented; no live or inferred Kuali proposal status, headcount, course-level requirements, historical activation dates, CIP code or redundancy classification is supplied.
+- All source material reproduced in the dataset is factual identifiers and labels rather than institutional program descriptions. No original institutional exports, student records, unpublished proposals or confidential working-group materials are included.
+- The planning and field-example pages retain explicitly illustrative educational examples; dates and workflow information link to official sources. File imports have been removed from this public version.
 
-Open index.html in a JavaScript-enabled browser. Once GitHub Pages is configured, it can be accessed directly from a phone or computer.
+## Development
 
-## Acknowledgments
-The foundational design and implementation work of Fred Gibbs and the CEDAR contributors informed this complementary independent project. See [CEDAR at UNM](https://unm.cedarplatform.org/) and the [CEDAR open-source project](https://github.com/cedar-collective/cedar). The original third-party license notices are retained. The original project's license remains pending.
+Open index.html via a static local server or GitHub Pages. catalog-data.js stores the versioned source listings; catalog-app.js implements navigation, search, filtering, grouping and comparison; styles.css supplies responsive styling. Run node --check catalog-app.js and node tests/verify.cjs. Public releases are separate from the private development application and do not modify institutional datasets.
 
-This public preview preserves the original fictional fixture and analytical code, with a simplified illustrative planning navigator and calendar. It contains no unpublished working-group materials. Future releases require content, disclosure, licensing and accessibility review. Do not enter or commit institutional records here.
+## Attribution
+
+The design and implementation strategy of Fred Gibbs and the CEDAR project contributors informed this complementary independent resource. Acknowledgments and the applicable CEDAR MIT license notice are retained on the Sources & Methods page. Original project licensing is pending.
+
+## Historical curriculum
+
+See [historical methodology](HISTORY.md) and `history.html`. The central catalog summary pilot compares 2021–2022 and 2022–2023; later snapshots are explicitly not extracted. Its counts must not be mixed with the current directory's different scope.

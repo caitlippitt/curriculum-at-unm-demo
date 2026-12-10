@@ -30,3 +30,6 @@ See [visualization methodology and standards](VISUALIZATION.md) and `landscape.h
 ## Course relationships
 
 See [requirement comparison methodology](REQUIREMENTS.md) and `requirements.html`. The historical catalog pilot compares exact compulsory course codes and distinguishes elective choice rules and scope. It is not current advising or a whole-degree comparison. [Department affiliation reconciliation](AFFILIATIONS.md) records additional source-backed mappings.
+
+### Cross-unit course use
+The expanded historical pilot contains 23 program versions across ten academic departments. The new course-use view counts distinct units and program versions requiring each captured code, with source-linked evidence. Counts are not enrollment or course ownership.

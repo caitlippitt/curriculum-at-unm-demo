@@ -17,6 +17,34 @@ window.CurriculumRequirements = {
     "crp22": {
       "url": "https://catalog.unm.edu/catalogs/2022-2023/colleges/architecture-planning/community-regional-planning/undergraduate-program.html",
       "label": "2022–2023 UNM Catalog · Community and Regional Planning · Undergraduate Program"
+    },
+    "bio22": {
+      "url": "https://catalog.unm.edu/catalogs/2022-2023/colleges/arts-sciences/biology/undergraduate-program.html",
+      "label": "2022–2023 UNM Catalog · Biology · Undergraduate Program"
+    },
+    "chem22": {
+      "url": "https://catalog.unm.edu/catalogs/2022-2023/colleges/arts-sciences/chemistry-chemical-biology/undergraduate-program.html",
+      "label": "2022–2023 UNM Catalog · Chemistry and Chemical Biology · Undergraduate Program"
+    },
+    "math22": {
+      "url": "https://catalog.unm.edu/catalogs/2022-2023/colleges/arts-sciences/mathematics-statistics/undergraduate-program.html",
+      "label": "2022–2023 UNM Catalog · Mathematics and Statistics · Undergraduate Program"
+    },
+    "psyc22": {
+      "url": "https://catalog.unm.edu/catalogs/2022-2023/colleges/arts-sciences/psychology/undergraduate-program.html",
+      "label": "2022–2023 UNM Catalog · Psychology · Undergraduate Program"
+    },
+    "soci22": {
+      "url": "https://catalog.unm.edu/catalogs/2022-2023/colleges/arts-sciences/sociology/undergraduate-program.html",
+      "label": "2022–2023 UNM Catalog · Sociology · Undergraduate Program"
+    },
+    "econ22": {
+      "url": "https://catalog.unm.edu/catalogs/2022-2023/colleges/arts-sciences/economics/undergraduate-program.html",
+      "label": "2022–2023 UNM Catalog · Economics · Undergraduate Program"
+    },
+    "cs22": {
+      "url": "https://catalog.unm.edu/catalogs/2022-2023/colleges/engineering/computer-science/undergraduate-program.html",
+      "label": "2022–2023 UNM Catalog · Computer Science · Undergraduate Program"
     }
   },
   "records": [
@@ -299,6 +327,299 @@ window.CurriculumRequirements = {
       ],
       "reported": "21 minor credits",
       "scope": "Standard minor requirements; shared-credit variant excluded."
+    },
+    {
+      "id": "biol-ba-22",
+      "year": 2022,
+      "title": "Biology",
+      "award": "BA",
+      "department": "Biology",
+      "source": "bio22",
+      "required": [
+        "BIOL 2110C",
+        "BIOL 2410C",
+        "BIOL 303",
+        "BIOL 303L",
+        "BIOL 304",
+        "BIOL 304L",
+        "CHEM 1215L",
+        "CHEM 1225L"
+      ],
+      "other": [
+        "Complete at least 32 biology credits; the elective component includes two advanced courses with specified exclusions.",
+        "Two mathematics courses and a physics sequence chosen from approved alternatives.",
+        "Chemistry lecture alternatives and the organic chemistry choice are excluded; both general chemistry labs are required in either lecture route."
+      ],
+      "reported": "32 biology credits plus supporting science and mathematics",
+      "scope": "Common major and explicitly specified supporting courses, excluding admission, General Education, choice alternatives and concentration-specific requirements."
+    },
+    {
+      "id": "biol-bs-22",
+      "year": 2022,
+      "title": "Biology",
+      "award": "BS",
+      "department": "Biology",
+      "source": "bio22",
+      "required": [
+        "BIOL 2110C",
+        "BIOL 2410C",
+        "BIOL 303",
+        "BIOL 303L",
+        "BIOL 304",
+        "BIOL 304L",
+        "CHEM 1215L",
+        "CHEM 1225L"
+      ],
+      "other": [
+        "Complete at least 37 biology credits; select additional laboratory and advanced breadth coursework.",
+        "Mathematics and physics each have two-course alternative sequences.",
+        "Chemistry lecture alternatives and the organic chemistry choice are excluded; both general chemistry labs are required in either lecture route."
+      ],
+      "reported": "37 biology credits plus supporting science and mathematics",
+      "scope": "Common major and explicitly specified supporting courses, excluding admission, General Education, choice alternatives and concentration-specific requirements."
+    },
+    {
+      "id": "chem-ba-22",
+      "year": 2022,
+      "title": "Chemistry",
+      "award": "BA",
+      "department": "Chemistry & Chemical Biology",
+      "source": "chem22",
+      "required": [
+        "CHEM 1215L",
+        "CHEM 1225L",
+        "CHEM 2310C",
+        "CHEM 301",
+        "CHEM 302",
+        "CHEM 303L",
+        "CHEM 304L",
+        "CHEM 315",
+        "PHYS 1230",
+        "PHYS 1230L",
+        "PHYS 1240",
+        "PHYS 1240L"
+      ],
+      "other": [
+        "Introductory chemistry lectures can use CHEM 1215 or 1217 and CHEM 1225 or 1227.",
+        "Calculus 1512 and 1522 has an approved alternate route for certain major changes; excluded from compulsory set.",
+        "Chemistry electives bring the chemistry total to 31 credits; restrictions apply."
+      ],
+      "reported": "31 chemistry credits plus supporting mathematics and physics",
+      "scope": "Common major and explicitly specified supporting courses, excluding admission, General Education, choice alternatives and concentration-specific requirements."
+    },
+    {
+      "id": "chem-bs-22",
+      "year": 2022,
+      "title": "Chemistry",
+      "award": "BS",
+      "department": "Chemistry & Chemical Biology",
+      "source": "chem22",
+      "required": [
+        "CHEM 1215L",
+        "CHEM 1225L",
+        "CHEM 2310C",
+        "CHEM 301",
+        "CHEM 302",
+        "CHEM 303L",
+        "CHEM 304L",
+        "CHEM 311",
+        "CHEM 312",
+        "CHEM 411L",
+        "CHEM 431",
+        "CHEM 453L",
+        "PHYS 1310",
+        "PHYS 1310L",
+        "PHYS 1320",
+        "PHYS 1320L"
+      ],
+      "other": [
+        "Introductory chemistry lectures can use CHEM 1215 or 1217 and CHEM 1225 or 1227.",
+        "Mathematics equivalent to MATH 2530 and a selection in the MATH 311–316 range.",
+        "At least seven additional chemistry credits with a laboratory component; separate ACS certification conditions."
+      ],
+      "reported": "Chemistry major plus supporting mathematics and physics",
+      "scope": "Common major and explicitly specified supporting courses, excluding admission, General Education, choice alternatives and concentration-specific requirements."
+    },
+    {
+      "id": "math-bs-22",
+      "year": 2022,
+      "title": "Mathematics",
+      "award": "BS",
+      "department": "Mathematics & Statistics",
+      "source": "math22",
+      "required": [
+        "MATH 1512",
+        "MATH 1522",
+        "MATH 2530"
+      ],
+      "other": [
+        "The general major section specifies MATH 321; the mathematics education concentration separately lists 314 or 321. Excluded conservatively pending rule reconciliation.",
+        "MATH 401 has an explicit exception for Mathematics of Computation.",
+        "Computing proficiency comparable to CS 151L; not necessarily completion of that course.",
+        "Choose one concentration and meet the upper-level credit requirement."
+      ],
+      "reported": "At least 27 upper-level mathematics/statistics credits",
+      "scope": "Conservative common course subset across concentrations; excludes the disputed linear algebra rule, proficiency and concentration-specific courses."
+    },
+    {
+      "id": "stat-bs-22",
+      "year": 2022,
+      "title": "Statistics",
+      "award": "BS",
+      "department": "Mathematics & Statistics",
+      "source": "math22",
+      "required": [
+        "MATH 1512",
+        "MATH 1522",
+        "MATH 2530",
+        "STAT 345",
+        "STAT 427",
+        "STAT 428",
+        "STAT 440",
+        "STAT 445"
+      ],
+      "other": [
+        "MATH 1350 or an approved equivalent; MATH 314 or 321.",
+        "Computing proficiency at CS 151L level.",
+        "At least 21 statistics credits at level 250 or higher and six approved advanced enrichment credits."
+      ],
+      "reported": "21 statistics credits minimum plus mathematics and enrichment",
+      "scope": "Common major and explicitly specified supporting courses, excluding admission, General Education, choice alternatives and concentration-specific requirements."
+    },
+    {
+      "id": "psyc-ba-22",
+      "year": 2022,
+      "title": "Psychology",
+      "award": "BA",
+      "department": "Psychology",
+      "source": "psyc22",
+      "required": [
+        "PSYC 1110",
+        "PSYC 2510",
+        "PSYC 302"
+      ],
+      "other": [
+        "Select four of six 2000-level PSYC courses: 2110, 2120, 2220, 2250, 2270, 2320; complete four advanced Psychology electives.",
+        "One additional Psychology elective, with an advanced lab as an option."
+      ],
+      "reported": "36 Psychology credits (35 with an eligible lab)",
+      "scope": "Common major and explicitly specified supporting courses, excluding admission, General Education, choice alternatives and concentration-specific requirements."
+    },
+    {
+      "id": "psyc-bs-22",
+      "year": 2022,
+      "title": "Psychology",
+      "award": "BS",
+      "department": "Psychology",
+      "source": "psyc22",
+      "required": [
+        "PSYC 1110",
+        "PSYC 2510",
+        "PSYC 302"
+      ],
+      "other": [
+        "Select four of six 2000-level PSYC courses: 2110, 2120, 2220, 2250, 2270, 2320; complete four advanced Psychology electives.",
+        "One advanced Psychology laboratory; specific course is not universal.",
+        "Complete an eligible second major or minor, including approved distributed-minor options."
+      ],
+      "reported": "35 Psychology credits plus the additional field requirement",
+      "scope": "Common major and explicitly specified supporting courses, excluding admission, General Education, choice alternatives and concentration-specific requirements."
+    },
+    {
+      "id": "soci-ba-22",
+      "year": 2022,
+      "title": "Sociology",
+      "award": "BA",
+      "department": "Sociology",
+      "source": "soci22",
+      "required": [
+        "SOCI 1110",
+        "SOCI 380",
+        "SOCI 371",
+        "SOCI 381L"
+      ],
+      "other": [
+        "Choose 12 credits in approved advanced Sociology courses and nine credits in other eligible Sociology courses.",
+        "Optional concentration requirements are not included."
+      ],
+      "reported": "34 major credits",
+      "scope": "Common major and explicitly specified supporting courses, excluding admission, General Education, choice alternatives and concentration-specific requirements."
+    },
+    {
+      "id": "crim-ba-22",
+      "year": 2022,
+      "title": "Criminology",
+      "award": "BA",
+      "department": "Sociology",
+      "source": "soci22",
+      "required": [
+        "SOCI 1110",
+        "SOCI 2120",
+        "SOCI 2210",
+        "SOCI 312",
+        "SOCI 371",
+        "SOCI 380",
+        "SOCI 381L"
+      ],
+      "other": [
+        "Choose two advanced courses from the specified core options.",
+        "Complete six credits of approved electives; no double use of core and elective courses."
+      ],
+      "reported": "34 major credits",
+      "scope": "Common major and explicitly specified supporting courses, excluding admission, General Education, choice alternatives and concentration-specific requirements."
+    },
+    {
+      "id": "econ-ba-22",
+      "year": 2022,
+      "title": "Economics",
+      "award": "BA",
+      "department": "Economics",
+      "source": "econ22",
+      "required": [
+        "ECON 2110",
+        "ECON 2120",
+        "ECON 300",
+        "ECON 303",
+        "ECON 309"
+      ],
+      "other": [
+        "Complete 18 economics elective credits with limits on lower-level credits and at least one course from the specified advanced options.",
+        "Suggested minors and shared-credit programs are not compulsory."
+      ],
+      "reported": "33 major credits minimum",
+      "scope": "Common major and explicitly specified supporting courses, excluding admission, General Education, choice alternatives and concentration-specific requirements."
+    },
+    {
+      "id": "cs-bs-22",
+      "year": 2022,
+      "title": "Computer Science",
+      "award": "BSCS",
+      "department": "Computer Science",
+      "source": "cs22",
+      "required": [
+        "CS 241L",
+        "CS 261",
+        "CS 293",
+        "CS 341L",
+        "CS 351L",
+        "CS 357L",
+        "CS 361L",
+        "CS 362",
+        "CS 375",
+        "CS 460",
+        "CS 481",
+        "ECE 238L",
+        "MATH 1512",
+        "MATH 1522",
+        "STAT 345"
+      ],
+      "other": [
+        "Entry programming is ENG 130L or CS 152L; CS 259L can replace CS 152L and CS 251L. These are excluded from compulsory codes.",
+        "Linear algebra is MATH 314 or 321.",
+        "Complete approved technical electives, a minor, communications requirements with possible proficiency waivers, and science sequence alternatives."
+      ],
+      "reported": "120 degree credits; normally 51 computer science credits",
+      "scope": "Common major and explicitly specified supporting courses, excluding admission, General Education, choice alternatives and concentration-specific requirements."
     }
   ],
   "changes": [

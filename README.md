@@ -1,13 +1,24 @@
-# Curriculum at UNM — public program directory
+# Curriculum Atlas at UNM
 
-Independent public resource for informed curricular design, development and review. This release replaces the fictional dashboard dataset with factual academic program listings from publicly available UNM sources.
+*Mapping connections, pathways and possibilities.*
+
+Independent faculty-facing resource for curricular exploration, design, cross-unit collaboration and review. Informed by CEDAR; it complements existing UNM systems and uses published curriculum sources, not restricted institutional exports.
+
+## Four pathways through the resource
+
+1. **Explore Curricular Relationships & Opportunities** — directory, curricular landscape, historical inventory and course comparisons.
+2. **Design & Strengthen Your Unit's Curriculum** — academic-unit profiles, degree planning resources and proposal preparation.
+3. **Cross-Unit Collaboration & Consultation** — evidence of shared course references, potential partners and consultation questions.
+4. **Navigate UNM's Curricular Review Process** — review pathway, examples, official calendars and Kuali access.
+
+Resources & Evidence and About & Acknowledgments connect these pathways to CEDAR and institutional sources. Historical and incomplete coverage is explicitly labeled. See [ACKNOWLEDGMENTS.md](ACKNOWLEDGMENTS.md) for credit, citation and license notes.
 
 ## Data scope
 
 - Reviewed December 10, 2026. Source names and URLs are stored with the data in catalog-data.js and displayed for each listing.
 - 439 source listings across 5 campus groups. These are listings, not an authoritative count of distinct credentials or active programs. They include published award variants, concentration options, minors, certificates and directory listings with an unspecified award.
 - The 2026–2027 admissions application provides undergraduate major names, not all exact degree variants. The A&S program directory and Fine Arts and Geography pages supply additional details. The Graduate Studies directory supplies graduate awards, and campus websites provide branch program listings. Los Alamos coverage is partial and derived from individual program pages; its full program finder was not available as readable text. Not all campus, college, certificate, minor or concentration options have been reconciled against the current catalog.
-- The official UNM Catalog and Degree Roadmaps remain authoritative. Unknown information is not invented; no live or inferred Kuali proposal status, headcount, course-level requirements, historical activation dates, CIP code or redundancy classification is supplied.
+- The official UNM Catalog and Degree Roadmaps remain authoritative. Unknown information is not invented; no live or inferred Kuali proposal status, headcount, comprehensive current course-level requirements, historical activation dates, CIP code or redundancy classification is supplied.
 - All source material reproduced in the dataset is factual identifiers and labels rather than institutional program descriptions. No original institutional exports, student records, unpublished proposals or confidential working-group materials are included.
 - The planning and field-example pages retain explicitly illustrative educational examples; dates and workflow information link to official sources. File imports have been removed from this public version.
 

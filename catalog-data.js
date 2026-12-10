@@ -1,4 +1,4 @@
-/* Published factual program listings; sources and scope included. */
+/* Published program listings, with source references and scope. */
 window.CurriculumCatalog = {
   "retrieved": "2026-12-10",
   "scope": "Published program listings; not a certified catalog inventory or unique credential count",
@@ -114,6 +114,14 @@ window.CurriculumCatalog = {
     "la-certificate-nuclear-waste-operator": [
       "UNM-Los Alamos · Nuclear Waste Operator (LANL only) (Certificate)",
       "https://losalamos.unm.edu/academics/programs/certificate-nuclear-waste-operator.html"
+    ],
+    "geog-grad-ms": [
+      "UNM Graduate Studies · Geography MS",
+      "https://grad.unm.edu/graduate-programs/application-instructions/geography-ms.html"
+    ],
+    "geog-grad-phd": [
+      "UNM Graduate Studies · Geography PhD",
+      "https://grad.unm.edu/graduate-programs/application-instructions/geography-phd.html"
     ]
   },
   "records": [
@@ -2423,9 +2431,10 @@ window.CurriculumCatalog = {
       "level": "Master's / graduate",
       "campus": "Albuquerque",
       "unit": "College of Arts & Sciences",
-      "department": "",
+      "department": "Geography & Environmental Studies",
       "source": "grad",
-      "id": "public-listing-229"
+      "id": "public-listing-229",
+      "departmentSource": "geog-grad-ms"
     },
     {
       "name": "Geography",
@@ -2433,9 +2442,10 @@ window.CurriculumCatalog = {
       "level": "Doctoral / professional",
       "campus": "Albuquerque",
       "unit": "College of Arts & Sciences",
-      "department": "",
+      "department": "Geography & Environmental Studies",
       "source": "grad",
-      "id": "public-listing-230"
+      "id": "public-listing-230",
+      "departmentSource": "geog-grad-phd"
     },
     {
       "name": "German",

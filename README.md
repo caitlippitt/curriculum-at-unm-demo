@@ -22,3 +22,7 @@ The design and implementation strategy of Fred Gibbs and the CEDAR project contr
 ## Historical curriculum
 
 See [historical methodology](HISTORY.md) and `history.html`. The central catalog summary pilot compares 2021–2022 and 2022–2023; later snapshots are explicitly not extracted. Its counts must not be mixed with the current directory's different scope.
+
+## Curriculum landscape
+
+See [visualization methodology and standards](VISUALIZATION.md) and `landscape.html` for interactive portfolio counts, mapped academic-unit profiles, title-based topic matrix and evidence-based unit comparisons. Current listing counts and historical summary counts have different scopes.

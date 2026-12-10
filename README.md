@@ -63,3 +63,7 @@ See [requirement comparison methodology](REQUIREMENTS.md) and `requirements.html
 
 ### Cross-unit course use
 The expanded historical pilot contains 23 program versions across ten academic departments. The new course-use view counts distinct units and program versions requiring each captured code, with source-linked evidence. Counts are not enrollment or course ownership.
+
+## Course-change consultation pilot
+
+The academic-unit profile's course-change evidence lookup now connects the historical required-course index with selected, explicitly dated Geography prerequisite rules and a separately dated General Education list. Its checklist supports cross-unit consultation rather than approval decisions. See [UNIT_PROFILES.md](UNIT_PROFILES.md) for scope and limitations.

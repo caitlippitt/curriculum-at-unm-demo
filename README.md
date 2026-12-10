@@ -6,10 +6,29 @@ Independent faculty-facing resource for curricular exploration, design, cross-un
 
 ## Four pathways through the resource
 
-1. **Explore Curricular Relationships & Opportunities** — directory, curricular landscape, historical inventory and course comparisons.
-2. **Design & Strengthen Your Unit's Curriculum** — academic-unit profiles, degree planning resources and proposal preparation.
-3. **Cross-Unit Collaboration & Consultation** — evidence of shared course references, potential partners and consultation questions.
-4. **Navigate UNM's Curricular Review Process** — review pathway, examples, official calendars and Kuali access.
+1. **Explore UNM's Curricular Landscape**
+
+   Understand the breadth, structure, relationships and evolution of our collective curriculum.
+
+   Academic offerings · Historical changes · Disciplinary relationships · Shared requirements
+
+2. **Design & Strengthen Your Unit's Curriculum**
+
+   Develop intentional, evidence-informed curricula that support disciplinary learning, meaningful degree pathways and student success.
+
+   Curricular mapping · Learning outcomes · Program design · Degree sequencing
+
+3. **Build Cross-Unit Partnerships & Coordinate Curricular Change**
+
+   Translate curricular connections into opportunities for collaboration, identify affected academic units and engage colleagues in curricular development.
+
+   Interdisciplinary opportunities · Impact assessment · Cross-unit consultation · Shared pathways
+
+4. **Navigate UNM's Curricular Review Process**
+
+   Understand institutional expectations, develop effective proposals and participate in an informed and transparent curricular review process.
+
+   Proposal development · Review expectations · Approval pathways · Shared governance
 
 Resources & Evidence and About & Acknowledgments connect these pathways to CEDAR and institutional sources. Historical and incomplete coverage is explicitly labeled. See [ACKNOWLEDGMENTS.md](ACKNOWLEDGMENTS.md) for credit, citation and license notes.
 

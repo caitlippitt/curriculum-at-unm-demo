@@ -80,3 +80,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 .atlas-questions{padding-left:1.4em;line-height:1.65}
 .atlas-card-action:focus-visible,.atlas-tool:focus-visible,.atlas-nav button:focus-visible,.atlas-text-button:focus-visible{outline:3px solid #007a86;outline-offset:3px}
 @media(max-width:760px){.atlas-card-grid,.atlas-tools{grid-template-columns:1fr;gap:12px}.atlas-header{padding-top:23px;padding-bottom:23px}.atlas-contours{opacity:.09;width:75%}.atlas-header h1 span{font-size:.65em}.atlas-card-action{width:100%}.atlas-card-grid{margin-top:14px}.atlas-nav button{font-size:15px}}
+
+/* Approved pathway summaries and topic labels. */
+.atlas-card-topics,.atlas-section-topics{font-size:13px;line-height:1.55;color:#505155;overflow-wrap:anywhere}
+.atlas-card-topics{width:100%;margin:0 0 16px;padding-top:9px;border-top:1px solid var(--line)}
+.atlas-section-topics{margin:8px 0 18px;color:#505155}

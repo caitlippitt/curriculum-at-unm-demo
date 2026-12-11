@@ -1,31 +1,33 @@
 /* Atlas project review: explicit local artifacts; never institutional approval. */
-(function(root,factory){'use strict';const node=typeof module==='object'&&module.exports;const api=factory(node?require('./degree-design-model.js'):root.AtlasDegreeDesign,node?require('./curriculum-map-model.js'):root.AtlasCurriculumMap,node?require('./rotation-model.js'):root.AtlasRotation);if(node)module.exports=api;else root.AtlasProjectReview=api;})(typeof window==='object'?window:globalThis,function(D,M,R){
+(function(root,factory){'use strict';const node=typeof module==='object'&&module.exports;const api=factory(node?require('./degree-design-model.js'):root.AtlasDegreeDesign,node?require('./curriculum-map-model.js'):root.AtlasCurriculumMap,node?require('./rotation-model.js'):root.AtlasRotation,node?require('./design-model.js'):root.AtlasDesign,node?require('./evidence-model.js'):root.AtlasEvidence);if(node)module.exports=api;else root.AtlasProjectReview=api;})(typeof window==='object'?window:globalThis,function(D,M,R,W,E){
 'use strict';
-const fields=[['workbench','Faculty working brief or focused session record','text','design-workbench.html'],['evidence','Evidence and rationale note','text','evidence-note.html'],['degree','Degree scenario or baseline/proposal comparison','json','degree-design.html'],['mapping','Curriculum map','json','curriculum-map.html'],['rotation','Rotation feasibility scenario','json','rotation-feasibility.html']];
+const fields=[['workbench','Faculty working brief or focused session record','mixed','design-workbench.html'],['evidence','Evidence and rationale note','mixed','evidence-note.html'],['degree','Degree scenario or baseline/proposal comparison','json','degree-design.html'],['mapping','Curriculum map','json','curriculum-map.html'],['rotation','Rotation feasibility scenario','json','rotation-feasibility.html']];
 const keys=fields.map(f=>f[0]);
-const maxText=250000,maxJson=5000000,maxBundle=12000000;
+const maxText=1000000,maxJson=5000000,maxBundle=12000000;
 const obj=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
 const string=(v,max)=>{if(typeof v!=='string'||v.length>max)throw Error('Invalid or excessively long text.');return v;};
 const blank=()=>({kind:'atlas-project-review',version:1,title:'',notes:'',artifacts:Object.fromEntries(keys.map(k=>[k,null]))});
 function artifact(key,raw){
  if(raw===null)return null;
- if(key==='workbench'||key==='evidence'){const value=string(raw,maxText);return value.trim()?value:null;}
+ if(key==='workbench'||key==='evidence'){if(obj(raw))return key==='workbench'?W.validateRecord(raw):E.validateRecord(raw);const value=string(raw,maxText);return value.trim()?value:null;}
  if(key==='degree')return raw?.kind==='atlas-degree-comparison'?D.validateComparison(raw):D.validate(raw);
  if(key==='mapping')return M.validate(raw);
  if(key==='rotation')return R.validate(raw);
  throw Error('Unknown artifact type.');
 }
-function parse(key,value){if(!keys.includes(key))throw Error('Unknown artifact type.');if(key==='workbench'||key==='evidence')return artifact(key,value);return artifact(key,JSON.parse(string(value,maxJson)));}
+function parse(key,value,format='auto'){if(!keys.includes(key))throw Error('Unknown artifact type.');if(key==='workbench'||key==='evidence'){const input=string(value,maxText);if(!['auto','text','json'].includes(format))throw Error('Unsupported note format.');if(format==='json'||(format==='auto'&&input.trimStart().startsWith('{')))return artifact(key,JSON.parse(input.replace(/^\uFEFF/,'')));return artifact(key,input);}return artifact(key,JSON.parse(string(value,maxJson)));}
 function validate(raw){
- if(!obj(raw)||raw.kind!=='atlas-project-review'||raw.version!==1||!obj(raw.artifacts))throw Error('Not a supported Atlas project review bundle.');
+ if(!obj(raw)||raw.kind!=='atlas-project-review'||![1,2].includes(raw.version)||!obj(raw.artifacts))throw Error('Not a supported Atlas project review bundle.');
  const s=blank();s.title=string(raw.title,240);s.notes=string(raw.notes,20000);
  for(const k of keys){if(!Object.hasOwn(raw.artifacts,k))throw Error('Missing artifact slot: '+k);s.artifacts[k]=artifact(k,raw.artifacts[k]);}
+ if(obj(s.artifacts.workbench)||obj(s.artifacts.evidence))s.version=2;
  return s;
 }
 function parseBundle(value){return validate(JSON.parse(string(value,maxBundle)));}
 const code=v=>String(v??'').trim().toUpperCase().replace(/\s+/g,' ');
 const text=v=>String(v??'').trim();
 const desc=v=>text(v)||'Not entered';
+function noteText(key,a){if(!a)return 'Not attached.';if(typeof a==='string')return a;return key==='workbench'?W.brief(a.meta,a.records,a.session):E.note(a.values);}
 function proposal(d){return d?.kind==='atlas-degree-comparison'?d.proposal:d;}
 function review(raw){
  const s=validate(raw),a=s.artifacts,d=proposal(a.degree),issues=[],add=(area,message)=>issues.push({area,message});
@@ -94,8 +96,8 @@ function brief(raw){
  l.push('','ROTATION & INSTRUCTIONAL FEASIBILITY');
  if(q.rotation){l.push('Modeled conflicts: '+q.rotation.conflicts+'; review items: '+q.rotation.reviews,'Entered assumptions: '+desc(a.rotation.assumptions),'Prior completion assumptions: '+desc(a.rotation.prior));for(const i of q.rotation.issues)l.push('• '+i.level+' | '+i.category+' | '+i.course+' | '+i.term+': '+i.message);}
  else l.push('Not attached.');
- l.push('','FACULTY DECISIONS (SOURCE TEXT)',a.workbench||'Not attached.','','EVIDENCE AND RATIONALE (SOURCE TEXT)',a.evidence||'Not attached.','','CONSULTATION, RECONCILIATION & NEXT STEPS',desc(s.notes),'','Before submission: confirm current catalog and policy, scope and evidence definitions, consultation and resource needs, transition and assessment plans, and official Kuali instructions. Do not treat modeled counts as a determination of readiness or approval. Retain the source artifacts and use appropriate institutional storage.','');
+ l.push('','FACULTY DECISIONS (SOURCE RECORD)',noteText('workbench',a.workbench),'','EVIDENCE AND RATIONALE (SOURCE RECORD)',noteText('evidence',a.evidence),'','CONSULTATION, RECONCILIATION & NEXT STEPS',desc(s.notes),'','Before submission: confirm current catalog and policy, scope and evidence definitions, consultation and resource needs, transition and assessment plans, and official Kuali instructions. Do not treat modeled counts as a determination of readiness or approval. Retain the source artifacts and use appropriate institutional storage.','');
  return l.join('\n');
 }
-return {fields,maxText,maxJson,maxBundle,blank,artifact,parse,validate,parseBundle,review,brief};
+return {fields,maxText,maxJson,maxBundle,blank,artifact,parse,validate,parseBundle,review,brief,noteText};
 });

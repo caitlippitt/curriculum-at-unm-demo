@@ -48,6 +48,7 @@ function renderMatrix(){
 }
 function counts(v){return 'I: '+v.I+' · R: '+v.R+' · D: '+v.D;}
 function renderSummary(){
+ window.AtlasDegreeContext.render($('map-degree-context'),state.degreeContext,state,'mapping');
  const host=$('map-summary');host.replaceChildren();const rows=M.summarize(state);
  if(!rows.length||!state.courses.length){host.append(el('p','Coverage counts will appear when courses and outcomes have been entered.'));return;}
  const sc=el('div',null,'map-scroll'),t=el('table',null,'map-summary-table'),head=el('thead'),hr=el('tr');for(const title of ['Learning outcome','All entered courses','Required courses','Choice / elective courses','Undecided courses','Questions to investigate']){const th=el('th',title);th.scope='col';hr.append(th);}head.append(hr);t.append(head);

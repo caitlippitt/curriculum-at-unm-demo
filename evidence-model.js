@@ -140,5 +140,20 @@ function note(values){
  lines.push('Source and disclosure reminder: Verify source definitions, report settings, limitations and current institutional requirements. Use appropriate institutional storage and sharing permissions. Do not treat an observation as causal or a working decision as approval.','');
  return lines.join('\n');
 }
-return {groups,fields,required,completeness,note};
+/* Editable evidence notes retain source definitions and uncertainty exactly as entered. */
+const RECORD_LIMIT=1000000,FIELD_LIMIT=10000;
+const object=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
+function record(values){
+ const out={kind:'atlas-evidence-note',version:1,values:{}};
+ for(const [k] of fields){const v=values?.[k]??'';if(typeof v!=='string'||v.length>FIELD_LIMIT)throw Error('Invalid or excessively long evidence field.');out.values[k]=v;}
+ if(JSON.stringify(out).length>RECORD_LIMIT)throw Error('Evidence record exceeds local size limit.');
+ return out;
+}
+function validateRecord(raw){
+ if(!object(raw)||raw.kind!=='atlas-evidence-note'||raw.version!==1||!object(raw.values))throw Error('Not a supported editable evidence note.');
+ if(Object.keys(raw.values).length!==fields.length||fields.some(([k])=>!Object.hasOwn(raw.values,k)||typeof raw.values[k]!=='string'))throw Error('Incomplete or unexpected evidence fields.');
+ return record(raw.values);
+}
+function parseRecord(value){if(typeof value!=='string'||value.length>RECORD_LIMIT)throw Error('Evidence file exceeds local size limit.');return validateRecord(JSON.parse(value));}
+return {groups,fields,required,completeness,note,record,validateRecord,parseRecord,RECORD_LIMIT,FIELD_LIMIT};
 });

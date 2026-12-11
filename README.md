@@ -95,3 +95,7 @@ The [faculty curriculum mapping tool](curriculum-map.html) supports course-to-ou
 ## Evaluate Course Rotation & Instructional Feasibility
 
 The [rotation and feasibility planner](rotation-feasibility.html) checks a faculty-authored pathway against an explicitly entered course rotation, prerequisite timing, student credit loads, section and seat assumptions, and aggregate instructional resource pools over four, six or eight regular terms. Known conflicts are distinguished from unresolved information. Users can save editable JSON scenarios and export rotation and findings CSVs. See [methods and limitations](ROTATION_FEASIBILITY.md). The planner does not estimate institutional course demand or certify degree feasibility; consult CEDAR and official institutional sources for underlying evidence.
+
+## Design Degree Requirements & Evaluate Student Pathways
+
+The [degree-design worksheet](degree-design.html) supports prospective requirement groups, unique credit accounting, prior-credit and planned-term scenarios, upper-division review and baseline comparison. It exports selected named courses as validated starter files for the rotation and learning alignment tools. See [methods and limitations](DEGREE_DESIGN.md). User-entered requirements are not an institutional degree audit; consult CEDAR and official catalog and advising sources for existing pathways and evidence.

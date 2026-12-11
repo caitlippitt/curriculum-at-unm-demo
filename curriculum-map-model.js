@@ -1,17 +1,17 @@
 /* Curriculum Atlas: locally authored learning alignment maps, not institutional records. */
-(function(root,factory){'use strict';const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.AtlasCurriculumMap=api;})(typeof window==='object'?window:globalThis,function(){
+(function(root,factory){'use strict';const api=factory(typeof module==='object'&&module.exports?require('./degree-design-model.js'):root.AtlasDegreeDesign);if(typeof module==='object'&&module.exports)module.exports=api;else root.AtlasCurriculumMap=api;})(typeof window==='object'?window:globalThis,function(D){
 'use strict';
 const MAX_COURSES=30,MAX_OUTCOMES=12;
 const roles=['Required','Choice or elective','Undecided'],stages=['','I','R','D'];
 const stageNames={'':'Not mapped',I:'Introduce',R:'Reinforce',D:'Demonstrate'};
-const empty=()=>({version:1,unit:'',program:'',edition:'',courses:[],outcomes:[],cells:{}});
+const empty=()=>({version:2,degreeContext:null,unit:'',program:'',edition:'',courses:[],outcomes:[],cells:{}});
 const str=(v,max)=>{if(typeof v!=='string'||v.length>max)throw Error('Invalid or excessively long text field.');return v;};
 const obj=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
 const key=(c,o)=>c+':'+o;
 function validate(raw){
- if(!obj(raw)||raw.version!==1||!Array.isArray(raw.courses)||!Array.isArray(raw.outcomes)||!obj(raw.cells))throw Error('This is not an Atlas curriculum map, version 1.');
+ if(!obj(raw)||![1,2].includes(raw.version)||!Array.isArray(raw.courses)||!Array.isArray(raw.outcomes)||!obj(raw.cells))throw Error('This is not an Atlas curriculum map, version 1 or 2.');
  if(raw.courses.length>MAX_COURSES||raw.outcomes.length>MAX_OUTCOMES)throw Error('The map exceeds the course or outcome limit.');
- const state=empty();for(const k of ['unit','program','edition'])state[k]=str(raw[k],240);
+ const state=empty();if(raw.degreeContext!=null){if(!D)throw Error('Degree-design context model is unavailable.');state.degreeContext=D.validate(raw.degreeContext);}for(const k of ['unit','program','edition'])state[k]=str(raw[k],240);
  const ids=new Set();
  for(const row of raw.courses){if(!obj(row)||!/^c[1-9][0-9]{0,5}$/.test(row.id)||ids.has(row.id)||!roles.includes(row.role))throw Error('Invalid or duplicate course row.');ids.add(row.id);state.courses.push({id:row.id,code:str(row.code,48),title:str(row.title,240),role:row.role,pathway:str(row.pathway,240)});}
  for(const row of raw.outcomes){if(!obj(row)||!/^o[1-9][0-9]{0,5}$/.test(row.id)||ids.has(row.id))throw Error('Invalid or duplicate outcome row.');ids.add(row.id);state.outcomes.push({id:row.id,label:str(row.label,80),statement:str(row.statement,1500)});}

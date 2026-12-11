@@ -301,5 +301,49 @@ assert.equal(degree.changeDetails(baseRecord,baseRecord).length,0);
 assert(degreeHtml.includes('id="degree-save-comparison"')&&degreeHtml.includes('id="degree-changes"'));
 console.log('Persistent baseline/proposal comparison and explicit change review passed.');
 
+/* Integrated project review: independent model validation and preserved source records. */
+{
+ const P=require(root+'/project-review-model.js');
+ const p=P.blank();
+ p.title='Fictional program redesign';p.notes='Confirm prerequisites and consult affected unit.';
+ const workingText=' Faculty decision: retain experiential learning.\n';
+ p.artifacts.workbench=P.parse('workbench',workingText);
+ p.artifacts.evidence='Dated evidence and known limitations.';
+ p.artifacts.degree=savedComparison;
+ p.artifacts.mapping=degree.mapStarter(savedComparison.proposal,mapping);
+ p.artifacts.rotation=degree.rotationStarter(savedComparison.proposal,rotation);
+ const o=mapping.addOutcome(p.artifacts.mapping);o.label='Example outcome';o.statement='Apply a disciplinary method.';
+ mapping.setCell(p.artifacts.mapping,p.artifacts.mapping.courses[0].id,o.id,'D','Candidate student portfolio');
+ const q=P.review(p);
+ assert.equal(q.degree.total.known,7);
+ assert(q.changes.some(c=>c.identity==='EX 301'));
+ assert.equal(q.mapping[0].evidence[0].artifact,'Candidate student portfolio');
+ assert(!q.issues.some(i=>/snapshot differs|absent from the local scenario|required-course role differs|credits differ|placement differs|repeat-enrollment assumptions differ/.test(i.message)));
+ const combined=P.brief(p);
+ for(const value of ['Fictional program redesign','Candidate student portfolio','Faculty decision: retain experiential learning.','Dated evidence and known limitations.','Confirm prerequisites and consult affected unit.','EX 301'])assert(combined.includes(value),value);
+ assert.equal(P.validate(p).artifacts.workbench,workingText);
+ assert.deepEqual(P.parseBundle(JSON.stringify(p)),P.validate(p));
+ assert.throws(()=>P.parseBundle(JSON.stringify({...p,version:999})));
+ assert.throws(()=>P.parse('mapping','{"version":999}'));
+ assert.throws(()=>P.parse('degree','not JSON'));
+ assert.equal(P.parse('evidence','  '),null);
+ const changed=P.validate(p);
+ changed.artifacts.rotation.courses[1].credits=8;
+ changed.artifacts.rotation.courses[1].term=0;
+ changed.artifacts.rotation.courses[0].role='Selected elective';
+ changed.artifacts.rotation.degreeContext=degree.validate(baseRecord);
+ changed.artifacts.mapping.courses.pop();
+ const findings=P.review(changed).issues.map(i=>i.message);
+ for(const fragment of ['snapshot differs','absent from the local scenario','required-course role differs','credits differ','placement differs'])assert(findings.some(s=>s.includes(fragment)),fragment);
+ assert(P.review(P.blank()).issues.some(i=>i.message.includes('No artifact attached')));
+ assert.equal(p.artifacts.rotation.courses[1].credits,4);
+ const projectHtml=fs.readFileSync(root+'/project-review.html','utf8');
+ for(const [,href] of projectHtml.matchAll(/href="((?!https?:|#|mailto:)[^"#]+)(?:#[^"]*)?"/g))assert(fs.existsSync(root+'/'+href),'Missing local resource: '+href);
+ assert(html.split('href="project-review.html"').length>=3);
+ for(const source of ['design-workbench.html','degree-design.html','curriculum-map.html','rotation-feasibility.html','evidence-note.html'])assert(fs.readFileSync(root+'/'+source,'utf8').includes('href="project-review.html"'),source);
+ assert(projectHtml.indexOf('src="degree-design-model.js"')<projectHtml.indexOf('src="project-review-model.js"'));
+ console.log('Project bundle validation, source preservation, comparison, mapping artifacts and reconciliation findings passed.');
+}
+
 // Run a real browser smoke test when a compatible installed browser is available.
 require('node:child_process').execFileSync(process.execPath,[root+'/tests/verify-browser.cjs'],{cwd:root,stdio:'inherit',timeout:180000});

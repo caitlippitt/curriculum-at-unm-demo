@@ -6,6 +6,10 @@ const empty=()=>({version:1,unit:'',program:'',edition:'',route:'',assumptions:'
 const obj=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
 const str=(v,n)=>{if(typeof v!=='string'||v.length>n)throw Error('Invalid or excessively long text.');return v;};
 const num=(v,max,int=false)=>{if(v===null)return null;if(typeof v!=='number'||!Number.isFinite(v)||v<0||v>max||(int&&!Number.isInteger(v)))throw Error('Invalid numeric requirement.');return v;};
+// Comparisons ignore rounding differences below one millionth of a credit.
+const below=(a,b)=>b-a>0.000001;
+const above=(a,b)=>below(b,a);
+const fmt=n=>String(Number(n.toFixed(6)));
 const norm=v=>String(v??'').trim().toUpperCase().replace(/\s+/g,' ');
 const codeValid=v=>/^[A-Z][A-Z0-9]{1,11} [0-9]{2,5}[A-Z]{0,4}$/.test(v);
 function terms(s){return Array.from({length:s.horizon},(_,i)=>{const spring=s.startSeason==='Spring';return {index:i,label:((spring?i%2===0:i%2===1)?'Spring':'Fall')+' '+(s.startYear+Math.floor((i+(spring?0:1))/2))};});}
@@ -53,7 +57,7 @@ function analyze(raw){
    if(g.minCount===null&&g.minCredits===null)add('Review','Requirement group',n+': enter a minimum number of entries and/or minimum credits.');
    if(g.minCount!==null&&g.minCount>all.length)add('Conflict','Requirement group',n+': minimum entry count exceeds the available candidate entries.');
    if(g.minCount!==null&&a.count<g.minCount)add(excluded.length?'Review':'Conflict','Requirement group',n+': selected entry count '+a.count+' is below '+g.minCount+'.');
-   if(g.minCredits!==null&&a.known<g.minCredits)add(a.unknown||excluded.length?'Review':'Conflict','Requirement group',n+': known selected credits '+a.known+' are below '+g.minCredits+(a.unknown?' with unknown credits remaining.':'.'));
+   if(g.minCredits!==null&&below(a.known,g.minCredits))add(a.unknown||excluded.length?'Review':'Conflict','Requirement group',n+': known selected credits '+fmt(a.known)+' are below '+g.minCredits+(a.unknown?' with unknown credits remaining.':'.'));
   }
   if(unplacedRows.length)add('Review','Requirement group',n+': '+unplacedRows.length+' selected entry or entries are not placed in the pathway.');
   if(a.unknown)add('Review','Requirement group',n+': '+a.unknown+' selected credit value(s) are unknown.');
@@ -63,10 +67,10 @@ function analyze(raw){
  const overlaps=[];for(const c of countable){const groups=memberships.get(c.id)||[];if(groups.length>1)overlaps.push({course:label(c),groups,credits:c.credits});if(!groups.length)add('Review','Requirement group',label(c)+' is selected but not assigned to a requirement group.');}
  if(overlaps.length)add('Review','Overlap',overlaps.length+' selected entry or entries appear in multiple requirement groups. Degree credits are counted once; verify whether overlap is permitted.'+(s.overlapNotes.trim()?' An explanation is recorded, but policy has not been verified.':' Document the intended overlap.'));
  for(const c of countable){if(c.credits===null)add('Review','Credit accounting',label(c)+': credit value is unknown.');if(c.placement==='Unplaced')add('Conflict','Pathway',label(c)+': selected but not placed in a term or prior credit.');if(c.kind==='Credit block')add('Review','Credit block',label(c)+': placeholder credit block; confirm exact courses, eligibility and any restrictions.');}
- if(s.totalMin===null)add('Review','Degree credits','No degree-credit minimum entered.');else if(total.known<s.totalMin)add(total.unknown||duplicates.size?'Review':'Conflict','Degree credits','Known unique selected credits '+total.known+' are below the entered minimum '+s.totalMin+'.');
- if(s.upperMin!==null&&upper.known<s.upperMin)add(upper.unknown||levelUnknown||duplicates.size?'Review':'Conflict','Upper division','Known upper-division credits '+upper.known+' are below the entered minimum '+s.upperMin+'.');
+ if(s.totalMin===null)add('Review','Degree credits','No degree-credit minimum entered.');else if(below(total.known,s.totalMin))add(total.unknown||duplicates.size?'Review':'Conflict','Degree credits','Known unique selected credits '+fmt(total.known)+' are below the entered minimum '+s.totalMin+'.');
+ if(s.upperMin!==null&&below(upper.known,s.upperMin))add(upper.unknown||levelUnknown||duplicates.size?'Review':'Conflict','Upper division','Known upper-division credits '+fmt(upper.known)+' are below the entered minimum '+s.upperMin+'.');
  if(levelUnknown)add('Review','Upper division',levelUnknown+' selected entry or entries have an unknown credit level.');
- const termRows=ts.map(t=>{const a=amounts(countable.filter(c=>c.placement==='Term'&&c.term===t.index));if(s.termLimit!==null&&a.known>s.termLimit)add('Conflict','Term load',t.label+': known credits '+a.known+' exceed the entered limit '+s.termLimit+'.');else if(s.termLimit!==null&&a.unknown)add('Review','Term load',t.label+': unknown credits prevent a complete limit check.');return {...t,...a};});
+ const termRows=ts.map(t=>{const a=amounts(countable.filter(c=>c.placement==='Term'&&c.term===t.index));if(s.termLimit!==null&&above(a.known,s.termLimit))add('Conflict','Term load',t.label+': known credits '+fmt(a.known)+' exceed the entered limit '+s.termLimit+'.');else if(s.termLimit!==null&&a.unknown)add('Review','Term load',t.label+': unknown credits prevent a complete limit check.');return {...t,...a};});
  const stageRows=STAGES.map(stage=>({stage,...amounts(countable.filter(c=>c.stage===stage))}));
  return {total,prior,planned,unplaced,upper,levelUnknown,excludedDuplicates:duplicates.size,groupRows,overlaps,termRows,stageRows,issues,conflicts:issues.filter(x=>x.level==='Conflict').length,reviews:issues.filter(x=>x.level==='Review').length};
 }

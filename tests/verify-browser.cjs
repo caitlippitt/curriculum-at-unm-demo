@@ -48,7 +48,7 @@ async function run(){
  const pages=['index.html','landscape.html','history.html','requirements.html','unit-profiles.html','design-workbench.html','evidence-guide.html','evidence-note.html','curriculum-map.html','rotation-feasibility.html','degree-design.html','project-review.html'];
  for(const width of [1280,390]){
   await cmd('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:false});
-  for(const file of pages){await nav(file);assert(await evaluate('Boolean(document.querySelector("h1")?.textContent.trim()&&document.getElementById("main-content"))'),file+' missing heading/main');const metrics=await evaluate('({width:innerWidth,scroll:document.documentElement.scrollWidth})');if(metrics.scroll>metrics.width+3)overflow.push(file+' at '+width+' px: '+metrics.scroll);const labels=await evaluate('[...document.querySelectorAll("label[for]")].filter(x=>!document.getElementById(x.htmlFor)).map(x=>x.htmlFor)');assert.deepEqual(labels,[],file+' orphan form label');}
+  for(const file of pages){await nav(file);assert(await evaluate('Boolean(document.querySelector("h1")?.textContent.trim()&&document.getElementById("main-content"))'),file+' missing heading/main');assert(await evaluate('(()=>{const m=document.getElementById("main-content");return !!m.getClientRects().length&&getComputedStyle(m).visibility!=="hidden"&&m.getBoundingClientRect().height>0;})()'),file+' main content is hidden at '+width+'px');const metrics=await evaluate('({width:innerWidth,scroll:document.documentElement.scrollWidth})');if(metrics.scroll>metrics.width+3)overflow.push(file+' at '+width+' px: '+metrics.scroll);const labels=await evaluate('[...document.querySelectorAll("label[for]")].filter(x=>!document.getElementById(x.htmlFor)).map(x=>x.htmlFor)');assert.deepEqual(labels,[],file+' orphan form label');}
  }
  await cmd('Emulation.setDeviceMetricsOverride',{width:1280,height:900,deviceScaleFactor:1,mobile:false});
  await nav('index.html#view=plan');assert(await evaluate('document.documentElement.dataset.reviewReady==="true"&&getComputedStyle(document.getElementById("hub-plan")).display!=="none"'));
@@ -92,7 +92,7 @@ async function run(){
  await chooseFile('project-mapping-file',path.join(downloads,'curriculum-atlas-map.json'));
  // Test the file-read pathway independently of synthetic keyboard activation.
  console.log('RELEASE: selected mapping file; button state',await evaluate('(()=>{const e=document.getElementById("project-mapping-load");return {disabled:e.disabled,visible:!!e.getClientRects().length,focused:document.activeElement.id,files:document.getElementById("project-mapping-file").files.length};})()'));
- assert(await evaluate('!document.getElementById("project-mapping-load").disabled'),'Attachment button unexpectedly disabled');
+ assert(await evaluate('(()=>{const b=document.getElementById("project-mapping-load");return !b.disabled&&!!b.getClientRects().length;})()'),'Attachment button unexpectedly disabled or hidden');
  await click('project-mapping-load');
  await until(()=>evaluate('document.getElementById("project-mapping-status").textContent.includes("Attached")'),'attach map file').catch(async e=>{throw Error(e.message+'; message: '+await text('project-mapping-message')+'; focus: '+await evaluate('document.activeElement.id'));});
  assert((await text('project-findings')).includes('5 of 5 attached'));

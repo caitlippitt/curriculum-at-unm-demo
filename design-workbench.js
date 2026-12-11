@@ -19,12 +19,31 @@ for(const [i,stage] of M.stages.entries()){
  body.append(fields);panel.append(body);$('design-stages').append(panel);
 }
 function meta(){return {unit:$('design-unit').value,scope:$('design-scope').value,meeting:$('design-meeting').value};}
-$('design-download').addEventListener('click',()=>{
- try{const blob=new Blob([M.brief(meta(),records)],{type:'text/markdown;charset=utf-8'}),url=URL.createObjectURL(blob),a=el('a');a.href=url;a.download='curriculum-atlas-working-brief.md';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);$('design-message').textContent='Download requested. Check your downloads before leaving this page.';}catch(e){$('design-message').textContent='The download could not be created. Use Print worksheet or copy your entries before leaving.';}
-});
+const sessionRecords=Object.create(null),sessionList=$('session-steps');
+if(sessionList){
+ const items=[...sessionList.children];
+ M.sessionSteps.forEach((step,i)=>{
+  const item=items[i];if(!item)return;
+  const group=el('div',null,'design-fields session-fields');
+  for(const [key,title] of step.fields){
+   const wrap=el('div'),input=el(key==='owner'||key==='date'?'input':'textarea');
+   input.id='session-'+key;
+   if(input.tagName==='TEXTAREA')input.rows=3;
+   else input.type=key==='date'?'date':'text';
+   input.addEventListener('input',()=>{sessionRecords[key]=input.value;});
+   wrap.append(label(title,input.id),input);group.append(wrap);
+  }
+  item.append(group);
+ });
+ $('session-download').addEventListener('click',()=>download(M.sessionBrief(meta(),sessionRecords),'curriculum-atlas-session-record.md','session-message'));
+}
+function download(content,filename,messageId){
+ try{const blob=new Blob([content],{type:'text/markdown;charset=utf-8'}),url=URL.createObjectURL(blob),a=el('a');a.href=url;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);$(messageId).textContent='Download requested. Check your downloads before leaving this page.';}catch(e){$(messageId).textContent='The download could not be created. Use Print worksheet or copy your entries before leaving.';}
+}
+$('design-download').addEventListener('click',()=>download(M.brief(meta(),records,sessionRecords),'curriculum-atlas-working-brief.md','design-message'));
 let previousOpen=null;
-function openForPrint(){const panels=[...document.querySelectorAll('.design-stage')];if(previousOpen===null)previousOpen=panels.map(p=>p.open);panels.forEach(p=>p.open=true);}
-function restoreAfterPrint(){if(previousOpen===null)return;[...document.querySelectorAll('.design-stage')].forEach((p,i)=>p.open=previousOpen[i]);previousOpen=null;}
+function openForPrint(){const panels=[...document.querySelectorAll('.design-stage, #focused-session details')];if(previousOpen===null)previousOpen=panels.map(p=>p.open);panels.forEach(p=>p.open=true);}
+function restoreAfterPrint(){if(previousOpen===null)return;[...document.querySelectorAll('.design-stage, #focused-session details')].forEach((p,i)=>p.open=previousOpen[i]);previousOpen=null;}
 window.addEventListener('beforeprint',openForPrint);window.addEventListener('afterprint',restoreAfterPrint);
 $('design-print').addEventListener('click',()=>{openForPrint();window.print();restoreAfterPrint();});update();
 })();

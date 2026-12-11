@@ -114,6 +114,10 @@ const stages=[
     "output": "A course rotation and capacity check with alternate scenarios, resource assumptions, and unresolved risks.",
     "resources": [
       [
+        "Evaluate Course Rotation & Instructional Feasibility",
+        "rotation-feasibility.html"
+      ],
+      [
         "CEDAR course demand and instructional activity",
         "https://unm.cedarplatform.org/"
       ]

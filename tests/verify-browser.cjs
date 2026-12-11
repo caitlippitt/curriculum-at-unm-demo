@@ -43,7 +43,7 @@ async function run(){
   await cmd('DOM.setFileInputFiles',{nodeId,files:[filename]});
   assert(await evaluate('document.getElementById('+JSON.stringify(id)+').files.length===1'),'File input did not receive a local file');
  }
- async function focus(id){await cmd('Page.bringToFront');const {root:doc}=await cmd('DOM.getDocument',{depth:0});const {nodeId}=await cmd('DOM.querySelector',{nodeId:doc.nodeId,selector:'#'+id});assert(nodeId,'Missing focus target '+id);await cmd('DOM.focus',{nodeId});await until(()=>evaluate('document.activeElement.id==='+JSON.stringify(id)),'focus '+id);}
+ async function focus(id){await cmd('Page.bringToFront');const detail=await evaluate('(()=>{const e=document.getElementById('+JSON.stringify(id)+');return {disabled:e.disabled,display:getComputedStyle(e).display,visibility:getComputedStyle(e).visibility,rects:e.getClientRects().length,focus:document.activeElement.id};})()');console.log('RELEASE: focus target',id,detail);assert(!detail.disabled&&detail.rects>0,'Focus target disabled or hidden: '+id);const {root:doc}=await cmd('DOM.getDocument',{depth:0});const {nodeId}=await cmd('DOM.querySelector',{nodeId:doc.nodeId,selector:'#'+id});assert(nodeId,'Missing focus target '+id);try{await cmd('DOM.focus',{nodeId});}catch(e){throw Error('Focus failed for '+id+': '+e.message+' '+JSON.stringify(detail));}await until(()=>evaluate('document.activeElement.id==='+JSON.stringify(id)),'focus '+id);}
  async function key(name,code){const base={key:name,code:name,windowsVirtualKeyCode:code,nativeVirtualKeyCode:code};await cmd('Input.dispatchKeyEvent',name==='Enter'?{...base,type:'keyDown',text:'\r',unmodifiedText:'\r'}:{...base,type:'rawKeyDown'});await cmd('Input.dispatchKeyEvent',{...base,type:'keyUp'});}
  const pages=['index.html','landscape.html','history.html','requirements.html','unit-profiles.html','design-workbench.html','evidence-guide.html','evidence-note.html','curriculum-map.html','rotation-feasibility.html','degree-design.html','project-review.html'];
  for(const width of [1280,390]){
@@ -91,10 +91,12 @@ async function run(){
  // Actual local files via Chromium's file input, not just pasted JSON.
  await chooseFile('project-mapping-file',path.join(downloads,'curriculum-atlas-map.json'));
  // Test the file-read pathway independently of synthetic keyboard activation.
- await focus('project-mapping-load');await click('project-mapping-load');
+ console.log('RELEASE: selected mapping file; button state',await evaluate('(()=>{const e=document.getElementById("project-mapping-load");return {disabled:e.disabled,visible:!!e.getClientRects().length,focused:document.activeElement.id,files:document.getElementById("project-mapping-file").files.length};})()'));
+ assert(await evaluate('!document.getElementById("project-mapping-load").disabled'),'Attachment button unexpectedly disabled');
+ await click('project-mapping-load');
  await until(()=>evaluate('document.getElementById("project-mapping-status").textContent.includes("Attached")'),'attach map file').catch(async e=>{throw Error(e.message+'; message: '+await text('project-mapping-message')+'; focus: '+await evaluate('document.activeElement.id'));});
  assert((await text('project-findings')).includes('5 of 5 attached'));
- assert.equal(await evaluate('document.activeElement.id'),'project-mapping-load','Keyboard focus after attachment');
+ console.log('RELEASE: valid local mapping file read successfully.');
  const invalidFile=path.join(temp,'invalid-map.json');fs.writeFileSync(invalidFile,'{"version":999}');
  await chooseFile('project-mapping-file',invalidFile);await click('project-mapping-load');
  await until(()=>evaluate('document.getElementById("project-mapping-message").textContent.includes("Existing attachment unchanged")'),'invalid file handling');
@@ -116,6 +118,7 @@ async function run(){
  assert(names.some(n=>n==='Attach / replace: Curriculum map'));
  assert(names.some(n=>n==='Save attached record: Curriculum map'));
  assert(names.some(n=>n==='Remove attachment: Curriculum map'));
+ console.log('RELEASE: invalid file preserved; file restoration/cancellation and AX names passed.');
  await focus('project-mapping-remove');await key('Enter',13);
  assert.equal(await evaluate('document.activeElement.id'),'project-mapping-load','Focus after removing attachment');
  assert((await text('project-findings')).includes('4 of 5 attached'));

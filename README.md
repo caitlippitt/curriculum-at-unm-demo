@@ -87,3 +87,7 @@ The four approved areas remain the primary navigation. Individual resource title
 - [Develop Effective Curricular Proposals in Kuali](index.html#view=examples)
 
 The evidence worksheet includes seven sections, from identifying the curricular question through planning evaluation and continuous improvement. Eight core evidence-context fields are checked for completeness, not for evidence quality. The course impact tool remains a partial historical pilot. Confirm current requirements and official approval procedures with institutional sources.
+
+## Map Courses to Program Learning Outcomes
+
+The [faculty curriculum mapping tool](curriculum-map.html) supports course-to-outcome alignment, separates required and elective coverage, records candidate assessment artifacts, and exports an editable JSON working copy or a CSV matrix. See [methods and limitations](CURRICULUM_MAPPING.md). All entries are locally authored and unsaved until exported; this tool complements CEDAR rather than duplicating its degree or student pathway analyses.

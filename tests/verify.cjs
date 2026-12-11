@@ -181,3 +181,34 @@ assert(degreeHtml.indexOf('src="rotation-model.js"')<degreeHtml.indexOf('src="de
 assert(degreeHtml.indexOf('src="curriculum-map-model.js"')<degreeHtml.indexOf('src="degree-design.js"'));
 assert(html.split('href="degree-design.html"').length>=3);assert(fs.readFileSync(root+'/design-model.js','utf8').includes('"degree-design.html"'));
 console.log('Degree design, unique credits, requirement groups, comparison, starter compatibility and navigation checks passed.');
+
+/* Explicit curricular complexity: overlap, repeatable credit, linked selections, and legacy files. */
+const complex=degree.empty();degree.resize(complex,4);complex.totalMin=10;const thesis=Object.assign(degree.addCourse(complex),{code:'EX 599',credits:3,level:'Other / not upper division',placement:'Term',term:2,repeatLimit:6,repeatBasis:'Illustrative verified cumulative limit',extraEnrollments:[{term:3,credits:3}]});
+const lec=Object.assign(degree.addCourse(complex),{code:'EX 584',credits:3,level:'Other / not upper division',placement:'Term',term:1,bundle:'remote-pair'});
+const lab=Object.assign(degree.addCourse(complex),{code:'EX 584L',credits:1,level:'Other / not upper division',placement:'Term',term:1,bundle:'remote-pair'});
+const research=Object.assign(degree.addGroup(complex),{name:'Research',members:[thesis.id]});
+const pair=Object.assign(degree.addGroup(complex),{name:'Methods choice',mode:'Minimum selection',countUnit:'Linked selections',minCount:1,minCredits:4,members:[lec.id,lab.id]});
+let ca=degree.analyze(complex);
+assert.equal(ca.total.known,10);assert.equal(ca.termRows[2].known,3);assert.equal(ca.termRows[3].known,3);assert.equal(ca.groupRows[1].selected,1);assert.equal(ca.groupRows[1].knownCredits,4);assert.equal(ca.conflicts,0);
+const cc=()=>JSON.parse(JSON.stringify(complex));
+let ct=cc();ct.groups[1].exclusiveWith=[research.id];ct.groups[1].members.push(thesis.id);ca=degree.analyze(ct);assert.equal(ca.total.known,10);assert(ca.issues.some(i=>i.category==='Prohibited overlap'&&i.level==='Conflict'));assert(ca.groupRows.every(g=>g.status==='Conflict'));
+ct=cc();ct.courses[0].repeatLimit=5;assert(degree.analyze(ct).issues.some(i=>i.category==='Repeat enrollment'&&i.level==='Conflict'));assert.throws(()=>degree.rotationStarter(ct,rotation));
+ct=cc();ct.courses[0].repeatBasis='';assert(degree.analyze(ct).issues.some(i=>i.category==='Repeat enrollment'&&i.level==='Conflict'));
+ct=cc();ct.courses[0].extraEnrollments[0].term=2;assert(degree.analyze(ct).issues.some(i=>i.category==='Repeat enrollment'&&i.level==='Conflict'));
+ct=cc();ct.courses[0].extraEnrollments[0].credits=null;assert(degree.analyze(ct).issues.some(i=>i.category==='Repeat enrollment'&&i.level==='Review'));
+ct=cc();ct.courses[2].placement='Not selected';ct.courses[2].term=null;ca=degree.analyze(ct);assert(ca.issues.some(i=>i.category==='Linked selection'&&i.level==='Conflict'));assert.equal(ca.groupRows[1].selected,0);
+ct=cc();ct.groups[1].members=[lec.id];ca=degree.analyze(ct);assert(ca.issues.some(i=>i.category==='Linked selection'));assert.equal(ca.groupRows[1].selected,0);
+ct=cc();ct.groups[1].exclusiveWith=[research.id];degree.remove(ct,research.id);assert.deepEqual(degree.validate(ct).groups[0].exclusiveWith,[]);
+ct=cc();ct.groups[1].exclusiveWith=['g999'];assert.throws(()=>degree.validate(ct));
+const complexR=degree.rotationStarter(complex,rotation);assert.equal(complexR.courses.length,3);assert.equal(complexR.courses[0].extraEnrollments[0].credits,3);assert.equal(rotation.evaluate(complexR).path[3].credits,3);
+const complexM=degree.mapStarter(complex,mapping);assert.equal(complexM.courses.filter(c=>c.code==='EX 599').length,1);
+const teaching=rotation.empty();rotation.resize(teaching,4);const tp=rotation.addPool(teaching);tp.available=[0,0,1,1];const tc=Object.assign(rotation.addCourse(teaching),{code:'EX 599',term:2,credits:3,rulesReviewed:true,primaryUnits:1,supportUnits:0,repeatLimit:6,repeatBasis:'Illustrative verified limit',extraEnrollments:[{term:3,credits:3}]});
+tc.offerings.forEach(o=>o.sections=0);for(const i of [2,3])Object.assign(tc.offerings[i],{sections:1,seats:10,demand:5,primary:tp.id});
+let ta=rotation.evaluate(teaching);assert.equal(ta.conflicts,0);assert.equal(ta.path[2].credits,3);assert.equal(ta.path[3].credits,3);assert.equal(ta.path[3].sections,1);assert.equal(ta.pools[0].terms[3].knownLoad,1);
+tc.offerings[3].sections=0;assert(rotation.evaluate(teaching).issues.some(i=>i.level==='Conflict'&&i.category==='Rotation'&&i.term==='Spring 2029'));
+tc.offerings[3].sections=1;tc.repeatLimit=5;assert(rotation.evaluate(teaching).issues.some(i=>i.category==='Repeat enrollment'&&i.level==='Conflict'));
+const legacyD=JSON.parse(JSON.stringify(ds));legacyD.version=1;for(const c of legacyD.courses)for(const k of ['bundle','repeatLimit','repeatBasis','extraEnrollments'])delete c[k];for(const g of legacyD.groups)for(const k of ['countUnit','exclusiveWith'])delete g[k];assert.equal(degree.validate(legacyD).version,2);assert.equal(degree.analyze(legacyD).total.known,9);
+const legacyR=JSON.parse(JSON.stringify(rs));legacyR.version=1;for(const c of legacyR.courses)for(const k of ['repeatLimit','repeatBasis','extraEnrollments'])delete c[k];assert.equal(rotation.validate(legacyR).version,2);assert.equal(rotation.evaluate(legacyR).issues.length,0);
+const fd=degree.empty();degree.resize(fd,4);fd.totalMin=.8;fd.upperMin=.8;fd.termLimit=.8;for(const [code,credits] of [['EX 301',.1],['EX 302',.7]])Object.assign(degree.addCourse(fd),{code,credits,level:'Upper division',placement:'Term',term:0});Object.assign(degree.addGroup(fd),{mode:'Minimum selection',minCredits:.8,members:fd.courses.map(c=>c.id)});assert.equal(degree.analyze(fd).conflicts,0);fd.totalMin=.81;assert(degree.analyze(fd).issues.some(i=>i.category==='Degree credits'&&i.level==='Conflict'));
+const fr=rotation.empty();rotation.resize(fr,4);fr.creditLimit=.3;const fp=rotation.addPool(fr);fp.available=[.3,0,0,0];for(const [code,credits] of [['EX 101',.1],['EX 102',.2]]){const c=Object.assign(rotation.addCourse(fr),{code,credits,term:0,rulesReviewed:true,primaryUnits:credits,supportUnits:0});c.offerings.forEach(o=>o.sections=0);Object.assign(c.offerings[0],{sections:1,seats:10,demand:10,primary:fp.id});}assert.equal(rotation.evaluate(fr).conflicts,0);fp.available[0]=.29;assert(rotation.evaluate(fr).issues.some(i=>i.category==='Resources'&&i.level==='Conflict'));
+console.log('Repeatable-credit, linked-selection, prohibited-overlap, migration and fractional-boundary checks passed.');

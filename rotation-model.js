@@ -1,10 +1,10 @@
 /* Curriculum Atlas: scenario-based rotation and resource checks. No institutional data. */
 (function(root,factory){'use strict';const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.AtlasRotation=api;})(typeof window==='object'?window:globalThis,function(){
 'use strict';
-const MAX_COURSES=40,MAX_POOLS=12,HORIZONS=[4,6,8],ROLES=['Required','Selected elective','Other offering'];
+const MAX_COURSES=40,MAX_POOLS=12,HORIZONS=Array.from({length:16},(_,i)=>i+1),ROLES=['Required','Selected elective','Other offering'];
 const arr=(n,make)=>Array.from({length:n},(_,i)=>make(i));
 const blankOffering=()=>({sections:null,seats:null,demand:null,primary:'',support:''});
-const empty=()=>({version:2,unit:'',scope:'',edition:'',assumptions:'',startYear:2027,startSeason:'Fall',horizon:8,creditLimit:null,prior:'',loadUnit:'Section equivalents',courses:[],pools:[]});
+const empty=()=>({version:3,unit:'',scope:'',edition:'',assumptions:'',startYear:2027,startSeason:'Fall',horizon:8,termLabels:[],creditLimit:null,prior:'',loadUnit:'Section equivalents',courses:[],pools:[]});
 const obj=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
 const text=(v,max)=>{if(typeof v!=='string'||v.length>max)throw Error('Invalid or excessively long text.');return v;};
 const num=(v,max,integer=false)=>{if(v===null)return null;if(typeof v!=='number'||!Number.isFinite(v)||v<0||v>max||(integer&&!Number.isInteger(v)))throw Error('Invalid numeric value.');return v;};
@@ -14,17 +14,39 @@ const fmt=n=>String(Number(n.toFixed(6)));
 const code=v=>String(v??'').trim().toUpperCase().replace(/\s+/g,' ');
 const codeValid=v=>/^[A-Z][A-Z0-9]{1,11} [0-9]{2,5}[A-Z]{0,4}$/.test(v);
 // Consecutive regular terms. Spring start needs Spring Y, Fall Y, Spring Y+1.
-function terms(s){return arr(s.horizon,i=>{const spring=s.startSeason==='Spring';const isSpring=spring?i%2===0:i%2===1;const year=s.startYear+Math.floor((i+(spring?0:1))/2);return {index:i,label:(isSpring?'Spring':'Fall')+' '+year};});}
+// A planning horizon is an ordered set of nonoverlapping slots, not inferred calendar dates.
+// An empty label list generates regular Fall/Spring labels. Custom labels are positional.
+function readTermLabels(raw,n){
+ if(raw===undefined)return [];
+ if(!Array.isArray(raw))throw Error('Term labels must be a list.');
+ if(!raw.length)return [];
+ if(raw.length!==n)throw Error('Enter exactly one label for each planning slot.');
+ const labels=raw.map(v=>{if(typeof v!=='string'||v.length>100||/[\r\n\t]/.test(v)||!v.trim())throw Error('Each planning slot needs a nonempty single-line label of at most 100 characters.');return v.trim();});
+ if(new Set(labels.map(v=>v.toLowerCase())).size!==n)throw Error('Planning slot labels must be distinct.');
+ return labels;
+}
+function terms(s){
+ const labels=readTermLabels(s.termLabels,s.horizon);
+ return Array.from({length:s.horizon},(_,i)=>{const spring=s.startSeason==='Spring';return {index:i,label:labels.length?labels[i]:((spring?i%2===0:i%2===1)?'Spring':'Fall')+' '+(s.startYear+Math.floor((i+(spring?0:1))/2))};});
+}
+function setTermLabels(s,labels){s.termLabels=readTermLabels(labels,s.horizon);}
+function resizedLabels(s,n){
+ const labels=readTermLabels(s.termLabels,s.horizon);
+ if(!labels.length)return [];
+ const out=labels.slice(0,n),used=new Set(out.map(x=>x.toLowerCase()));
+ while(out.length<n){let v='Additional slot '+(out.length+1),i=1;while(used.has(v.toLowerCase()))v='Additional slot '+(out.length+1)+' ('+(i++)+')';used.add(v.toLowerCase());out.push(v);}
+ return out;
+}
 function nextId(rows,prefix){const used=new Set(rows.map(r=>r.id));let i=1;while(used.has(prefix+i))i++;return prefix+i;}
 function addCourse(s){if(s.courses.length>=MAX_COURSES)throw Error('Course limit reached.');const row={id:nextId(s.courses,'c'),code:'',title:'',role:'Required',credits:null,term:null,rulesReviewed:false,pre:'',preOrCo:'',co:'',primaryUnits:null,supportUnits:null,notes:'',repeatLimit:null,repeatBasis:'',extraEnrollments:[],offerings:arr(s.horizon,blankOffering)};s.courses.push(row);return row;}
 function addPool(s){if(s.pools.length>=MAX_POOLS)throw Error('Resource pool limit reached.');const row={id:nextId(s.pools,'p'),label:'Resource pool '+(s.pools.length+1),kind:'Primary teaching',available:arr(s.horizon,()=>null),notes:''};s.pools.push(row);return row;}
 function remove(s,id){s.courses=s.courses.filter(c=>c.id!==id);s.pools=s.pools.filter(p=>p.id!==id);for(const c of s.courses)for(const o of c.offerings){if(o.primary===id)o.primary='';if(o.support===id)o.support='';}}
-function resize(s,n){if(!HORIZONS.includes(n))throw Error('Choose 4, 6 or 8 terms.');const dropped=s.courses.some(c=>(c.term!==null&&c.term>=n)||c.extraEnrollments.some(e=>e.term!==null&&e.term>=n)||c.offerings.slice(n).some(o=>Object.values(o).some(v=>v!==null&&v!=='')))||s.pools.some(p=>p.available.slice(n).some(v=>v!==null));if(dropped&&n<s.horizon)throw Error('Shortening would discard placed courses or entered rotation/resource data. Save a separate copy, then clear the affected later terms first.');for(const c of s.courses){c.offerings=c.offerings.slice(0,n);while(c.offerings.length<n)c.offerings.push(blankOffering());}for(const p of s.pools){p.available=p.available.slice(0,n);while(p.available.length<n)p.available.push(null);}s.horizon=n;}
+function resize(s,n){if(!HORIZONS.includes(n))throw Error('Choose between 1 and 16 planning slots.');const dropped=s.courses.some(c=>(c.term!==null&&c.term>=n)||c.extraEnrollments.some(e=>e.term!==null&&e.term>=n)||c.offerings.slice(n).some(o=>Object.values(o).some(v=>v!==null&&v!=='')))||s.pools.some(p=>p.available.slice(n).some(v=>v!==null));if(dropped&&n<s.horizon)throw Error('Shortening would discard placed courses or entered rotation/resource data. Save a separate copy, then clear the affected later terms first.');for(const c of s.courses){c.offerings=c.offerings.slice(0,n);while(c.offerings.length<n)c.offerings.push(blankOffering());}for(const p of s.pools){p.available=p.available.slice(0,n);while(p.available.length<n)p.available.push(null);}s.termLabels=resizedLabels(s,n);s.horizon=n;}
 function validate(raw){
- if(!obj(raw)||![1,2].includes(raw.version)||!HORIZONS.includes(raw.horizon)||!Array.isArray(raw.courses)||!Array.isArray(raw.pools)||raw.courses.length>MAX_COURSES||raw.pools.length>MAX_POOLS)throw Error('Not a supported Atlas rotation scenario (version 1 or 2).');
+ if(!obj(raw)||![1,2,3].includes(raw.version)||!HORIZONS.includes(raw.horizon)||!Array.isArray(raw.courses)||!Array.isArray(raw.pools)||raw.courses.length>MAX_COURSES||raw.pools.length>MAX_POOLS)throw Error('Not a supported Atlas rotation scenario (version 1, 2 or 3).');
  if(!Number.isInteger(raw.startYear)||raw.startYear<1900||raw.startYear>2190||!['Fall','Spring'].includes(raw.startSeason))throw Error('Invalid starting term.');
  const s=empty();for(const k of ['unit','scope','edition','loadUnit'])s[k]=text(raw[k],240);for(const k of ['assumptions','prior'])s[k]=text(raw[k],4000);
- s.startYear=raw.startYear;s.startSeason=raw.startSeason;s.horizon=raw.horizon;s.creditLimit=num(raw.creditLimit,100);
+ s.startYear=raw.startYear;s.startSeason=raw.startSeason;s.horizon=raw.horizon;s.termLabels=readTermLabels(raw.termLabels,s.horizon);s.creditLimit=num(raw.creditLimit,100);
  const ids=new Set();
  for(const p of raw.pools){if(!obj(p)||typeof p.id!=='string'||!/^p[1-9]\d{0,5}$/.test(p.id)||ids.has(p.id)||!['Primary teaching','Instructional support'].includes(p.kind)||!Array.isArray(p.available)||p.available.length!==s.horizon)throw Error('Invalid resource pool.');ids.add(p.id);s.pools.push({id:p.id,label:text(p.label,160),kind:p.kind,available:p.available.map(v=>num(v,100000)),notes:text(p.notes,2000)});}
  const poolById=new Map(s.pools.map(p=>[p.id,p]));
@@ -113,5 +135,5 @@ function csv(s){s=validate(s);const labels=terms(s).map(t=>t.label),pool=new Map
  for(const c of s.courses)for(let i=0;i<s.horizon;i++){const o=c.offerings[i];rows.push([s.unit,s.scope,s.edition,c.code,c.title,c.role,c.credits,c.term===-1?'Prior to entry':c.term===null?'Not placed':labels[c.term],labels[i],o.sections,o.seats,o.demand,pool.get(o.primary)||'',c.primaryUnits,pool.get(o.support)||'',c.supportUnits,s.loadUnit,c.rulesReviewed?'Yes':'No',c.pre,c.preOrCo,c.co,c.notes,s.assumptions,s.prior,c.repeatLimit,c.repeatBasis,JSON.stringify(c.extraEnrollments)]);}
  return rows.map(r=>r.map(quote).join(',')).join('\r\n')+'\r\n';}
 function findingsCsv(s){s=validate(s);const e=evaluate(s),rows=[['Scope','Working version','Issue level','Category','Course / pool','Term','Finding','Scenario assumptions']];for(const i of e.issues)rows.push([s.scope,s.edition,i.level,i.category,i.course,i.term,i.message,s.assumptions]);return rows.map(r=>r.map(quote).join(',')).join('\r\n')+'\r\n';}
-return {MAX_COURSES,MAX_POOLS,HORIZONS,ROLES,empty,terms,blankOffering,addCourse,addPool,remove,resize,validate,parseRules,evaluate,csv,findingsCsv};
+return {MAX_COURSES,MAX_POOLS,HORIZONS,ROLES,empty,terms,setTermLabels,blankOffering,addCourse,addPool,remove,resize,validate,parseRules,evaluate,csv,findingsCsv};
 });

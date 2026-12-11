@@ -190,9 +190,9 @@ async function run(){
  }
  await click('project-preview');const typedBrief=await evaluate('document.getElementById("project-output").value');
  for(const v of ['Retain an editable decision','Evidence line two','Fictional evidence source','Retain the observed finding'])assert(typedBrief.includes(v),v);
- const bundle=JSON.parse(await getDownload('atlas-project-review.json',()=>click('project-save')));
- assert.equal(bundle.version,2);assert.deepEqual(bundle.artifacts.workbench,w);assert.deepEqual(bundle.artifacts.evidence,e);
- assert.equal(Object.values(bundle.artifacts).filter(Boolean).length,5);
+ const editableBundle=JSON.parse(await getDownload('atlas-project-review.json',()=>click('project-save')));
+ assert.equal(editableBundle.version,2);assert.deepEqual(editableBundle.artifacts.workbench,w);assert.deepEqual(editableBundle.artifacts.evidence,e);
+ assert.equal(Object.values(editableBundle.artifacts).filter(Boolean).length,5);
  await nav('project-review.html');
  await evaluate('document.getElementById("project-restore-file").closest("details").open=true');await chooseFile('project-restore-file',path.join(downloads,'atlas-project-review.json'));await click('project-restore');
  await until(()=>evaluate('document.getElementById("project-workbench-status").textContent.includes("editable JSON")'),'restore full editable project');

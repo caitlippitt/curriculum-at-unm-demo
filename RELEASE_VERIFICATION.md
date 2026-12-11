@@ -36,6 +36,24 @@ Sources: [2021–2022 undergraduate program](https://catalog.unm.edu/catalogs/20
 
 This covers six of the 23 historical pilot records. The historical pilot and published directory have different scopes. No missing record indicates inactivation; no unpublished proposals or restricted institutional records were used.
 
+### Extended historical audit (December 11, 2026)
+
+Rechecked the remaining 17 historical pilot records against their linked 2022–2023 catalog sections. All 23 pilot records now have a documented source comparison. Within each record's stated scope, the stored compulsory codes, credit descriptions and summarized choice rules are consistent with the published sections. No data edits were required.
+
+| Record(s) | Source | Review notes |
+| --- | --- | --- |
+| eps-ba-22, eps-bs-22, envs-bs-22 | [Earth and Planetary Sciences](https://catalog.unm.edu/catalogs/2022-2023/colleges/arts-sciences/earth-planetary-sciences/undergraduate-program.html) | Required major/supporting science courses and reported credit subtotals match; introductory pairs and other choices remain alternatives. |
+| epd-ba-22, crp-minor-22 | [Community and Regional Planning](https://catalog.unm.edu/catalogs/2022-2023/colleges/architecture-planning/community-regional-planning/undergraduate-program.html) | Common core and standard minor match; GIS course choice, separate admission prerequisites, and concentrations remain outside compulsory codes. |
+| biol-ba-22, biol-bs-22 | [Biology](https://catalog.unm.edu/catalogs/2022-2023/colleges/arts-sciences/biology/undergraduate-program.html) | Biology core, shared chemistry labs and credit minima match; alternative lectures and supporting sequences remain choices. |
+| chem-ba-22, chem-bs-22 | [Chemistry and Chemical Biology](https://catalog.unm.edu/catalogs/2022-2023/colleges/arts-sciences/chemistry-chemical-biology/undergraduate-program.html) | Fixed chemistry and physics codes match; approved substitutions, equivalent mathematics preparation and separate ACS certification are not treated as universal codes. |
+| math-bs-22, stat-bs-22 | [Mathematics and Statistics](https://catalog.unm.edu/catalogs/2022-2023/colleges/arts-sciences/mathematics-statistics/undergraduate-program.html) | Conservative common mathematics subset retained: general and concentration-specific linear algebra language differs, and MATH 401 has a stated exception. Statistics codes and elective/equivalency distinctions match. |
+| psyc-ba-22, psyc-bs-22 | [Psychology](https://catalog.unm.edu/catalogs/2022-2023/colleges/arts-sciences/psychology/undergraduate-program.html) | Three fixed codes and differing credit/lab requirements match; choices and additional-field requirements remain separately described. |
+| soci-ba-22, crim-ba-22 | [Sociology](https://catalog.unm.edu/catalogs/2022-2023/colleges/arts-sciences/sociology/undergraduate-program.html) | Fixed core codes, 34-credit major totals, and elective selection distinctions match. |
+| econ-ba-22 | [Economics](https://catalog.unm.edu/catalogs/2022-2023/colleges/arts-sciences/economics/undergraduate-program.html) | Five fixed codes and the 33-credit minimum match; suggested minors and shared-credit paths are not compulsory. |
+| cs-bs-22 | [Computer Science](https://catalog.unm.edu/catalogs/2022-2023/colleges/engineering/computer-science/undergraduate-program.html) | Fixed course list and standard 51-credit CS/120-credit degree totals match; approved CS 259L substitution means the alternative entry sequence is not universally required. |
+
+The audit does not certify catalog completeness, advising eligibility, current offerings or the other 433 directory listings outside the Geography directory spot check. Historical requirement scopes differ; interpret shared-course counts accordingly.
+
 ## License and provenance
 
 The CEDAR MIT notice in [ACKNOWLEDGMENTS.md](ACKNOWLEDGMENTS.md) matches upstream LICENSE (Git blob fc8a083180aafedb08a8ff180bf5a2ccfe4373b3). This is not a complete code-provenance audit. Atlas's original project license remains a separate owner decision; a software license does not authorize distribution of protected data.
@@ -53,7 +71,7 @@ The CEDAR MIT notice in [ACKNOWLEDGMENTS.md](ACKNOWLEDGMENTS.md) matches upstrea
 
 - Retain the passing expanded browser suite as a release gate; rerun after interface changes.
 - Complete manual keyboard and assistive-technology review. Accessibility-tree and focus tests do not constitute WCAG conformance or real screen-reader testing. DevTools file selection tests the browser file input, not the operating-system chooser.
-- Continue checking published source records and retain retrieval dates, editions, scope and incomplete coverage.
+- Continue checking the remaining published directory records and dated prerequisite/General Education pilot data. All 23 historical requirement records have been source-compared; retain retrieval dates, editions, scope and incomplete coverage.
 - Resolve Atlas's original license and any file-level reuse attribution.
 - Verify the deployed preview, relative navigation and privacy boundaries before broad sharing.
 

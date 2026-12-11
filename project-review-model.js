@@ -9,7 +9,7 @@ const string=(v,max)=>{if(typeof v!=='string'||v.length>max)throw Error('Invalid
 const blank=()=>({kind:'atlas-project-review',version:1,title:'',notes:'',artifacts:Object.fromEntries(keys.map(k=>[k,null]))});
 function artifact(key,raw){
  if(raw===null)return null;
- if(key==='workbench'||key==='evidence')return string(raw,maxText).trim()||null;
+ if(key==='workbench'||key==='evidence'){const value=string(raw,maxText);return value.trim()?value:null;}
  if(key==='degree')return raw?.kind==='atlas-degree-comparison'?D.validateComparison(raw):D.validate(raw);
  if(key==='mapping')return M.validate(raw);
  if(key==='rotation')return R.validate(raw);

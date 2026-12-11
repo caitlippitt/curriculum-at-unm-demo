@@ -67,7 +67,16 @@ assert(designModel.stages.every(s=>designBrief.includes(s.title)));
 const workbenchHtml=fs.readFileSync(root+'/design-workbench.html','utf8');
 assert(workbenchHtml.indexOf('src="design-model.js"')<workbenchHtml.indexOf('src="design-workbench.js"'));
 assert(html.split('href="design-workbench.html"').length>=3);
-console.log('Design workbench model, local export and navigation passed.');
+const focusedSession={evidence:'Dated evidence\\nScope and limits',outcome:'Revised learning outcome and artifact',pathway:'Transfer pathway barrier',decision:'Consult affected unit',owner:'Curriculum coordinator',date:'2027-02-15'};
+assert.equal(designModel.sessionSteps.reduce((n,s)=>n+s.minutes,0),45);
+const sessionExport=designModel.sessionBrief({unit:'Fictional unit',scope:'Fictional program'},focusedSession);
+for(const value of Object.values(focusedSession))assert(sessionExport.includes(value));
+assert(sessionExport.includes('Fictional unit'));
+assert(designModel.sessionBrief({},{}).includes('Not entered'));
+assert(designModel.brief({},designRecords,focusedSession).includes('Transfer pathway barrier'));
+assert(!designModel.brief({},designRecords,{}).includes('Focused 45-minute faculty design session'));
+assert(workbenchHtml.includes('id="session-steps"')&&workbenchHtml.includes('id="session-download"'));
+console.log('Design workbench model, focused faculty session, local exports and navigation passed.');
 
 /* Action-oriented resources, route integrity, and evidence worksheet. */
 const atlasRoutes=require(root+'/atlas-navigation.js');

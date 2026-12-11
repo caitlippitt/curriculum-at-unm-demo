@@ -291,3 +291,6 @@ assert.throws(()=>degree.validateComparison({...savedComparison,proposal:{versio
 assert.equal(degree.changeDetails(baseRecord,baseRecord).length,0);
 assert(degreeHtml.includes('id="degree-save-comparison"')&&degreeHtml.includes('id="degree-changes"'));
 console.log('Persistent baseline/proposal comparison and explicit change review passed.');
+
+// Run a real browser smoke test when a compatible installed browser is available.
+require('node:child_process').execFileSync(process.execPath,[root+'/tests/verify-browser.cjs'],{cwd:root,stdio:'inherit',timeout:180000});

@@ -345,5 +345,39 @@ console.log('Persistent baseline/proposal comparison and explicit change review 
  console.log('Project bundle validation, source preservation, comparison, mapping artifacts and reconciliation findings passed.');
 }
 
+/* Fictional faculty pilot: verify the facilitator's expected findings against the same models used in the tools. */
+{
+ const P=require(root+'/project-review-model.js');
+ const fixture=name=>P.parseBundle(fs.readFileSync(root+'/examples/pilot-'+name+'.json','utf8'));
+ const a=fixture('aligned'),b=fixture('challenge'),aq=P.review(a),bq=P.review(b);
+ assert(a.title.startsWith('Fictional')&&b.title.startsWith('Fictional'));
+ assert.equal(aq.degree.total.known,120);
+ assert.equal(aq.degree.prior.known,60);
+ assert.equal(aq.degree.planned.known,60);
+ assert.equal(aq.degree.upper.known,60);
+ assert.equal(aq.degree.conflicts,0);
+ assert.deepEqual(aq.degree.termRows.map(t=>t.known),[15,15,15,15]);
+ assert.deepEqual(aq.rotation.path.map(t=>t.credits),[6,6,6,6]);
+ assert.equal(aq.rotation.conflicts,0);
+ assert(aq.rotation.issues.some(i=>i.category==='Unresolved requirement'));
+ assert(aq.changes.some(c=>c.identity==='PILT 310'&&c.change==='Removed'));
+ assert(aq.changes.some(c=>c.identity==='PILT 315'&&c.change==='Added'));
+ assert(aq.mapping.every(o=>o.requiredArtifacts>0));
+ assert.equal(aq.issues.length,0);
+ assert(bq.issues.some(i=>/snapshot differs/.test(i.message)));
+ assert(bq.issues.some(i=>i.area==='Learning map'&&/SLO 2.*no demonstration/.test(i.message)));
+ assert.equal(bq.mapping.find(o=>o.label==='SLO 2').requiredArtifacts,0);
+ assert(bq.rotation.issues.some(i=>i.course==='PILT 410'&&i.category==='Prerequisites'&&i.level==='Conflict'));
+ assert(bq.rotation.issues.some(i=>i.course==='PILT 410'&&i.category==='Seats'&&i.level==='Conflict'&&i.message.includes('8 projected enrollments')));
+ assert.equal(bq.rotation.conflicts,2);
+ assert.deepEqual(P.parseBundle(JSON.stringify(a)),a);
+ assert.deepEqual(P.parseBundle(JSON.stringify(b)),b);
+ const pilot=fs.readFileSync(root+'/faculty-pilot.html','utf8');
+ for(const [,href] of pilot.matchAll(/href="((?!https?:|#|mailto:)[^"#]+)(?:#[^"]*)?"/g))assert(fs.existsSync(root+'/'+href),'Missing pilot resource: '+href);
+ assert(html.includes('href="faculty-pilot.html"'));
+ assert(fs.readFileSync(root+'/project-review.html','utf8').includes('href="faculty-pilot.html"'));
+ console.log('Faculty pilot fixtures passed: credit accounting, choices, course changes, assessment evidence, sequencing, capacity and source-version findings.');
+}
+
 // Run a real browser smoke test when a compatible installed browser is available.
 require('node:child_process').execFileSync(process.execPath,[root+'/tests/verify-browser.cjs'],{cwd:root,stdio:'inherit',timeout:180000});

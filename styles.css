@@ -85,3 +85,12 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 .atlas-card-topics,.atlas-section-topics{font-size:13px;line-height:1.55;color:#505155;overflow-wrap:anywhere}
 .atlas-card-topics{width:100%;margin:0 0 16px;padding-top:9px;border-top:1px solid var(--line)}
 .atlas-section-topics{margin:8px 0 18px;color:#505155}
+
+/* Evidence resources, navigation and action-oriented titles */
+.atlas-breadcrumb,.atlas-context-nav{display:flex;align-items:center;flex-wrap:wrap;gap:8px;font-size:14px;line-height:1.5;margin:4px 0 14px}
+.atlas-breadcrumb.hidden{display:none}.atlas-breadcrumb a,.atlas-context-nav a{color:#007a86;text-underline-offset:3px}
+.atlas-context-nav a{display:inline-flex;align-items:center;min-height:40px;padding:6px 10px;border:1px solid var(--line);border-radius:5px}
+.atlas-quick-start{padding:17px 0;border:0;border-top:1px solid var(--line);margin:0 0 8px}
+.atlas-quick-start dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 20px}.atlas-quick-start dl>div{min-width:0;border-bottom:1px solid var(--line);padding:8px 0}.atlas-quick-start dt{font-weight:600}.atlas-quick-start dd{margin:5px 0 0;line-height:1.65;font-size:14px}
+.atlas-evidence-card,.evidence-group{border:1px solid var(--line);border-radius:8px;padding:14px;min-width:0;overflow-wrap:anywhere}.atlas-evidence-card h3{margin:0 0 6px;font-size:17px}.evidence-group{margin:14px 0}.evidence-group legend{font-weight:600;padding:0 6px;max-width:100%;overflow-wrap:anywhere}.evidence-field{margin:12px 0}.evidence-field p{margin:3px 0 8px;font-size:13px}.evidence-field input,.evidence-field textarea,.evidence-output{display:block;width:100%;min-width:0;box-sizing:border-box;font:inherit;border:1px solid #a9adb1;border-radius:5px;background:#fff;color:#25252a;padding:10px}.evidence-field textarea,.evidence-output{resize:vertical}.evidence-field input:focus-visible,.evidence-field textarea:focus-visible,.evidence-output:focus-visible{outline:3px solid #007a86;outline-offset:3px}.atlas-tool strong,.atlas-card h3,.hub-header h1{overflow-wrap:anywhere}.hub-header h1{line-height:1.15}
+@media(max-width:760px){.atlas-quick-start dl{grid-template-columns:1fr}.atlas-context-nav{gap:5px}.evidence-group{padding:10px}}

@@ -68,6 +68,22 @@ The expanded historical pilot contains 23 program versions across ten academic d
 
 The academic-unit profile's course-change evidence lookup now connects the historical required-course index with selected, explicitly dated Geography prerequisite rules and a separately dated General Education list. Its checklist supports cross-unit consultation rather than approval decisions. See [UNIT_PROFILES.md](UNIT_PROFILES.md) for scope and limitations.
 
-## Curricular design workbench
+## Guide Your Department Through Curricular Redesign
 
 Area 02 includes a ten-stage interactive faculty planning worksheet with discussion prompts, suggested deliverables, evidence links, self-reported status and a locally generated Markdown working brief. It is informed by faculty curricular redesign experience, including Escalera discussions, but is independent guidance, not an official Escalera or UNM template. Entries are held only in the page and cleared on refresh. See [DESIGN_WORKBENCH.md](DESIGN_WORKBENCH.md).
+
+## Task-oriented resources
+
+The four approved areas remain the primary navigation. Individual resource titles identify the academic work users can accomplish; filenames and view routes remain stable.
+
+- [Use CEDAR to Inform Curricular Planning & Review](evidence-guide.html)
+- [Document the Evidence and Rationale for Curricular Change](evidence-note.html)
+- [Guide Your Department Through Curricular Redesign](design-workbench.html)
+- [Explore Your Department's Curriculum & Academic Offerings](unit-profiles.html)
+- [Identify Programs & Courses Affected by Curricular Changes](unit-profiles.html#courseImpact)
+- [Explore Shared Course Requirements Across Academic Programs](requirements.html)
+- [Examine How UNM's Curriculum Has Evolved](history.html)
+- [Identify the Appropriate Curricular Approval Process](index.html#view=navigator)
+- [Develop Effective Curricular Proposals in Kuali](index.html#view=examples)
+
+The evidence worksheet includes seven sections, from identifying the curricular question through planning evaluation and continuous improvement. Eight core evidence-context fields are checked for completeness, not for evidence quality. The course impact tool remains a partial historical pilot. Confirm current requirements and official approval procedures with institutional sources.

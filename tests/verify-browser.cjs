@@ -1,0 +1,65 @@
+/* Real Chromium smoke and interaction tests. No private fixtures or external browser packages. */
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),http=require('node:http'),assert=require('node:assert/strict');
+const {spawn,spawnSync}=require('node:child_process');
+const root=process.cwd();
+const candidates=[process.env.ATLAS_CHROME,'/usr/bin/google-chrome','/usr/bin/google-chrome-stable','/usr/bin/chromium','/usr/bin/chromium-browser'].filter(Boolean);
+const chrome=candidates.find(p=>fs.existsSync(p));
+if(!chrome||typeof WebSocket!=='function'||typeof fetch!=='function'){
+ const why=!chrome?'Chromium/Chrome not available':'Node runtime lacks WebSocket/fetch';
+ if(process.env.ATLAS_REQUIRE_BROWSER==='1')throw Error(why);
+ console.log('BROWSER CHECK NOT RUN: '+why+'. A model-test pass is not a browser-test pass.');
+ process.exit(0);
+}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function until(fn,label,ms=15000){const end=Date.now()+ms;let last;while(Date.now()<end){try{const x=await fn();if(x)return x;}catch(e){last=e;}await sleep(100);}throw Error('Timed out: '+label+(last?' ('+last.message+')':''));}
+const temp=fs.mkdtempSync(path.join(os.tmpdir(),'atlas-browser-')),downloads=path.join(temp,'downloads'),profile=path.join(temp,'profile');fs.mkdirSync(downloads);
+const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json','.md':'text/plain; charset=utf-8','.txt':'text/plain; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp'};
+const server=http.createServer((req,res)=>{try{const url=new URL(req.url,'http://127.0.0.1'),p=path.resolve(root,'.'+decodeURIComponent(url.pathname==='/'?'/index.html':url.pathname));if(url.pathname==='/favicon.ico'){res.writeHead(204);res.end();return;}if(!p.startsWith(root+path.sep)||!fs.statSync(p).isFile())throw Error('Missing');res.writeHead(200,{'Content-Type':mime[path.extname(p)]||'application/octet-stream','Cache-Control':'no-store'});res.end(fs.readFileSync(p));}catch{res.writeHead(404);res.end('Not found');}});
+let child,socket;
+async function run(){
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;
+ child=spawn(chrome,['--headless=new','--no-sandbox','--disable-dev-shm-usage','--disable-background-networking','--disable-default-apps','--no-first-run','--no-default-browser-check','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'],{stdio:'ignore'});
+ let spawnError;child.on('error',e=>spawnError=e);
+ const portFile=path.join(profile,'DevToolsActivePort');
+ const port=await until(()=>{if(spawnError)throw spawnError;if(!fs.existsSync(portFile))return null;return Number(fs.readFileSync(portFile,'utf8').split('\n')[0]);},'Chromium debugging port',20000);
+ const target=await until(async()=>{const targets=await (await fetch('http://127.0.0.1:'+port+'/json/list')).json();return targets.find(t=>t.type==='page');},'page target');
+ socket=new WebSocket(target.webSocketDebuggerUrl);
+ await new Promise((resolve,reject)=>{socket.addEventListener('open',resolve,{once:true});socket.addEventListener('error',reject,{once:true});});
+ let id=0;const pending=new Map(),errors=[],missing=[],external=[],overflow=[];
+ function cmd(method,params={}){return new Promise((resolve,reject)=>{const n=++id,t=setTimeout(()=>{pending.delete(n);reject(Error('CDP timeout: '+method));},15000);pending.set(n,{resolve,reject,t});socket.send(JSON.stringify({id:n,method,params}));});}
+ socket.addEventListener('message',event=>{const m=JSON.parse(String(event.data));if(m.id){const p=pending.get(m.id);if(p){clearTimeout(p.t);pending.delete(m.id);if(m.error)p.reject(Error(m.error.message));else p.resolve(m.result);}}else if(m.method==='Page.javascriptDialogOpening'){cmd('Page.handleJavaScriptDialog',{accept:true}).catch(e=>errors.push(e.message));}else if(m.method==='Runtime.exceptionThrown'){const d=m.params.exceptionDetails;errors.push(d.exception?.description||d.text);}else if(m.method==='Network.responseReceived'&&m.params.response.url.startsWith(origin)&&m.params.response.status>=400){missing.push(m.params.response.url+' '+m.params.response.status);}else if(m.method==='Network.requestWillBeSent'){const u=m.params.request.url;if(/^https?:/.test(u)&&!u.startsWith(origin+'/'))external.push(u);}});
+ await cmd('Page.enable');await cmd('Runtime.enable');await cmd('Network.enable');await cmd('Page.setDownloadBehavior',{behavior:'allow',downloadPath:downloads});
+ async function evaluate(expression){const r=await cmd('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true,userGesture:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);return r.result?.value;}
+ async function nav(file){const url=origin+'/'+file;await cmd('Page.navigate',{url});await until(()=>evaluate('document.readyState==="complete"&&location.href==='+JSON.stringify(url)),'load '+file);await sleep(100);}
+ const click=id=>evaluate('document.getElementById('+JSON.stringify(id)+').click()');
+ const set=(id,value,event='change')=>evaluate('(()=>{const e=document.getElementById('+JSON.stringify(id)+');if(!e)throw Error("Missing control");e.value='+JSON.stringify(String(value))+';e.dispatchEvent(new Event('+JSON.stringify(event)+',{bubbles:true}));return e.value;})()');
+ const text=id=>evaluate('document.getElementById('+JSON.stringify(id)+').textContent');
+ async function getDownload(file,action){const dest=path.join(downloads,file);if(fs.existsSync(dest))fs.unlinkSync(dest);await action();await until(()=>fs.existsSync(dest)&&fs.statSync(dest).size>0,'download '+file);return fs.readFileSync(dest,'utf8');}
+ const pages=['index.html','landscape.html','history.html','requirements.html','unit-profiles.html','design-workbench.html','evidence-guide.html','evidence-note.html','curriculum-map.html','rotation-feasibility.html','degree-design.html'];
+ for(const width of [1280,390]){
+  await cmd('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:false});
+  for(const file of pages){await nav(file);assert(await evaluate('Boolean(document.querySelector("h1")?.textContent.trim()&&document.getElementById("main-content"))'),file+' missing heading/main');const metrics=await evaluate('({width:innerWidth,scroll:document.documentElement.scrollWidth})');if(metrics.scroll>metrics.width+3)overflow.push(file+' at '+width+' px: '+metrics.scroll);const labels=await evaluate('[...document.querySelectorAll("label[for]")].filter(x=>!document.getElementById(x.htmlFor)).map(x=>x.htmlFor)');assert.deepEqual(labels,[],file+' orphan form label');}
+ }
+ await cmd('Emulation.setDeviceMetricsOverride',{width:1280,height:900,deviceScaleFactor:1,mobile:false});
+ await nav('index.html#view=plan');assert(await evaluate('document.documentElement.dataset.reviewReady==="true"&&getComputedStyle(document.getElementById("hub-plan")).display!=="none"'));
+ await evaluate('document.querySelector(\'#hub-nav [data-hub="collaboration"]\').click()');await until(()=>evaluate('location.hash==="#view=collaboration"'),'direct route');await evaluate('history.back()');await until(()=>evaluate('location.hash==="#view=plan"'),'browser back route');
+ await nav('degree-design.html');await click('degree-example');await until(()=>evaluate('document.getElementById("degree-program").value==="Fictional degree design"'),'example load');
+ await click('degree-baseline');await set('c3-credits',4);assert((await text('degree-changes')).includes('EX 210'));
+ const comparison=JSON.parse(await getDownload('atlas-degree-comparison.json',()=>click('degree-save-comparison')));assert.equal(comparison.baseline.courses[2].credits,3);assert.equal(comparison.proposal.courses[2].credits,4);
+ const rotation=JSON.parse(await getDownload('atlas-rotation-starter.json',()=>click('degree-rotation'))),mapping=JSON.parse(await getDownload('atlas-learning-map-starter.json',()=>click('degree-map')));
+ assert.deepEqual(rotation.degreeContext,comparison.proposal);assert.deepEqual(mapping.degreeContext,comparison.proposal);
+ await nav('rotation-feasibility.html');await set('rot-restore-text',JSON.stringify(rotation),'input');await click('rot-restore');assert((await text('rot-degree-context')).includes('Electives to resolve'));
+ assert((await text('rot-degree-context')).includes('Prior general education'));
+ const rotated=JSON.parse(await getDownload('atlas-rotation-scenario.json',()=>click('rot-save')));assert.deepEqual(rotated.degreeContext,comparison.proposal);
+ await nav('curriculum-map.html');await set('map-restore-text',JSON.stringify(mapping),'input');await click('map-restore');assert((await text('map-degree-context')).includes('Electives to resolve'));await click('map-add-outcome');await set('o1-label','Fictional learning outcome','input');await set('map-stage-c1-o1','D');await set('map-artifact-c1-o1','Illustrative portfolio','input');
+ const mapped=JSON.parse(await getDownload('curriculum-atlas-map.json',()=>click('map-save')));assert.deepEqual(mapped.degreeContext,comparison.proposal);assert.equal(mapped.cells['c1:o1'].artifact,'Illustrative portfolio');
+ await nav('degree-design.html');await set('degree-restore-text',JSON.stringify(comparison),'input');await click('degree-restore');assert((await text('degree-changes')).includes('EX 210'));assert.equal(await evaluate('document.getElementById("c3-credits").value'),'4');
+ await nav('evidence-note.html');await set('evidence-question','Fictional planning question','input');await click('evidence-preview');assert(await evaluate('document.getElementById("evidence-output").value.includes("Fictional planning question")'));const note=await getDownload('curriculum-atlas-evidence-note.txt',()=>click('evidence-download'));assert(note.includes('Fictional planning question'));
+ await nav('design-workbench.html');await set('design-unit','Fictional academic unit','input');const brief=await getDownload('curriculum-atlas-working-brief.md',()=>click('design-download'));assert(brief.includes('Fictional academic unit'));
+ await nav('index.html');await cmd('Input.dispatchKeyEvent',{type:'rawKeyDown',key:'Tab',code:'Tab',windowsVirtualKeyCode:9,nativeVirtualKeyCode:9});await cmd('Input.dispatchKeyEvent',{type:'keyUp',key:'Tab',code:'Tab',windowsVirtualKeyCode:9,nativeVirtualKeyCode:9});assert(await evaluate('document.activeElement!==document.body&&document.activeElement!==document.documentElement'),'No first keyboard focus target');
+ assert.deepEqual(errors,[],'Browser JavaScript exceptions');assert.deepEqual(missing,[],'Missing local HTTP resources');assert.deepEqual(external,[],'Unexpected page-initiated external requests');
+ console.log('BROWSER PASS: 11 pages at desktop and 390px; navigation/back, first keyboard focus, comparison save/restore, context handoffs, learning artifact, evidence and working-brief downloads; no runtime exceptions, missing local HTTP resources or external requests.');
+ console.log(overflow.length?'BROWSER LAYOUT REVIEW: '+overflow.join('; '):'BROWSER LAYOUT: no initial whole-page overflow at tested widths.');
+}
+run().catch(e=>{console.error(e);process.exitCode=1;}).finally(async()=>{try{socket?.close();}catch{}if(child&&!child.killed)child.kill('SIGKILL');server.close();await sleep(100);try{fs.rmSync(temp,{recursive:true,force:true});}catch{}});

@@ -100,7 +100,7 @@ const restored=mapping.validate(JSON.parse(JSON.stringify(ms)));
 assert.deepEqual(restored,ms);assert.equal(mapping.cell(restored,me.id,mo.id).artifact,'Portfolio');
 mapping.setCell(restored,me.id,mo.id,'R','Ignore this');assert.equal(mapping.cell(restored,me.id,mo.id).artifact,'');
 mapping.remove(restored,me.id);assert.equal(mapping.summarize(restored)[0].optional.R,0);
-assert.throws(()=>mapping.validate({...ms,version:2}));
+assert.throws(()=>mapping.validate({...ms,version:999}));
 assert.throws(()=>mapping.validate({...ms,cells:{'c999:o1':{stage:'D',artifact:'Example'}}}));
 assert.throws(()=>mapping.validate({...ms,courses:[mc,mc]}));
 mc.code='=1+1';assert(mapping.csv(ms).includes("\"'=1+1\""));mc.code='EX 101';mc.title='Example, "quoted" title';assert(mapping.csv(ms).includes('"Example, ""quoted"" title"'));
@@ -208,7 +208,7 @@ let ta=rotation.evaluate(teaching);assert.equal(ta.conflicts,0);assert.equal(ta.
 tc.offerings[3].sections=0;assert(rotation.evaluate(teaching).issues.some(i=>i.level==='Conflict'&&i.category==='Rotation'&&i.term==='Spring 2029'));
 tc.offerings[3].sections=1;tc.repeatLimit=5;assert(rotation.evaluate(teaching).issues.some(i=>i.category==='Repeat enrollment'&&i.level==='Conflict'));
 const legacyD=JSON.parse(JSON.stringify(ds));legacyD.version=1;for(const c of legacyD.courses)for(const k of ['bundle','repeatLimit','repeatBasis','extraEnrollments'])delete c[k];for(const g of legacyD.groups)for(const k of ['countUnit','exclusiveWith'])delete g[k];assert.equal(degree.validate(legacyD).version,3);assert.equal(degree.analyze(legacyD).total.known,9);
-const legacyR=JSON.parse(JSON.stringify(rs));legacyR.version=1;for(const c of legacyR.courses)for(const k of ['repeatLimit','repeatBasis','extraEnrollments'])delete c[k];assert.equal(rotation.validate(legacyR).version,3);assert.equal(rotation.evaluate(legacyR).issues.length,0);
+const legacyR=JSON.parse(JSON.stringify(rs));legacyR.version=1;for(const c of legacyR.courses)for(const k of ['repeatLimit','repeatBasis','extraEnrollments'])delete c[k];assert.equal(rotation.validate(legacyR).version,4);assert.equal(rotation.evaluate(legacyR).issues.length,0);
 const fd=degree.empty();degree.resize(fd,4);fd.totalMin=.8;fd.upperMin=.8;fd.termLimit=.8;for(const [code,credits] of [['EX 301',.1],['EX 302',.7]])Object.assign(degree.addCourse(fd),{code,credits,level:'Upper division',placement:'Term',term:0});Object.assign(degree.addGroup(fd),{mode:'Minimum selection',minCredits:.8,members:fd.courses.map(c=>c.id)});assert.equal(degree.analyze(fd).conflicts,0);fd.totalMin=.81;assert(degree.analyze(fd).issues.some(i=>i.category==='Degree credits'&&i.level==='Conflict'));
 const fr=rotation.empty();rotation.resize(fr,4);fr.creditLimit=.3;const fp=rotation.addPool(fr);fp.available=[.3,0,0,0];for(const [code,credits] of [['EX 101',.1],['EX 102',.2]]){const c=Object.assign(rotation.addCourse(fr),{code,credits,term:0,rulesReviewed:true,primaryUnits:credits,supportUnits:0});c.offerings.forEach(o=>o.sections=0);Object.assign(c.offerings[0],{sections:1,seats:10,demand:10,primary:fp.id});}assert.equal(rotation.evaluate(fr).conflicts,0);fp.available[0]=.29;assert(rotation.evaluate(fr).issues.some(i=>i.category==='Resources'&&i.level==='Conflict'));
 console.log('Repeatable-credit, linked-selection, prohibited-overlap, migration and fractional-boundary checks passed.');
@@ -240,7 +240,35 @@ assert.throws(()=>rotation.resize(calendarR,17));assert.throws(()=>degree.resize
 const legacyCalendarD=degree.empty();legacyCalendarD.version=2;delete legacyCalendarD.termLabels;
 assert.equal(degree.validate(legacyCalendarD).version,3);assert.deepEqual(degree.validate(legacyCalendarD).termLabels,[]);
 const legacyCalendarR=rotation.empty();legacyCalendarR.version=2;delete legacyCalendarR.termLabels;
-assert.equal(rotation.validate(legacyCalendarR).version,3);assert.deepEqual(rotation.validate(legacyCalendarR).termLabels,[]);
+assert.equal(rotation.validate(legacyCalendarR).version,4);assert.deepEqual(rotation.validate(legacyCalendarR).termLabels,[]);
 assert(degreeHtml.includes('id="degree-term-labels"')&&degreeHtml.includes('id="degree-apply-labels"'));
 assert(rotationHtml.includes('id="rot-term-labels"')&&rotationHtml.includes('id="rot-apply-labels"'));
 console.log('Flexible slot structure, custom labels, migration and protected placements passed.');
+
+/* Source snapshots and zero-credit attendance: preserve rather than infer. */
+const linkedDegree=degree.empty();degree.resize(linkedDegree,9);degree.setTermLabels(linkedDegree,Array.from({length:9},(_,i)=>'Source slot '+(i+1)));
+const attendance=Object.assign(degree.addCourse(linkedDegree),{code:'EX 1000',credits:0,placement:'Term',term:0,repeatLimit:0,repeatBasis:'Fictional recurring attendance requirement',extraEnrollments:Array.from({length:5},(_,i)=>({term:i+1,credits:0}))});
+const namedOption=Object.assign(degree.addCourse(linkedDegree),{code:'EX 301',credits:3,placement:'Term',term:8,level:'Upper division'});
+const unselectedOption=Object.assign(degree.addCourse(linkedDegree),{code:'EX 302',credits:3,placement:'Not selected',term:null,level:'Upper division'});
+const provisional=Object.assign(degree.addCourse(linkedDegree),{kind:'Credit block',title:'Unresolved elective category',credits:3,placement:'Term',term:7});
+Object.assign(degree.addGroup(linkedDegree),{name:'Attendance',members:[attendance.id]});
+Object.assign(degree.addGroup(linkedDegree),{name:'Choice',mode:'Minimum selection',minCount:1,members:[namedOption.id,unselectedOption.id]});
+Object.assign(degree.addGroup(linkedDegree),{name:'Electives',members:[provisional.id]});
+linkedDegree.totalMin=6;
+const linkedAnalysis=degree.analyze(linkedDegree);assert.equal(linkedAnalysis.total.known,6);assert.equal(linkedAnalysis.conflicts,0);assert.equal(linkedAnalysis.groupRows[2].status,'Review');
+const linkedRotation=degree.rotationStarter(linkedDegree,rotation),linkedMap=degree.mapStarter(linkedDegree,mapping);
+assert.deepEqual(linkedRotation.degreeContext,degree.validate(linkedDegree));assert.deepEqual(linkedMap.degreeContext,degree.validate(linkedDegree));
+assert.equal(linkedRotation.courses.length,2);assert.equal(linkedMap.courses.length,2);
+assert.deepEqual(linkedRotation.termLabels,linkedDegree.termLabels);
+assert.equal(rotation.evaluate(linkedRotation).path[5].courses,1);assert.equal(rotation.evaluate(linkedRotation).path[5].credits,0);assert.equal(rotation.evaluate(linkedRotation).path[7].credits,0);assert.equal(rotation.evaluate(linkedRotation).path[8].credits,3);
+assert(rotation.evaluate(linkedRotation).issues.some(i=>i.category==='Unresolved requirement'&&i.course===provisional.title));
+assert.deepEqual(rotation.validate(JSON.parse(JSON.stringify(linkedRotation))),linkedRotation);assert.deepEqual(mapping.validate(JSON.parse(JSON.stringify(linkedMap))),linkedMap);
+linkedDegree.courses[3].title='Edited source';assert.equal(linkedMap.degreeContext.courses[3].title,'Unresolved elective category');assert.equal(linkedRotation.degreeContext.courses[3].title,'Unresolved elective category');
+assert.throws(()=>rotation.validate({...linkedRotation,degreeContext:{version:999}}));assert.throws(()=>mapping.validate({...linkedMap,degreeContext:{version:999}}));
+attendance.extraEnrollments[0].credits=1;assert(degree.analyze(linkedDegree).issues.some(i=>i.category==='Repeat enrollment'&&i.level==='Conflict'));attendance.extraEnrollments[0].credits=0;
+linkedRotation.courses[0].extraEnrollments[0].credits=1;assert(rotation.evaluate(linkedRotation).issues.some(i=>i.category==='Repeat enrollment'&&i.level==='Conflict'));linkedRotation.courses[0].extraEnrollments[0].credits=0;
+const oldMap=mapping.empty();oldMap.version=1;delete oldMap.degreeContext;assert.equal(mapping.validate(oldMap).version,2);assert.equal(mapping.validate(oldMap).degreeContext,null);
+const oldRot=rotation.empty();oldRot.version=3;delete oldRot.degreeContext;assert.equal(rotation.validate(oldRot).version,4);assert.equal(rotation.validate(oldRot).degreeContext,null);
+for(const [page,script,view] of [[rotationHtml,'rotation-model.js','rot-degree-context'],[mapHtml,'curriculum-map-model.js','map-degree-context']]){assert(page.indexOf('src="degree-design-model.js"')>=0);assert(page.indexOf('src="degree-design-model.js"')<page.indexOf('src="'+script+'"'));assert(page.includes('src="degree-context.js"'));assert(page.includes('id="'+view+'"'));}
+assert(fs.readFileSync(root+'/rotation-feasibility.js','utf8').includes('AtlasDegreeContext.render'));assert(fs.readFileSync(root+'/curriculum-map.js','utf8').includes('AtlasDegreeContext.render'));
+console.log('Source degree context, unresolved requirements, repeatable zero-credit attendance and schema migration passed.');

@@ -91,3 +91,7 @@ The evidence worksheet includes seven sections, from identifying the curricular 
 ## Map Courses to Program Learning Outcomes
 
 The [faculty curriculum mapping tool](curriculum-map.html) supports course-to-outcome alignment, separates required and elective coverage, records candidate assessment artifacts, and exports an editable JSON working copy or a CSV matrix. See [methods and limitations](CURRICULUM_MAPPING.md). All entries are locally authored and unsaved until exported; this tool complements CEDAR rather than duplicating its degree or student pathway analyses.
+
+## Evaluate Course Rotation & Instructional Feasibility
+
+The [rotation and feasibility planner](rotation-feasibility.html) checks a faculty-authored pathway against an explicitly entered course rotation, prerequisite timing, student credit loads, section and seat assumptions, and aggregate instructional resource pools over four, six or eight regular terms. Known conflicts are distinguished from unresolved information. Users can save editable JSON scenarios and export rotation and findings CSVs. See [methods and limitations](ROTATION_FEASIBILITY.md). The planner does not estimate institutional course demand or certify degree feasibility; consult CEDAR and official institutional sources for underlying evidence.

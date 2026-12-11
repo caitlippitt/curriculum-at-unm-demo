@@ -8,6 +8,9 @@ const empty=()=>({version:1,unit:'',scope:'',edition:'',assumptions:'',startYear
 const obj=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
 const text=(v,max)=>{if(typeof v!=='string'||v.length>max)throw Error('Invalid or excessively long text.');return v;};
 const num=(v,max,integer=false)=>{if(v===null)return null;if(typeof v!=='number'||!Number.isFinite(v)||v<0||v>max||(integer&&!Number.isInteger(v)))throw Error('Invalid numeric value.');return v;};
+// Ignore numerical noise below one millionth of a credit or workload unit.
+const above=(a,b)=>a-b>0.000001;
+const fmt=n=>String(Number(n.toFixed(6)));
 const code=v=>String(v??'').trim().toUpperCase().replace(/\s+/g,' ');
 const codeValid=v=>/^[A-Z][A-Z0-9]{1,11} [0-9]{2,5}[A-Z]{0,4}$/.test(v);
 // Consecutive regular terms. Spring start needs Spring Y, Fall Y, Spring Y+1.
@@ -82,8 +85,8 @@ function evaluate(raw){
    }
   }
  }
- for(const row of path){if(s.creditLimit!==null){if(row.credits>s.creditLimit)add('Conflict','Credit load','',row.term,'Known student credit load ('+row.credits+') exceeds the entered term limit ('+s.creditLimit+').');else if(row.unknownCredits)add('Review','Credit load','',row.term,'Unknown course credits prevent a complete term-load check.');}if(row.unknownOfferings)add('Review','Rotation','',row.term,row.unknownOfferings+' course offering count(s) remain unknown; section totals and resource use are incomplete.');}
- for(const p of pools)for(const t of p.terms){const label=p.label.trim()||p.id;if(t.available===null&&(t.knownLoad>0||t.unknownLoad))add('Review','Resources',label,t.term,'Available workload budget is unknown.');if(t.available!==null&&t.knownLoad>t.available)add('Conflict','Resources',label,t.term,'Known allocated load exceeds the entered budget by '+Number((t.knownLoad-t.available).toFixed(6))+' '+(s.loadUnit||'load units')+'.');if(t.unknownLoad)add('Review','Resources',label,t.term,'Assigned offering(s) with unknown load prevent a complete budget check.');}
+ for(const row of path){if(s.creditLimit!==null){if(above(row.credits,s.creditLimit))add('Conflict','Credit load','',row.term,'Known student credit load ('+fmt(row.credits)+') exceeds the entered term limit ('+s.creditLimit+').');else if(row.unknownCredits)add('Review','Credit load','',row.term,'Unknown course credits prevent a complete term-load check.');}if(row.unknownOfferings)add('Review','Rotation','',row.term,row.unknownOfferings+' course offering count(s) remain unknown; section totals and resource use are incomplete.');}
+ for(const p of pools)for(const t of p.terms){const label=p.label.trim()||p.id;if(t.available===null&&(t.knownLoad>0||t.unknownLoad))add('Review','Resources',label,t.term,'Available workload budget is unknown.');if(t.available!==null&&above(t.knownLoad,t.available))add('Conflict','Resources',label,t.term,'Known allocated load exceeds the entered budget by '+Number((t.knownLoad-t.available).toFixed(6))+' '+(s.loadUnit||'load units')+'.');if(t.unknownLoad)add('Review','Resources',label,t.term,'Assigned offering(s) with unknown load prevent a complete budget check.');}
  return {terms:ts,issues,path,pools,conflicts:issues.filter(x=>x.level==='Conflict').length,reviews:issues.filter(x=>x.level==='Review').length};
 }
 function quote(v){let t=String(v??'');if(/^[\s\uFEFF]*[=+\-@]/.test(t)||/^[\t\r\n]/.test(t))t="'"+t;return '"'+t.replace(/"/g,'""')+'"';}

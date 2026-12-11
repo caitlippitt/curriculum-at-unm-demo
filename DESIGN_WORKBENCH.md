@@ -22,11 +22,15 @@ Informed by faculty experience in curricular redesign, including UNM's Escalera 
 
 For planning evidence, use published UNM curriculum sources and CEDAR through authorized access. Official review and submission remain in established institutional processes. Confirm any current procedural requirements with the relevant offices.
 
+## Focused 45-minute faculty session
+
+The workbench also provides a short, optional meeting agenda for one bounded curricular question: 10 minutes to summarize dated evidence and limitations; 15 minutes to identify one proposed learning-outcome or alignment change and candidate assessment artifact; 10 minutes to test one student degree pathway and flag barriers; and 10 minutes to record the decision, owner, next action and target date. Share relevant evidence in advance and assign a facilitator and recorder. The agenda uses existing Atlas worksheets and links rather than adding a separate institutional process. Preserve the output in the working brief and evidence note as appropriate.
+
 ## Local data behavior and limits
 
 Entries are held in the open page only. There is no server, storage, analytics, automatic transmission, or import. A text download is generated locally from the current fields. Refreshing the page loses entries. Print functionality opens all stages before the print dialog; long text fields may be truncated by browser printing, so the complete Markdown download is recommended for recordkeeping. Do not enter identifiable student data or sensitive records; manage working files in appropriate institutional storage. No status in the workbench indicates institutional approval.
 
-The current implementation provides a structured planning brief; it does not yet contain an editable course-to-outcome matrix, a prerequisite graph, or a capacity simulator. Those tools should be designed after faculty review of the workflow and evaluated against existing CEDAR functionality.
+The workbench provides a structured planning brief and links to companion tools for [course-to-outcome mapping](curriculum-map.html), [degree design](degree-design.html), and [rotation and instructional feasibility](rotation-feasibility.html). These tools evaluate faculty-authored scenarios rather than duplicating CEDAR’s existing-curriculum analytics or certifying feasibility.
 
 ## Testing
 

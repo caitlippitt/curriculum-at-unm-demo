@@ -67,7 +67,7 @@ function readRepeat(c,h){
 }
 function repeatInfo(c){
  const entries=[{term:c.term,credits:c.credits},...c.extraEnrollments],errors=[],reviews=[];
- if(c.extraEnrollments.length){if(c.repeatLimit===null||c.repeatLimit<=0||!c.repeatBasis.trim())errors.push('Additional enrollment requires an explicit cumulative credit limit and repeatability basis.');if(new Set(entries.map(e=>e.term)).size!==entries.length)errors.push('More than one enrollment is placed in the same term or unresolved placement; reconcile entries.');}
+ if(c.extraEnrollments.length){if(c.repeatLimit===null||!c.repeatBasis.trim())errors.push('Additional enrollment requires an explicit cumulative credit limit (zero for verified zero-credit participation) and repeatability basis.');if(new Set(entries.map(e=>e.term)).size!==entries.length)errors.push('More than one enrollment is placed in the same term or unresolved placement; reconcile entries.');}
  const known=entries.reduce((n,e)=>n+(e.credits??0),0);if(c.repeatLimit!==null&&above(known,c.repeatLimit))errors.push('Entered enrollment credits '+fmt(known)+' exceed the repeatable-credit limit '+fmt(c.repeatLimit)+'.');
  if(c.extraEnrollments.length&&entries.some(e=>e.credits===null))reviews.push('Unknown enrollment credits prevent a complete repeatable-credit check.');
  return {entries:errors.length?[entries[0]]:entries,errors,reviews};

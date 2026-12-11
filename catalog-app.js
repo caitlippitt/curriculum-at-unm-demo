@@ -7,7 +7,21 @@ const fold=s=>String(s??'').normalize('NFKD').toLowerCase().replace(/[\u0300-\u0
 const searchable=r=>[r.name,r.award,r.level,r.campus,r.unit,r.department].join(' ');
 const uniq=(a,k)=>[...new Set(a.map(r=>r[k]).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
 function options(id,vals,label,selected=''){const s=$(id);s.replaceChildren();for(const [value,text] of [['',label],...vals.map(x=>[x,x])]){const o=document.createElement('option');o.value=value;o.textContent=text;s.append(o)}s.value=vals.includes(selected)?selected:'';}
-function show(id,focus=true){if(!$('hub-'+id))id='home';document.querySelectorAll('.hub-view').forEach(v=>v.classList.toggle('hidden',v.id!=='hub-'+id));document.querySelectorAll('#hub-nav [data-hub]').forEach(b=>b.dataset.hub===id?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));$('hub-nav').classList.remove('mobile-open');$('mobileNav').setAttribute('aria-expanded','false');$('mobileNav').textContent='Menu · '+($('hub-'+id+'-heading')?.textContent||'Home');window.scrollTo(0,0);if(focus)$('hub-'+id+'-heading')?.focus({preventScroll:true});}
+const NAV=window.AtlasNavigation;let currentView='home';
+function show(id,focus=true,write=true){
+ id=NAV.normalize(id);if(!$('hub-'+id))id='home';currentView=id;
+ document.querySelectorAll('.hub-view').forEach(v=>v.classList.toggle('hidden',v.id!=='hub-'+id));
+ const parent=NAV.parent(id);
+ document.querySelectorAll('#hub-nav [data-hub]').forEach(b=>b.dataset.hub===parent?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+ $('hub-nav').classList.remove('mobile-open');$('mobileNav').setAttribute('aria-expanded','false');$('mobileNav').textContent='Menu · '+NAV.label(parent);
+ const crumb=$('atlas-breadcrumb');crumb.classList.toggle('hidden',id==='home');
+ crumb.innerHTML=id==='home'?'':'<a href="#view=home">Home</a><span aria-hidden="true">›</span>'+(id!==parent?'<a href="'+NAV.hash(parent)+'">'+esc(NAV.label(parent))+'</a><span aria-hidden="true">›</span>':'')+'<span aria-current="page">'+esc(NAV.label(id))+'</span>';
+ document.title=id==='home'?'Curriculum Atlas at UNM | Curricular exploration, design and review':NAV.label(id)+' | Curriculum Atlas at UNM';
+ if(write&&window.location.hash!==NAV.hash(id)){try{window.history.pushState(null,'',NAV.hash(id));}catch(e){window.location.hash=NAV.hash(id);}}
+ if(focus){window.scrollTo(0,0);$('hub-'+id+'-heading')?.focus({preventScroll:true});}
+}
+function applyRoute(){const id=NAV.fromHash(window.location.hash);if(id!==null&&id!==currentView)show(id,true,false);}
+
 const selected=new Set();let page=0;const pageSize=24;
 function filtered(){const words=fold($('publicQ').value).split(' ').filter(Boolean),campus=$('publicCampus').value,unit=$('publicUnit').value,level=$('publicLevel').value;return records.filter(r=>(!campus||r.campus===campus)&&(!unit||r.unit===unit)&&(!level||r.level===level)&&words.every(w=>fold(searchable(r)).includes(w)));}
 function groups(rows,key){const m=new Map;for(const r of rows)m.set(r[key],(m.get(r[key])||0)+1);return [...m.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));}
@@ -35,6 +49,6 @@ $('publicPrev').onclick=()=>{page--;render();$('publicResults').scrollIntoView({
 $('mobileNav').onclick=()=>{const open=$('hub-nav').classList.toggle('mobile-open');$('mobileNav').setAttribute('aria-expanded',String(open));};
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.hub){show(b.dataset.hub);if(b.dataset.mode==='compare')$('compareStatus').scrollIntoView({block:'nearest'});}else if(b.dataset.openExplorer){show(b.dataset.openExplorer==='track'?'restricted':'workspace');}else if(b.dataset.filterKey){if(b.dataset.filterKey==='campus'){$('publicCampus').value=b.dataset.filterValue;changeCampus()}else if(b.dataset.filterKey==='level'){$('publicLevel').value=b.dataset.filterValue;page=0;render()}}else if(b.dataset.compare){const id=b.dataset.compare;if(selected.has(id))selected.delete(id);else if(selected.size<3)selected.add(id);else{$('compareStatus').textContent='Choose no more than three listings. Clear or remove a selection first.';return}if($('publicComparison').innerHTML){$('publicComparison').innerHTML='';if(selected.size>=2)compare()}render();}else if(b.id==='hideComparison')$('publicComparison').innerHTML='';});
 for(const c of document.querySelectorAll('.hub-check'))c.addEventListener('change',()=>{const target=document.querySelector('[data-check-progress="'+c.id+'"]');if(target)target.textContent=c.querySelectorAll('input:checked').length+' of '+c.querySelectorAll('input').length+' considered (planning aid)';});
-for(const id of ['hub-type','hub-level','hub-gen','hub-term','hub-campus','hub-proglevel'])$(id).addEventListener('change',navigator);navigator();$('ccn-action').addEventListener('change',ccn);ccn();$('examplesQ').addEventListener('input',examples);examples();render();document.documentElement.dataset.reviewReady='true';
+for(const id of ['hub-type','hub-level','hub-gen','hub-term','hub-campus','hub-proglevel'])$(id).addEventListener('change',navigator);navigator();$('ccn-action').addEventListener('change',ccn);ccn();$('examplesQ').addEventListener('input',examples);examples();render();const initial=NAV.fromHash(window.location.hash);show(initial??'home',false,false);window.addEventListener('hashchange',applyRoute);window.addEventListener('popstate',applyRoute);document.documentElement.dataset.reviewReady='true';
 }
 init();

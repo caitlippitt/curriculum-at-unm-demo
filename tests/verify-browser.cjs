@@ -1,0 +1,217 @@
+/* Real Chromium smoke and interaction tests. No private fixtures or external browser packages. */
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),http=require('node:http'),assert=require('node:assert/strict');
+const {spawn,spawnSync}=require('node:child_process');
+const root=process.cwd();
+const candidates=[process.env.ATLAS_CHROME,'/usr/bin/google-chrome','/usr/bin/google-chrome-stable','/usr/bin/chromium','/usr/bin/chromium-browser'].filter(Boolean);
+const chrome=candidates.find(p=>fs.existsSync(p));
+if(!chrome||typeof WebSocket!=='function'||typeof fetch!=='function'){
+ const why=!chrome?'Chromium/Chrome not available':'Node runtime lacks WebSocket/fetch';
+ if(process.env.ATLAS_REQUIRE_BROWSER==='1')throw Error(why);
+ console.log('BROWSER CHECK NOT RUN: '+why+'. A model-test pass is not a browser-test pass.');
+ process.exit(0);
+}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function until(fn,label,ms=15000){const end=Date.now()+ms;let last;while(Date.now()<end){try{const x=await fn();if(x)return x;}catch(e){last=e;}await sleep(100);}throw Error('Timed out: '+label+(last?' ('+last.message+')':''));}
+const temp=fs.mkdtempSync(path.join(os.tmpdir(),'atlas-browser-')),downloads=path.join(temp,'downloads'),profile=path.join(temp,'profile');fs.mkdirSync(downloads);
+const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json','.md':'text/plain; charset=utf-8','.txt':'text/plain; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp'};
+const server=http.createServer((req,res)=>{try{const url=new URL(req.url,'http://127.0.0.1'),p=path.resolve(root,'.'+decodeURIComponent(url.pathname==='/'?'/index.html':url.pathname));if(url.pathname==='/favicon.ico'){res.writeHead(204);res.end();return;}if(!p.startsWith(root+path.sep)||!fs.statSync(p).isFile())throw Error('Missing');res.writeHead(200,{'Content-Type':mime[path.extname(p)]||'application/octet-stream','Cache-Control':'no-store'});res.end(fs.readFileSync(p));}catch{res.writeHead(404);res.end('Not found');}});
+let child,socket;
+async function run(){
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;
+ child=spawn(chrome,['--headless=new','--no-sandbox','--disable-dev-shm-usage','--disable-background-networking','--disable-default-apps','--no-first-run','--no-default-browser-check','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'],{stdio:'ignore'});
+ let spawnError;child.on('error',e=>spawnError=e);
+ const portFile=path.join(profile,'DevToolsActivePort');
+ const port=await until(()=>{if(spawnError)throw spawnError;if(!fs.existsSync(portFile))return null;return Number(fs.readFileSync(portFile,'utf8').split('\n')[0]);},'Chromium debugging port',20000);
+ const target=await until(async()=>{const targets=await (await fetch('http://127.0.0.1:'+port+'/json/list')).json();return targets.find(t=>t.type==='page');},'page target');
+ socket=new WebSocket(target.webSocketDebuggerUrl);
+ await new Promise((resolve,reject)=>{socket.addEventListener('open',resolve,{once:true});socket.addEventListener('error',reject,{once:true});});
+ let id=0,acceptDialog=true;const pending=new Map(),errors=[],missing=[],external=[],overflow=[];
+ function cmd(method,params={}){return new Promise((resolve,reject)=>{const n=++id,t=setTimeout(()=>{pending.delete(n);reject(Error('CDP timeout: '+method));},15000);pending.set(n,{resolve,reject,t});socket.send(JSON.stringify({id:n,method,params}));});}
+ socket.addEventListener('message',event=>{const m=JSON.parse(String(event.data));if(m.id){const p=pending.get(m.id);if(p){clearTimeout(p.t);pending.delete(m.id);if(m.error)p.reject(Error(m.error.message));else p.resolve(m.result);}}else if(m.method==='Page.javascriptDialogOpening'){cmd('Page.handleJavaScriptDialog',{accept:acceptDialog}).catch(e=>errors.push(e.message));}else if(m.method==='Runtime.exceptionThrown'){const d=m.params.exceptionDetails;errors.push(d.exception?.description||d.text);}else if(m.method==='Network.responseReceived'&&m.params.response.url.startsWith(origin)&&m.params.response.status>=400){missing.push(m.params.response.url+' '+m.params.response.status);}else if(m.method==='Network.requestWillBeSent'){const u=m.params.request.url;if(/^https?:/.test(u)&&!u.startsWith(origin+'/'))external.push(u);}});
+ await cmd('Page.enable');await cmd('Page.bringToFront');await cmd('Emulation.setFocusEmulationEnabled',{enabled:true});await cmd('DOM.enable');await cmd('Runtime.enable');await cmd('Network.enable');await cmd('Page.setDownloadBehavior',{behavior:'allow',downloadPath:downloads});
+ async function evaluate(expression){const r=await cmd('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true,userGesture:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);return r.result?.value;}
+ async function nav(file){const url=origin+'/'+file;await cmd('Page.navigate',{url});await until(()=>evaluate('document.readyState==="complete"&&location.href==='+JSON.stringify(url)),'load '+file);await sleep(100);}
+ const click=id=>evaluate('document.getElementById('+JSON.stringify(id)+').click()');
+ const set=(id,value,event='change')=>evaluate('(()=>{const e=document.getElementById('+JSON.stringify(id)+');if(!e)throw Error("Missing control");e.value='+JSON.stringify(String(value))+';e.dispatchEvent(new Event('+JSON.stringify(event)+',{bubbles:true}));return e.value;})()');
+ const text=id=>evaluate('document.getElementById('+JSON.stringify(id)+').textContent');
+ async function getDownload(file,action){const dest=path.join(downloads,file);if(fs.existsSync(dest))fs.unlinkSync(dest);await action();await until(()=>fs.existsSync(dest)&&fs.statSync(dest).size>0,'download '+file);return fs.readFileSync(dest,'utf8');}
+ async function chooseFile(id,filename){
+  const {root:doc}=await cmd('DOM.getDocument',{depth:0});
+  const {nodeId}=await cmd('DOM.querySelector',{nodeId:doc.nodeId,selector:'#'+id});
+  assert(nodeId,'Missing file input '+id);
+  await cmd('DOM.setFileInputFiles',{nodeId,files:[filename]});
+  assert(await evaluate('document.getElementById('+JSON.stringify(id)+').files.length===1'),'File input did not receive a local file');
+ }
+ async function focus(id){await cmd('Page.bringToFront');const detail=await evaluate('(()=>{const e=document.getElementById('+JSON.stringify(id)+');return {disabled:e.disabled,display:getComputedStyle(e).display,visibility:getComputedStyle(e).visibility,rects:e.getClientRects().length,focus:document.activeElement.id};})()');console.log('RELEASE: focus target',id,detail);assert(!detail.disabled&&detail.rects>0,'Focus target disabled or hidden: '+id);const {root:doc}=await cmd('DOM.getDocument',{depth:0});const {nodeId}=await cmd('DOM.querySelector',{nodeId:doc.nodeId,selector:'#'+id});assert(nodeId,'Missing focus target '+id);try{await cmd('DOM.focus',{nodeId});}catch(e){throw Error('Focus failed for '+id+': '+e.message+' '+JSON.stringify(detail));}await until(()=>evaluate('document.activeElement.id==='+JSON.stringify(id)),'focus '+id);}
+ async function key(name,code){const base={key:name,code:name,windowsVirtualKeyCode:code,nativeVirtualKeyCode:code};await cmd('Input.dispatchKeyEvent',name==='Enter'?{...base,type:'keyDown',text:'\r',unmodifiedText:'\r'}:{...base,type:'rawKeyDown'});await cmd('Input.dispatchKeyEvent',{...base,type:'keyUp'});}
+ const pages=['index.html','landscape.html','history.html','requirements.html','unit-profiles.html','design-workbench.html','evidence-guide.html','evidence-note.html','curriculum-map.html','rotation-feasibility.html','degree-design.html','project-review.html','faculty-pilot.html','start-here.html'];
+ for(const width of [1280,390]){
+  await cmd('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:false});
+  for(const file of pages){await nav(file);assert(await evaluate('Boolean(document.querySelector("h1")?.textContent.trim()&&document.getElementById("main-content"))'),file+' missing heading/main');assert(await evaluate('(()=>{const m=document.getElementById("main-content");return !!m.getClientRects().length&&getComputedStyle(m).visibility!=="hidden"&&m.getBoundingClientRect().height>0;})()'),file+' main content is hidden at '+width+'px');const metrics=await evaluate('({width:innerWidth,scroll:document.documentElement.scrollWidth})');if(metrics.scroll>metrics.width+3)overflow.push(file+' at '+width+' px: '+metrics.scroll);const labels=await evaluate('[...document.querySelectorAll("label[for]")].filter(x=>!document.getElementById(x.htmlFor)).map(x=>x.htmlFor)');assert.deepEqual(labels,[],file+' orphan form label');}
+ }
+ await cmd('Emulation.setDeviceMetricsOverride',{width:1280,height:900,deviceScaleFactor:1,mobile:false});
+ await nav('index.html#view=plan');assert(await evaluate('document.documentElement.dataset.reviewReady==="true"&&getComputedStyle(document.getElementById("hub-plan")).display!=="none"'));
+ await evaluate('document.querySelector(\'#hub-nav [data-hub="collaboration"]\').click()');await until(()=>evaluate('location.hash==="#view=collaboration"'),'direct route');await evaluate('history.back()');await until(()=>evaluate('location.hash==="#view=plan"'),'browser back route');
+ await nav('degree-design.html');await click('degree-example');await until(()=>evaluate('document.getElementById("degree-program").value==="Fictional degree design"'),'example load');
+ await click('degree-baseline');await set('c3-credits',4);assert((await text('degree-changes')).includes('EX 210'));
+ const comparison=JSON.parse(await getDownload('atlas-degree-comparison.json',()=>click('degree-save-comparison')));assert.equal(comparison.baseline.courses[2].credits,3);assert.equal(comparison.proposal.courses[2].credits,4);
+ const rotation=JSON.parse(await getDownload('atlas-rotation-starter.json',()=>click('degree-rotation'))),mapping=JSON.parse(await getDownload('atlas-learning-map-starter.json',()=>click('degree-map')));
+ assert.deepEqual(rotation.degreeContext,comparison.proposal);assert.deepEqual(mapping.degreeContext,comparison.proposal);
+ await nav('rotation-feasibility.html');await set('rot-restore-text',JSON.stringify(rotation),'input');await click('rot-restore');assert((await text('rot-degree-context')).includes('Electives to resolve'));
+ assert((await text('rot-degree-context')).includes('Prior general education'));
+ const rotated=JSON.parse(await getDownload('atlas-rotation-scenario.json',()=>click('rot-save')));assert.deepEqual(rotated.degreeContext,comparison.proposal);
+ await nav('curriculum-map.html');await set('map-restore-text',JSON.stringify(mapping),'input');await click('map-restore');assert((await text('map-degree-context')).includes('Electives to resolve'));await click('map-add-outcome');await set('o1-label','Fictional learning outcome','input');await set('map-stage-c1-o1','D');await set('map-artifact-c1-o1','Illustrative portfolio','input');
+ const mapped=JSON.parse(await getDownload('curriculum-atlas-map.json',()=>click('map-save')));assert.deepEqual(mapped.degreeContext,comparison.proposal);assert.equal(mapped.cells['c1:o1'].artifact,'Illustrative portfolio');
+ await nav('degree-design.html');await set('degree-restore-text',JSON.stringify(comparison),'input');await click('degree-restore');assert((await text('degree-changes')).includes('EX 210'));assert.equal(await evaluate('document.getElementById("c3-credits").value'),'4');
+ await nav('evidence-note.html');await set('evidence-question','Fictional planning question','input');await click('evidence-preview');assert(await evaluate('document.getElementById("evidence-output").value.includes("Fictional planning question")'));const note=await getDownload('curriculum-atlas-evidence-note.txt',()=>click('evidence-download'));assert(note.includes('Fictional planning question'));
+ await nav('design-workbench.html');await set('design-unit','Fictional academic unit','input');await set('session-evidence','Fictional dated source and limitations','input');await set('session-outcome','Fictional outcome and artifact','input');await set('session-pathway','Fictional transfer barrier','input');await set('session-decision','Consult affected unit','input');await set('session-owner','Curriculum coordinator','input');await set('session-date','2027-02-15','input');
+ const sessionNote=await getDownload('curriculum-atlas-session-record.md',()=>click('session-download'));assert(sessionNote.includes('Fictional academic unit')&&sessionNote.includes('Fictional transfer barrier')&&sessionNote.includes('2027-02-15'));
+ const brief=await getDownload('curriculum-atlas-working-brief.md',()=>click('design-download'));assert(brief.includes('Fictional academic unit')&&brief.includes('Consult affected unit'));
+ await nav('project-review.html');
+ await set('project-title','Fictional integrated project','input');
+ for(const [key,value] of [['workbench',brief],['evidence',note],['degree',JSON.stringify(comparison)],['mapping',JSON.stringify(mapped)],['rotation',JSON.stringify(rotated)]]){
+  await set('project-'+key+'-paste',value,'input');await click('project-'+key+'-load');
+  await until(()=>evaluate('document.getElementById('+JSON.stringify('project-'+key+'-status')+').textContent.includes("Attached")'),'attach '+key);
+ }
+ assert((await text('project-findings')).includes('5 of 5 attached'));
+ assert((await text('project-findings')).includes('Illustrative portfolio'));
+ await set('project-notes','Fictional consultation action','input');
+ const bundle=JSON.parse(await getDownload('atlas-project-review.json',()=>click('project-save')));
+ assert.deepEqual(bundle.artifacts.degree,comparison);assert.deepEqual(bundle.artifacts.mapping,mapped);assert.deepEqual(bundle.artifacts.rotation,rotated);
+ const combinedBrief=await getDownload('atlas-curricular-review-brief.txt',()=>click('project-download'));
+ for(const v of ['Fictional integrated project','EX 210','Illustrative portfolio','Fictional consultation action','Fictional planning question'])assert(combinedBrief.includes(v),v);
+ await set('project-mapping-paste','{"version":999}','input');await click('project-mapping-load');
+ assert((await text('project-mapping-message')).includes('Existing attachment unchanged'));
+ const preserved=JSON.parse(await getDownload('atlas-project-mapping.json',()=>click('project-mapping-save')));assert.deepEqual(preserved,mapped);
+ await nav('project-review.html');await set('project-restore-text',JSON.stringify(bundle),'input');await click('project-restore');
+ await until(()=>evaluate('document.getElementById("project-title").value==="Fictional integrated project"'),'project restore');
+ assert((await text('project-findings')).includes('5 of 5 attached'));
+ await click('project-mapping-remove');assert((await text('project-findings')).includes('4 of 5 attached'));
+ // Actual local files via Chromium's file input, not just pasted JSON.
+ await chooseFile('project-mapping-file',path.join(downloads,'curriculum-atlas-map.json'));
+ // Test the file-read pathway independently of synthetic keyboard activation.
+ console.log('RELEASE: selected mapping file; button state',await evaluate('(()=>{const e=document.getElementById("project-mapping-load");return {disabled:e.disabled,visible:!!e.getClientRects().length,focused:document.activeElement.id,files:document.getElementById("project-mapping-file").files.length};})()'));
+ assert(await evaluate('(()=>{const b=document.getElementById("project-mapping-load");return !b.disabled&&!!b.getClientRects().length;})()'),'Attachment button unexpectedly disabled or hidden');
+ await click('project-mapping-load');
+ await until(()=>evaluate('document.getElementById("project-mapping-status").textContent.includes("Attached")'),'attach map file').catch(async e=>{throw Error(e.message+'; message: '+await text('project-mapping-message')+'; focus: '+await evaluate('document.activeElement.id'));});
+ assert((await text('project-findings')).includes('5 of 5 attached'));
+ console.log('RELEASE: valid local mapping file read successfully.');
+ const invalidFile=path.join(temp,'invalid-map.json');fs.writeFileSync(invalidFile,'{"version":999}');
+ await chooseFile('project-mapping-file',invalidFile);await click('project-mapping-load');
+ await until(()=>evaluate('document.getElementById("project-mapping-message").textContent.includes("Existing attachment unchanged")'),'invalid file handling');
+ const savedMap=JSON.parse(await getDownload('atlas-project-mapping.json',()=>click('project-mapping-save')));assert.deepEqual(savedMap,mapped);
+ await evaluate('document.getElementById("project-restore-file").closest("details").open=true');
+ await chooseFile('project-restore-file',path.join(downloads,'atlas-project-review.json'));
+ await set('project-title','Keep my current title','input');
+ acceptDialog=false;
+ await click('project-restore');
+ await until(()=>evaluate('document.getElementById("project-message").textContent.includes("Restore cancelled")'),'cancel restore');
+ assert.equal(await evaluate('document.getElementById("project-title").value'),'Keep my current title');
+ acceptDialog=true;
+ await click('project-restore');
+ await until(()=>evaluate('document.getElementById("project-title").value==="Fictional integrated project"'),'restore selected file');
+ assert((await text('project-findings')).includes('5 of 5 attached'));
+ // Accessible control names distinguish attachment groups; check keyboard skip link and removal.
+ const ax=await cmd('Accessibility.getFullAXTree');
+ const names=ax.nodes.filter(n=>!n.ignored&&n.role?.value==='button').map(n=>n.name?.value);
+ assert(names.some(n=>n==='Attach / replace: Curriculum map'));
+ assert(names.some(n=>n==='Save attached record: Curriculum map'));
+ assert(names.some(n=>n==='Remove attachment: Curriculum map'));
+ console.log('RELEASE: invalid file preserved; file restoration/cancellation and AX names passed.');
+ await focus('project-mapping-remove');await key('Enter',13);
+ assert.equal(await evaluate('document.activeElement.id'),'project-mapping-load','Focus after removing attachment');
+ assert((await text('project-findings')).includes('4 of 5 attached'));
+ await nav('project-review.html');await cmd('Page.bringToFront');await key('Tab',9);
+ assert(await evaluate('document.activeElement.classList.contains("skip-link")'),'First focus is skip link');
+ await key('Enter',13);
+ assert.equal(await evaluate('document.activeElement.id'),'main-content','Skip link focuses main');
+ await cmd('Emulation.setDeviceMetricsOverride',{width:320,height:900,deviceScaleFactor:1,mobile:false});
+ await nav('project-review.html');
+ const narrow=await evaluate('({width:innerWidth,scroll:document.documentElement.scrollWidth})');
+ assert(narrow.scroll<=narrow.width+3,'Project review narrow-width overflow: '+narrow.scroll);
+ await cmd('Emulation.setDeviceMetricsOverride',{width:1280,height:900,deviceScaleFactor:1,mobile:false});
+ // Exercise both published fictional pilot files through the actual local-file workflow.
+ await nav('faculty-pilot.html');
+ assert(await evaluate('document.querySelectorAll("a[download]").length===3'),'Pilot download links');
+ for(const name of ['aligned','challenge']){
+  const filename='pilot-'+name+'.json';
+  await getDownload(filename,()=>evaluate('document.querySelector('+JSON.stringify('a[href="examples/'+filename+'"]')+').click()'));
+ }
+ await nav('project-review.html');
+ for(const name of ['aligned','challenge']){
+  await evaluate('document.getElementById("project-restore-file").closest("details").open=true');
+  await chooseFile('project-restore-file',path.join(downloads,'pilot-'+name+'.json'));
+  await click('project-restore');
+  await until(()=>evaluate('document.getElementById("project-title").value.includes('+JSON.stringify(name)+')'),'restore pilot '+name);
+  assert((await text('project-findings')).includes('5 of 5 attached'));
+  assert((await text('project-findings')).includes('120 known unique credits'));
+  await click('project-preview');
+  const summary=await evaluate('document.getElementById("project-output").value');
+  assert(summary.includes('PILT 310')&&summary.includes('PILT 315'));
+  if(name==='challenge'){
+   assert(summary.includes('snapshot differs')&&summary.includes('8 projected enrollments')&&summary.includes('Planned timing does not satisfy'));
+  }
+ }
+ console.log('PILOT CHECK: both fictional downloads, file restoration, and combined findings passed.');
+
+ // Editable records are saved, validated, and reopened locally in the original source tools.
+ await nav('design-workbench.html');
+ await set('design-unit','Fictional curriculum team','input');await set('design-scope','Illustrative program redesign','input');
+ await set('stage-diagnose-status','Decision documented');
+ await set('stage-diagnose-evidence','Evidence line one\nEvidence line two','input');
+ await set('stage-diagnose-decision','Retain an editable decision','input');
+ await set('session-outcome','A fictional learning outcome','input');await set('session-date','2027-03-01','input');
+ const w=JSON.parse(await getDownload('atlas-design-workbench.json',()=>click('design-record-save')));
+ assert.equal(w.records.diagnose.status,'Decision documented');assert.equal(w.session.date,'2027-03-01');
+ await nav('design-workbench.html');
+ await evaluate('document.getElementById("design-record-file").closest("details").open=true');
+ await chooseFile('design-record-file',path.join(downloads,'atlas-design-workbench.json'));await click('design-record-restore');
+ await until(()=>evaluate('document.getElementById("design-unit").value==="Fictional curriculum team"'),'workbench restore');
+ assert.equal(await evaluate('document.getElementById("stage-diagnose-evidence").value'),'Evidence line one\nEvidence line two');
+ assert.equal(await evaluate('document.getElementById("session-date").value'),'2027-03-01');
+ assert.equal(await evaluate('document.getElementById("stage-diagnose-status").value'),'Decision documented');
+ await set('design-record-text','{"version":999}','input');await click('design-record-restore');
+ await until(()=>evaluate('document.getElementById("design-record-message").textContent.includes("Not restored")'),'reject invalid workbench');
+ assert.equal(await evaluate('document.getElementById("design-unit").value'),'Fictional curriculum team');
+ await nav('evidence-note.html');await set('evidence-question','Fictional evidence question','input');await set('evidence-source','Fictional evidence source','input');await set('evidence-finding','Retain the observed finding','input');
+ const e=JSON.parse(await getDownload('atlas-evidence-note.json',()=>click('evidence-record-save')));
+ await nav('evidence-note.html');await evaluate('document.getElementById("evidence-record-file").closest("details").open=true');
+ await chooseFile('evidence-record-file',path.join(downloads,'atlas-evidence-note.json'));await click('evidence-record-restore');
+ await until(()=>evaluate('document.getElementById("evidence-question").value==="Fictional evidence question"'),'evidence restore');
+ assert.equal(await evaluate('document.getElementById("evidence-finding").value'),'Retain the observed finding');
+ await nav('project-review.html');
+ await evaluate('document.getElementById("project-restore-file").closest("details").open=true');
+ await chooseFile('project-restore-file',path.join(downloads,'pilot-aligned.json'));await click('project-restore');
+ await until(()=>evaluate('document.getElementById("project-title").value.includes("aligned")'),'restore project for typed records');
+ for(const [k,filename] of [['workbench','atlas-design-workbench.json'],['evidence','atlas-evidence-note.json']]){
+  await chooseFile('project-'+k+'-file',path.join(downloads,filename));await click('project-'+k+'-load');
+  await until(()=>evaluate('document.getElementById("project-'+k+'-status").textContent.includes("editable JSON")'),'attach typed '+k);
+ }
+ await click('project-preview');const typedBrief=await evaluate('document.getElementById("project-output").value');
+ for(const v of ['Retain an editable decision','Evidence line two','Fictional evidence source','Retain the observed finding'])assert(typedBrief.includes(v),v);
+ const editableBundle=JSON.parse(await getDownload('atlas-project-review.json',()=>click('project-save')));
+ assert.equal(editableBundle.version,2);assert.deepEqual(editableBundle.artifacts.workbench,w);assert.deepEqual(editableBundle.artifacts.evidence,e);
+ assert.equal(Object.values(editableBundle.artifacts).filter(Boolean).length,5);
+ await nav('project-review.html');
+ await evaluate('document.getElementById("project-restore-file").closest("details").open=true');await chooseFile('project-restore-file',path.join(downloads,'atlas-project-review.json'));await click('project-restore');
+ await until(()=>evaluate('document.getElementById("project-workbench-status").textContent.includes("editable JSON")'),'restore full editable project');
+ const returnedWork=JSON.parse(await getDownload('atlas-project-workbench.json',()=>click('project-workbench-save')));
+ const returnedEvidence=JSON.parse(await getDownload('atlas-project-evidence.json',()=>click('project-evidence-save')));
+ assert.deepEqual(returnedWork,w);assert.deepEqual(returnedEvidence,e);
+ await nav('design-workbench.html');await evaluate('document.getElementById("design-record-file").closest("details").open=true');await chooseFile('design-record-file',path.join(downloads,'atlas-project-workbench.json'));await click('design-record-restore');
+ await until(()=>evaluate('document.getElementById("stage-diagnose-decision").value==="Retain an editable decision"'),'reopen retrieved workbench');
+ await set('stage-diagnose-decision','Revised faculty decision','input');
+ const revised=JSON.parse(await getDownload('atlas-design-workbench.json',()=>click('design-record-save')));
+ assert.equal(revised.records.diagnose.decision,'Revised faculty decision');
+ await nav('evidence-note.html');await evaluate('document.getElementById("evidence-record-file").closest("details").open=true');await chooseFile('evidence-record-file',path.join(downloads,'atlas-project-evidence.json'));await click('evidence-record-restore');
+ await until(()=>evaluate('document.getElementById("evidence-source").value==="Fictional evidence source"'),'reopen retrieved evidence');
+ console.log('FULL WORKFLOW CHECK: all five editable artifacts, local restore and revision, combined brief, project round trip and invalid-record protection passed.');
+
+ console.log('RELEASE CHECK: actual local file selection, invalid file preservation, cancel/restore, accessible attachment names, keyboard focus and 320px project reflow passed.');
+ await nav('index.html');await cmd('Input.dispatchKeyEvent',{type:'rawKeyDown',key:'Tab',code:'Tab',windowsVirtualKeyCode:9,nativeVirtualKeyCode:9});await cmd('Input.dispatchKeyEvent',{type:'keyUp',key:'Tab',code:'Tab',windowsVirtualKeyCode:9,nativeVirtualKeyCode:9});assert(await evaluate('document.activeElement!==document.body&&document.activeElement!==document.documentElement'),'No first keyboard focus target');
+ assert.deepEqual(errors,[],'Browser JavaScript exceptions');assert.deepEqual(missing,[],'Missing local HTTP resources');assert.deepEqual(external,[],'Unexpected page-initiated external requests');
+ console.log('BROWSER PASS: 14 pages at desktop and 390px; navigation/back, first keyboard focus, comparison save/restore, context handoffs, learning artifact, evidence, focused session, working brief and integrated project bundle downloads/restore; no runtime exceptions, missing local HTTP resources or external requests.');
+ console.log(overflow.length?'BROWSER LAYOUT REVIEW: '+overflow.join('; '):'BROWSER LAYOUT: no initial whole-page overflow at tested widths.');
+}
+run().catch(e=>{console.error(e);process.exitCode=1;}).finally(async()=>{try{socket?.close();}catch{}if(child&&!child.killed)child.kill('SIGKILL');server.close();await sleep(100);try{fs.rmSync(temp,{recursive:true,force:true});}catch{}});

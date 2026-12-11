@@ -1,0 +1,33 @@
+CURRICULUM ATLAS AT UNM | FACULTY PILOT FEEDBACK
+Fictional practice exercise. Do not include student records, confidential information, unpublished proposals, passwords or names of colleagues. Atlas does not submit or store this form; return only through the agreed pilot channel.
+
+Role (optional, broad category only):
+Browser / device (optional):
+Date and reviewed build or URL:
+
+TASK OBSERVATIONS
+For each task, mark one: Independent / With help / Not completed / Not attempted.
+Add a short observation about what worked or what got in the way.
+1. Find the four curricular areas and official evidence resources:
+2. Restore the aligned project and interpret its findings:
+3. Identify the challenge discrepancies and next actions:
+4. Save, export and restore a working project:
+
+REFLECTION (optional)
+What helped you make or explain a curricular decision?
+What was difficult to find, understand or operate?
+Were the distinctions between modeled conflicts, review items, and official institutional requirements clear?
+Could you tell which inputs were assumptions, and which were supported by sources?
+What information or functionality would be most valuable for your own work?
+Were there keyboard, screen-reader, contrast, text-size, mobile, or other access barriers?
+What would you change before recommending Atlas to colleagues?
+
+ISSUE RECORD (repeat as necessary)
+Page / task:
+Action taken:
+Expected behavior:
+Observed behavior:
+Impact: Blocked task / Major difficulty / Minor difficulty / Suggestion
+Possible improvement:
+
+Do not infer approval or readiness from a successfully completed exercise.

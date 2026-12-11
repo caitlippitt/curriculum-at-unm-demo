@@ -2,7 +2,7 @@
 
 *Mapping connections, pathways and possibilities.*
 
-Independent faculty-facing resource for curricular exploration, design, cross-unit collaboration and review. Informed by CEDAR; it complements existing UNM systems and uses published curriculum sources, not restricted institutional exports.
+Independent faculty-facing workspace for prospective curricular planning, learning alignment, cross-unit coordination and review. CEDAR remains the preferred resource for existing curriculum interpretation, institutional analytics, mapping maintenance and observed pathways. Atlas supports the decisions and working artifacts that follow those inquiries. See [CEDAR compatibility and product boundaries](CEDAR_COMPATIBILITY.md) for the development scope and evidence contract. Official institutional processes retain their authority. No restricted institutional exports are included.
 
 ## Four pathways through the resource
 

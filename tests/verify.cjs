@@ -379,5 +379,44 @@ console.log('Persistent baseline/proposal comparison and explicit change review 
  console.log('Faculty pilot fixtures passed: credit accounting, choices, course changes, assessment evidence, sequencing, capacity and source-version findings.');
 }
 
+/* All five source tools now support editable records in a project bundle. */
+{
+ const W=require(root+'/design-model.js'),E=require(root+'/evidence-model.js'),P=require(root+'/project-review-model.js');
+ const w=W.record({unit:'Fictional unit',scope:'Fictional curriculum',meeting:'2027-01-10'},{diagnose:{status:'Decision documented',evidence:'Evidence line 1\nEvidence line 2',decision:'Revise requirements',action:'Consult the fictional unit'}},{outcome:'Fictional learning outcome',date:'2027-02-15'});
+ const e=E.record({question:'What should change?',source:'Fictional source',uncertainty:'Unknown',finding:'Illustrative finding\nSecond line'});
+ assert.deepEqual(W.parseRecord(JSON.stringify(w)),w);
+ assert.deepEqual(E.parseRecord(JSON.stringify(e)),e);
+ assert.equal(w.records.purpose.status,'Not started');
+ assert.equal(w.session.date,'2027-02-15');
+ assert.throws(()=>W.validateRecord({...w,version:999}));
+ assert.throws(()=>W.validateRecord({...w,session:{...w.session,date:'2027-02-30'}}));
+ assert.throws(()=>W.validateRecord({...w,records:{}}));
+ assert.throws(()=>E.validateRecord({...e,values:{}}));
+ assert.throws(()=>E.record({finding:'x'.repeat(E.FIELD_LIMIT+1)}));
+ assert.throws(()=>W.record({}, {diagnose:{status:'Approved'}}));
+ const p=P.parseBundle(fs.readFileSync(root+'/examples/pilot-aligned.json','utf8'));
+ p.artifacts.workbench=P.parse('workbench',JSON.stringify(w),'json');
+ p.artifacts.evidence=P.parse('evidence',JSON.stringify(e),'json');
+ const q=P.validate(p);
+ assert.equal(q.version,2);
+ assert.deepEqual(P.parseBundle(JSON.stringify(q)),q);
+ assert.deepEqual(q.artifacts.workbench,w);
+ assert.deepEqual(q.artifacts.evidence,e);
+ const b=P.brief(q);
+ for(const value of ['Fictional curriculum','Evidence line 1\nEvidence line 2','Revise requirements','Fictional source','Illustrative finding\nSecond line'])assert(b.includes(value),value);
+ assert.equal(P.parse('workbench','{"literal":"note"}','text'),'{"literal":"note"}');
+ assert.throws(()=>P.parse('evidence',JSON.stringify(w),'json'));
+ assert.throws(()=>P.parse('workbench','{"version":999}','json'));
+ const navPages=['landscape.html','history.html','requirements.html','unit-profiles.html','design-workbench.html','evidence-guide.html','evidence-note.html','curriculum-map.html','rotation-feasibility.html','degree-design.html','project-review.html','faculty-pilot.html','start-here.html'];
+ const destinations=['index.html','index.html#view=explore','index.html#view=plan','index.html#view=collaboration','index.html#view=reviewers','index.html#view=resources','start-here.html'];
+ for(const page of navPages){
+  const content=fs.readFileSync(root+'/'+page,'utf8'),nav=content.match(/<nav\b[\s\S]*?<\/nav>/)?.[0];
+  assert(nav,page+' missing primary navigation');
+  assert.deepEqual([...nav.matchAll(/href="([^"]+)"/g)].map(m=>m[1]),destinations,page+' primary navigation');
+  for(const [,href] of content.matchAll(/(?:href|src)="((?!https?:|#|mailto:)[^"#]+)(?:#[^"]*)?"/g))assert(fs.existsSync(root+'/'+href),'Missing local resource '+page+': '+href);
+ }
+ console.log('Full worksheet round trip passed: typed workbench/evidence records, legacy note compatibility, validation and consistent navigation.');
+}
+
 // Run a real browser smoke test when a compatible installed browser is available.
 require('node:child_process').execFileSync(process.execPath,[root+'/tests/verify-browser.cjs'],{cwd:root,stdio:'inherit',timeout:180000});

@@ -45,7 +45,7 @@ async function run(){
  }
  async function focus(id){await cmd('Page.bringToFront');const detail=await evaluate('(()=>{const e=document.getElementById('+JSON.stringify(id)+');return {disabled:e.disabled,display:getComputedStyle(e).display,visibility:getComputedStyle(e).visibility,rects:e.getClientRects().length,focus:document.activeElement.id};})()');console.log('RELEASE: focus target',id,detail);assert(!detail.disabled&&detail.rects>0,'Focus target disabled or hidden: '+id);const {root:doc}=await cmd('DOM.getDocument',{depth:0});const {nodeId}=await cmd('DOM.querySelector',{nodeId:doc.nodeId,selector:'#'+id});assert(nodeId,'Missing focus target '+id);try{await cmd('DOM.focus',{nodeId});}catch(e){throw Error('Focus failed for '+id+': '+e.message+' '+JSON.stringify(detail));}await until(()=>evaluate('document.activeElement.id==='+JSON.stringify(id)),'focus '+id);}
  async function key(name,code){const base={key:name,code:name,windowsVirtualKeyCode:code,nativeVirtualKeyCode:code};await cmd('Input.dispatchKeyEvent',name==='Enter'?{...base,type:'keyDown',text:'\r',unmodifiedText:'\r'}:{...base,type:'rawKeyDown'});await cmd('Input.dispatchKeyEvent',{...base,type:'keyUp'});}
- const pages=['index.html','landscape.html','history.html','requirements.html','unit-profiles.html','design-workbench.html','evidence-guide.html','evidence-note.html','curriculum-map.html','rotation-feasibility.html','degree-design.html','project-review.html'];
+ const pages=['index.html','landscape.html','history.html','requirements.html','unit-profiles.html','design-workbench.html','evidence-guide.html','evidence-note.html','curriculum-map.html','rotation-feasibility.html','degree-design.html','project-review.html','faculty-pilot.html'];
  for(const width of [1280,390]){
   await cmd('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:false});
   for(const file of pages){await nav(file);assert(await evaluate('Boolean(document.querySelector("h1")?.textContent.trim()&&document.getElementById("main-content"))'),file+' missing heading/main');assert(await evaluate('(()=>{const m=document.getElementById("main-content");return !!m.getClientRects().length&&getComputedStyle(m).visibility!=="hidden"&&m.getBoundingClientRect().height>0;})()'),file+' main content is hidden at '+width+'px');const metrics=await evaluate('({width:innerWidth,scroll:document.documentElement.scrollWidth})');if(metrics.scroll>metrics.width+3)overflow.push(file+' at '+width+' px: '+metrics.scroll);const labels=await evaluate('[...document.querySelectorAll("label[for]")].filter(x=>!document.getElementById(x.htmlFor)).map(x=>x.htmlFor)');assert.deepEqual(labels,[],file+' orphan form label');}
@@ -131,10 +131,33 @@ async function run(){
  const narrow=await evaluate('({width:innerWidth,scroll:document.documentElement.scrollWidth})');
  assert(narrow.scroll<=narrow.width+3,'Project review narrow-width overflow: '+narrow.scroll);
  await cmd('Emulation.setDeviceMetricsOverride',{width:1280,height:900,deviceScaleFactor:1,mobile:false});
+ // Exercise both published fictional pilot files through the actual local-file workflow.
+ await nav('faculty-pilot.html');
+ assert(await evaluate('document.querySelectorAll("a[download]").length===3'),'Pilot download links');
+ for(const name of ['aligned','challenge']){
+  const filename='pilot-'+name+'.json';
+  await getDownload(filename,()=>evaluate('document.querySelector('+JSON.stringify('a[href="examples/'+filename+'"]')+').click()'));
+ }
+ await nav('project-review.html');
+ for(const name of ['aligned','challenge']){
+  await evaluate('document.getElementById("project-restore-file").closest("details").open=true');
+  await chooseFile('project-restore-file',path.join(downloads,'pilot-'+name+'.json'));
+  await click('project-restore');
+  await until(()=>evaluate('document.getElementById("project-title").value.includes('+JSON.stringify(name)+')'),'restore pilot '+name);
+  assert((await text('project-findings')).includes('5 of 5 attached'));
+  assert((await text('project-findings')).includes('120 known unique credits'));
+  await click('project-preview');
+  const summary=await evaluate('document.getElementById("project-output").value');
+  assert(summary.includes('PILT 310')&&summary.includes('PILT 315'));
+  if(name==='challenge'){
+   assert(summary.includes('snapshot differs')&&summary.includes('8 projected enrollments')&&summary.includes('Planned timing does not satisfy'));
+  }
+ }
+ console.log('PILOT CHECK: both fictional downloads, file restoration, and combined findings passed.');
  console.log('RELEASE CHECK: actual local file selection, invalid file preservation, cancel/restore, accessible attachment names, keyboard focus and 320px project reflow passed.');
  await nav('index.html');await cmd('Input.dispatchKeyEvent',{type:'rawKeyDown',key:'Tab',code:'Tab',windowsVirtualKeyCode:9,nativeVirtualKeyCode:9});await cmd('Input.dispatchKeyEvent',{type:'keyUp',key:'Tab',code:'Tab',windowsVirtualKeyCode:9,nativeVirtualKeyCode:9});assert(await evaluate('document.activeElement!==document.body&&document.activeElement!==document.documentElement'),'No first keyboard focus target');
  assert.deepEqual(errors,[],'Browser JavaScript exceptions');assert.deepEqual(missing,[],'Missing local HTTP resources');assert.deepEqual(external,[],'Unexpected page-initiated external requests');
- console.log('BROWSER PASS: 12 pages at desktop and 390px; navigation/back, first keyboard focus, comparison save/restore, context handoffs, learning artifact, evidence, focused session, working brief and integrated project bundle downloads/restore; no runtime exceptions, missing local HTTP resources or external requests.');
+ console.log('BROWSER PASS: 13 pages at desktop and 390px; navigation/back, first keyboard focus, comparison save/restore, context handoffs, learning artifact, evidence, focused session, working brief and integrated project bundle downloads/restore; no runtime exceptions, missing local HTTP resources or external requests.');
  console.log(overflow.length?'BROWSER LAYOUT REVIEW: '+overflow.join('; '):'BROWSER LAYOUT: no initial whole-page overflow at tested widths.');
 }
 run().catch(e=>{console.error(e);process.exitCode=1;}).finally(async()=>{try{socket?.close();}catch{}if(child&&!child.killed)child.kill('SIGKILL');server.close();await sleep(100);try{fs.rmSync(temp,{recursive:true,force:true});}catch{}});

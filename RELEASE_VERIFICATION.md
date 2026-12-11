@@ -67,6 +67,12 @@ The CEDAR MIT notice in [ACKNOWLEDGMENTS.md](ACKNOWLEDGMENTS.md) matches upstrea
 - [Run 152](https://github.com/caitlippitt/curriculum-at-unm-demo/actions/runs/48870494110): confirmed real file reads and restore/cancel but failed the accessibility-tree check; diagnostics showed the attachment button was not visibly rendered.
 - [Run 156](https://github.com/caitlippitt/curriculum-at-unm-demo/actions/runs/48876004342): passed at commit `7a8e13fe5f1bd6e82c3f3467f9848b04d41f7b07`. The hub-only fallback CSS was scoped to the hub, restoring standalone main content. The new browser regression requires visible main content on all 12 pages at 1280 and 390 CSS pixels. Actual local file reads, invalid-file preservation, restoration cancellation, accessible attachment names, keyboard activation/focus, skip-link navigation and 320 CSS-pixel project-review reflow passed. No runtime exceptions, missing local resources, external page requests or initial whole-page overflow were reported at the tested widths.
 
+- [Run 168](https://github.com/caitlippitt/curriculum-at-unm-demo/actions/runs/48877399327): passed on commit `bc1a1fe897fb1365ac3d4857552563926549606d`. The 35-minute faculty pilot and its two fictional bundles are linked from the design area. Automated checks validate the facilitator key against the models and exercise download and restoration of both example files. All 13 pages render at desktop and 390 CSS pixels; the prior file-input, keyboard, accessibility-tree and 320-pixel project-reflow checks also passed. No runtime exceptions, missing local resources, unexpected page requests or initial whole-page overflow were reported at the tested widths. This confirms technical pilot readiness, not completed participant testing.
+
+## Faculty pilot preparation
+
+The [participant exercise](faculty-pilot.html), [facilitator guide](FACULTY_PILOT.md), two fictional JSON bundles, and optional [feedback worksheet](examples/pilot-feedback.txt) are prepared. Conduct a small, varied faculty/staff pilot using the reviewed build, including keyboard-only and assistive-technology participation where possible. Do not collect real student records, confidential proposals or restricted institutional information. Record usability and interpretation problems separately from enhancements. No pilot participants have been recruited and no feedback has been collected.
+
 ## Open release checks
 
 - Retain the passing expanded browser suite as a release gate; rerun after interface changes.

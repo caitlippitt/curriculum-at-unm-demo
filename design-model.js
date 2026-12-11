@@ -237,5 +237,28 @@ function brief(meta,records,session){
  lines.push('---','','Review current institutional guidance and verify source dates, requirements, and permissions before sharing or using this brief in formal curricular review.','');
  return lines.join('\n');
 }
-return {stages,statuses,fields,progress,brief,sessionSteps,sessionBrief};
+/* Editable, local faculty workbench state. Never an approval or institutional record. */
+const RECORD_LIMIT=1000000,FIELD_LIMIT=10000,META_LIMIT=240;
+const object=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
+function recordText(v,max=FIELD_LIMIT){if(typeof v!=='string'||v.length>max)throw Error('Invalid or excessively long workbench field.');return v;}
+const sessionKeys=sessionSteps.flatMap(s=>s.fields.map(([k])=>k));
+function record(meta,records,session){
+ const out={kind:'atlas-design-workbench',version:1,meta:{},records:{},session:{}};
+ for(const k of ['unit','scope','meeting'])out.meta[k]=recordText(meta?.[k]??'',META_LIMIT);
+ for(const stage of stages){const row=records?.[stage.id]??{},status=row.status??statuses[0];if(!statuses.includes(status))throw Error('Invalid stage status.');const v={status};for(const [k] of fields)v[k]=recordText(row[k]??'');out.records[stage.id]=v;}
+ for(const k of sessionKeys)out.session[k]=recordText(session?.[k]??'',k==='date'?10:k==='owner'?META_LIMIT:FIELD_LIMIT);
+ if(out.session.date){const v=out.session.date;if(!/^\d{4}-\d{2}-\d{2}$/.test(v)||!Number.isFinite(Date.parse(v))||new Date(v+'T00:00:00Z').toISOString().slice(0,10)!==v)throw Error('Invalid focused-session target date.');}
+ if(JSON.stringify(out).length>RECORD_LIMIT)throw Error('Workbench record exceeds local size limit.');
+ return out;
+}
+function validateRecord(raw){
+ if(!object(raw)||raw.kind!=='atlas-design-workbench'||raw.version!==1||!object(raw.meta)||!object(raw.records)||!object(raw.session))throw Error('Not a supported editable faculty workbench record.');
+ const exact=(o,keys)=>object(o)&&Object.keys(o).length===keys.length&&keys.every(k=>Object.hasOwn(o,k));
+ if(!exact(raw.meta,['unit','scope','meeting'])||!exact(raw.records,stages.map(s=>s.id))||!exact(raw.session,sessionKeys))throw Error('Incomplete or unexpected workbench fields.');
+ for(const stage of stages){const row=raw.records[stage.id];if(!exact(row,['status',...fields.map(([k])=>k)])||!statuses.includes(row.status)||fields.some(([k])=>typeof row[k]!=='string'))throw Error('Invalid workbench stage record.');}
+ if([...Object.values(raw.meta),...Object.values(raw.session)].some(v=>typeof v!=='string'))throw Error('Invalid workbench text.');
+ return record(raw.meta,raw.records,raw.session);
+}
+function parseRecord(value){if(typeof value!=='string'||value.length>RECORD_LIMIT)throw Error('Workbench file exceeds local size limit.');return validateRecord(JSON.parse(value));}
+return {stages,statuses,fields,progress,brief,sessionSteps,sessionBrief,record,validateRecord,parseRecord,RECORD_LIMIT,FIELD_LIMIT,META_LIMIT};
 });

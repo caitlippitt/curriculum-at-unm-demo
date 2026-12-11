@@ -89,6 +89,10 @@ const stages=[
     "output": "A draft requirement structure, a prerequisite map, and sample first-time and transfer student pathways. Verify credit and policy constraints against current institutional sources.",
     "resources": [
       [
+        "Design Degree Requirements & Evaluate Student Pathways",
+        "degree-design.html"
+      ],
+      [
         "UNM Degree Roadmaps",
         "https://degrees.unm.edu/name_search"
       ],

@@ -43,7 +43,7 @@ async function run(){
   await cmd('DOM.setFileInputFiles',{nodeId,files:[filename]});
   assert(await evaluate('document.getElementById('+JSON.stringify(id)+').files.length===1'),'File input did not receive a local file');
  }
- async function key(name,code){await cmd('Input.dispatchKeyEvent',{type:'rawKeyDown',key:name,code:name,windowsVirtualKeyCode:code,nativeVirtualKeyCode:code});await cmd('Input.dispatchKeyEvent',{type:'keyUp',key:name,code:name,windowsVirtualKeyCode:code,nativeVirtualKeyCode:code});}
+ async function key(name,code){const base={key:name,code:name,windowsVirtualKeyCode:code,nativeVirtualKeyCode:code};await cmd('Input.dispatchKeyEvent',name==='Enter'?{...base,type:'keyDown',text:'\r',unmodifiedText:'\r'}:{...base,type:'rawKeyDown'});await cmd('Input.dispatchKeyEvent',{...base,type:'keyUp'});}
  const pages=['index.html','landscape.html','history.html','requirements.html','unit-profiles.html','design-workbench.html','evidence-guide.html','evidence-note.html','curriculum-map.html','rotation-feasibility.html','degree-design.html','project-review.html'];
  for(const width of [1280,390]){
   await cmd('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:false});
@@ -91,7 +91,7 @@ async function run(){
  await chooseFile('project-mapping-file',path.join(downloads,'curriculum-atlas-map.json'));
  await evaluate('document.getElementById("project-mapping-load").focus()');
  await key('Enter',13);
- await until(()=>evaluate('document.getElementById("project-mapping-status").textContent.includes("Attached")'),'attach map file');
+ await until(()=>evaluate('document.getElementById("project-mapping-status").textContent.includes("Attached")'),'attach map file').catch(async e=>{throw Error(e.message+'; message: '+await text('project-mapping-message')+'; focus: '+await evaluate('document.activeElement.id'));});
  assert((await text('project-findings')).includes('5 of 5 attached'));
  assert.equal(await evaluate('document.activeElement.id'),'project-mapping-load','Keyboard focus after attachment');
  const invalidFile=path.join(temp,'invalid-map.json');fs.writeFileSync(invalidFile,'{"version":999}');

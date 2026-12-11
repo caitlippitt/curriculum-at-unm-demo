@@ -1,0 +1,80 @@
+/* Atlas: faculty-authored prospective degree structures; not a degree audit. */
+(function(root,factory){'use strict';const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.AtlasDegreeDesign=api;})(typeof window==='object'?window:globalThis,function(){
+'use strict';
+const MAX_COURSES=60,MAX_GROUPS=24,HORIZONS=[4,6,8],STAGES=['General education','Shared foundations','Intermediate development','Advanced study','Specialization','Experiential / culminating learning','Free electives','Other'],LEVELS=['Unknown','Lower division','Upper division','Other / not upper division'],PLACEMENTS=['Not selected','Unplaced','Prior credit'],MODES=['All listed','Minimum selection'];
+const empty=()=>({version:1,unit:'',program:'',edition:'',route:'',assumptions:'',horizon:8,startYear:2027,startSeason:'Fall',totalMin:null,upperMin:null,termLimit:null,overlapNotes:'',courses:[],groups:[]});
+const obj=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
+const str=(v,n)=>{if(typeof v!=='string'||v.length>n)throw Error('Invalid or excessively long text.');return v;};
+const num=(v,max,int=false)=>{if(v===null)return null;if(typeof v!=='number'||!Number.isFinite(v)||v<0||v>max||(int&&!Number.isInteger(v)))throw Error('Invalid numeric requirement.');return v;};
+const norm=v=>String(v??'').trim().toUpperCase().replace(/\s+/g,' ');
+const codeValid=v=>/^[A-Z][A-Z0-9]{1,11} [0-9]{2,5}[A-Z]{0,4}$/.test(v);
+function terms(s){return Array.from({length:s.horizon},(_,i)=>{const spring=s.startSeason==='Spring';return {index:i,label:((spring?i%2===0:i%2===1)?'Spring':'Fall')+' '+(s.startYear+Math.floor((i+(spring?0:1))/2))};});}
+function nextId(rows,prefix){const used=new Set(rows.map(r=>r.id));let i=1;while(used.has(prefix+i))i++;return prefix+i;}
+function addCourse(s){if(s.courses.length>=MAX_COURSES)throw Error('Course/block limit reached.');const r={id:nextId(s.courses,'c'),kind:'Course',code:'',title:'',credits:null,level:'Unknown',stage:'Shared foundations',placement:'Unplaced',term:null,notes:''};s.courses.push(r);return r;}
+function addGroup(s){if(s.groups.length>=MAX_GROUPS)throw Error('Requirement group limit reached.');const r={id:nextId(s.groups,'g'),name:'Requirement group '+(s.groups.length+1),mode:'All listed',minCount:null,minCredits:null,members:[],notes:''};s.groups.push(r);return r;}
+function remove(s,id){s.courses=s.courses.filter(c=>c.id!==id);s.groups=s.groups.filter(g=>g.id!==id);for(const g of s.groups)g.members=g.members.filter(x=>x!==id);}
+function resize(s,n){if(!HORIZONS.includes(n))throw Error('Choose 4, 6 or 8 terms.');if(s.courses.some(c=>c.placement==='Term'&&c.term>=n))throw Error('Move courses out of later terms before shortening the horizon.');s.horizon=n;}
+function validate(raw){
+ if(!obj(raw)||raw.version!==1||!HORIZONS.includes(raw.horizon)||!Array.isArray(raw.courses)||!Array.isArray(raw.groups)||raw.courses.length>MAX_COURSES||raw.groups.length>MAX_GROUPS)throw Error('Not a supported Atlas degree-design scenario (version 1).');
+ if(!Number.isInteger(raw.startYear)||raw.startYear<1900||raw.startYear>2190||!['Fall','Spring'].includes(raw.startSeason))throw Error('Invalid starting term.');
+ const s=empty();for(const k of ['unit','program','edition','route'])s[k]=str(raw[k],240);for(const k of ['assumptions','overlapNotes'])s[k]=str(raw[k],4000);
+ s.horizon=raw.horizon;s.startYear=raw.startYear;s.startSeason=raw.startSeason;s.totalMin=num(raw.totalMin,300);s.upperMin=num(raw.upperMin,300);s.termLimit=num(raw.termLimit,100);
+ const ids=new Set();
+ for(const c of raw.courses){
+  if(!obj(c)||typeof c.id!=='string'||!/^c[1-9]\d{0,5}$/.test(c.id)||ids.has(c.id)||!['Course','Credit block'].includes(c.kind)||!LEVELS.includes(c.level)||!STAGES.includes(c.stage)||![...PLACEMENTS,'Term'].includes(c.placement))throw Error('Invalid course or credit block.');
+  if(c.placement==='Term'?(!Number.isInteger(c.term)||c.term<0||c.term>=s.horizon):c.term!==null)throw Error('Invalid placement.');
+  ids.add(c.id);s.courses.push({id:c.id,kind:c.kind,code:str(c.code,48),title:str(c.title,240),credits:num(c.credits,100),level:c.level,stage:c.stage,placement:c.placement,term:c.term,notes:str(c.notes,2000)});
+ }
+ for(const g of raw.groups){if(!obj(g)||typeof g.id!=='string'||!/^g[1-9]\d{0,5}$/.test(g.id)||ids.has(g.id)||!MODES.includes(g.mode)||!Array.isArray(g.members)||new Set(g.members).size!==g.members.length||g.members.some(id=>!ids.has(id)||!s.courses.some(c=>c.id===id)))throw Error('Invalid requirement group membership.');
+ ids.add(g.id);s.groups.push({id:g.id,name:str(g.name,160),mode:g.mode,minCount:num(g.minCount,60,true),minCredits:num(g.minCredits,300),members:[...g.members],notes:str(g.notes,2000)});}
+ return s;
+}
+const selected=c=>c.placement!=='Not selected';
+function analyze(raw){
+ const s=validate(raw),ts=terms(s),issues=[],byCode=new Map(),duplicates=new Set();
+ const add=(level,category,message)=>issues.push({level,category,message});
+ const label=c=>c.kind==='Credit block'?(c.title.trim()||'Unnamed credit block '+c.id):norm(c.code)||c.title.trim()||c.id;
+ for(const c of s.courses){if(c.kind==='Course'){const k=norm(c.code);if(!codeValid(k)){if(selected(c))add('Review','Course identity','Confirm an exact course code for '+label(c)+'.');continue;}if(!byCode.has(k))byCode.set(k,[]);byCode.get(k).push(c);}}
+ for(const [k,rows] of byCode)if(rows.length>1){rows.forEach(c=>duplicates.add(c.id));add('Conflict','Course identity','Duplicate course code '+k+'. Duplicate rows are excluded from credit and requirement counts until reconciled.');}
+ const chosen=s.courses.filter(selected),countable=chosen.filter(c=>!duplicates.has(c.id));
+ const amounts=rows=>({count:rows.length,known:rows.reduce((n,c)=>n+(c.credits??0),0),unknown:rows.filter(c=>c.credits===null).length});
+ const total=amounts(countable),prior=amounts(countable.filter(c=>c.placement==='Prior credit')),planned=amounts(countable.filter(c=>c.placement==='Term')),unplaced=amounts(countable.filter(c=>c.placement==='Unplaced')),upper=amounts(countable.filter(c=>c.level==='Upper division')),levelUnknown=countable.filter(c=>c.level==='Unknown').length;
+ const groupRows=[],memberships=new Map();
+ if(!s.courses.length)add('Review','Degree structure','No courses or credit blocks have been entered.');
+ if(!s.groups.length)add('Review','Degree structure','No requirement groups have been defined.');
+ for(const g of s.groups){
+  const all=s.courses.filter(c=>g.members.includes(c.id)),chosenRows=all.filter(c=>selected(c)&&!duplicates.has(c.id)),a=amounts(chosenRows),excluded=all.filter(c=>duplicates.has(c.id)),missing=all.filter(c=>!selected(c)),unplacedRows=chosenRows.filter(c=>c.placement==='Unplaced');
+  for(const c of chosenRows){if(!memberships.has(c.id))memberships.set(c.id,[]);memberships.get(c.id).push(g.name||g.id);}
+  const issuesBefore=issues.length,n=g.name.trim()||g.id;
+  if(!all.length)add('Review','Requirement group',n+': no candidate courses or blocks assigned.');
+  if(excluded.length)add('Review','Requirement group',n+': duplicate course identity prevents complete accounting.');
+  if(g.mode==='All listed'){if(missing.length)add('Conflict','Requirement group',n+': required entries not selected: '+missing.map(label).join(', ')+'.');}
+  else{
+   if(g.minCount===null&&g.minCredits===null)add('Review','Requirement group',n+': enter a minimum number of entries and/or minimum credits.');
+   if(g.minCount!==null&&g.minCount>all.length)add('Conflict','Requirement group',n+': minimum entry count exceeds the available candidate entries.');
+   if(g.minCount!==null&&a.count<g.minCount)add(excluded.length?'Review':'Conflict','Requirement group',n+': selected entry count '+a.count+' is below '+g.minCount+'.');
+   if(g.minCredits!==null&&a.known<g.minCredits)add(a.unknown||excluded.length?'Review':'Conflict','Requirement group',n+': known selected credits '+a.known+' are below '+g.minCredits+(a.unknown?' with unknown credits remaining.':'.'));
+  }
+  if(unplacedRows.length)add('Review','Requirement group',n+': '+unplacedRows.length+' selected entry or entries are not placed in the pathway.');
+  if(a.unknown)add('Review','Requirement group',n+': '+a.unknown+' selected credit value(s) are unknown.');
+  const local=issues.slice(issuesBefore);
+  groupRows.push({id:g.id,name:n,mode:g.mode,candidates:all.length,selected:a.count,knownCredits:a.known,unknownCredits:a.unknown,minCount:g.mode==='All listed'?all.length:g.minCount,minCredits:g.mode==='All listed'?null:g.minCredits,status:local.some(x=>x.level==='Conflict')?'Conflict':local.length?'Review':'No modeled shortfall'});
+ }
+ const overlaps=[];for(const c of countable){const groups=memberships.get(c.id)||[];if(groups.length>1)overlaps.push({course:label(c),groups,credits:c.credits});if(!groups.length)add('Review','Requirement group',label(c)+' is selected but not assigned to a requirement group.');}
+ if(overlaps.length)add('Review','Overlap',overlaps.length+' selected entry or entries appear in multiple requirement groups. Degree credits are counted once; verify whether overlap is permitted.'+(s.overlapNotes.trim()?' An explanation is recorded, but policy has not been verified.':' Document the intended overlap.'));
+ for(const c of countable){if(c.credits===null)add('Review','Credit accounting',label(c)+': credit value is unknown.');if(c.placement==='Unplaced')add('Conflict','Pathway',label(c)+': selected but not placed in a term or prior credit.');if(c.kind==='Credit block')add('Review','Credit block',label(c)+': placeholder credit block; confirm exact courses, eligibility and any restrictions.');}
+ if(s.totalMin===null)add('Review','Degree credits','No degree-credit minimum entered.');else if(total.known<s.totalMin)add(total.unknown||duplicates.size?'Review':'Conflict','Degree credits','Known unique selected credits '+total.known+' are below the entered minimum '+s.totalMin+'.');
+ if(s.upperMin!==null&&upper.known<s.upperMin)add(upper.unknown||levelUnknown||duplicates.size?'Review':'Conflict','Upper division','Known upper-division credits '+upper.known+' are below the entered minimum '+s.upperMin+'.');
+ if(levelUnknown)add('Review','Upper division',levelUnknown+' selected entry or entries have an unknown credit level.');
+ const termRows=ts.map(t=>{const a=amounts(countable.filter(c=>c.placement==='Term'&&c.term===t.index));if(s.termLimit!==null&&a.known>s.termLimit)add('Conflict','Term load',t.label+': known credits '+a.known+' exceed the entered limit '+s.termLimit+'.');else if(s.termLimit!==null&&a.unknown)add('Review','Term load',t.label+': unknown credits prevent a complete limit check.');return {...t,...a};});
+ const stageRows=STAGES.map(stage=>({stage,...amounts(countable.filter(c=>c.stage===stage))}));
+ return {total,prior,planned,unplaced,upper,levelUnknown,excludedDuplicates:duplicates.size,groupRows,overlaps,termRows,stageRows,issues,conflicts:issues.filter(x=>x.level==='Conflict').length,reviews:issues.filter(x=>x.level==='Review').length};
+}
+function compare(baseline,current){const a=analyze(baseline),b=analyze(current);return {baseline:validate(baseline),current:validate(current),rows:[['Unique selected credits (known)',a.total.known,b.total.known],['Unknown credit entries',a.total.unknown,b.total.unknown],['Prior credits (known)',a.prior.known,b.prior.known],['Planned term credits (known)',a.planned.known,b.planned.known],['Unplaced credits (known)',a.unplaced.known,b.unplaced.known],['Upper-division credits (known)',a.upper.known,b.upper.known],['Requirement group conflicts',a.groupRows.filter(x=>x.status==='Conflict').length,b.groupRows.filter(x=>x.status==='Conflict').length],['All modeled conflicts',a.conflicts,b.conflicts],['Review items',a.reviews,b.reviews]]};}
+function quote(v){let t=String(v??'');if(/^[\s\uFEFF]*[=+\-@]/.test(t)||/^[\t\r\n]/.test(t))t="'"+t;return '"'+t.replace(/"/g,'""')+'"';}
+function csv(raw){const s=validate(raw),ts=terms(s);const rows=[['Academic unit','Program','Working version','Route','Entry kind','Course code','Title','Credits','Credit level','Educational function','Placement','Requirement groups (memberships)','Notes','Overlap assumptions','Scenario assumptions']];for(const c of s.courses)rows.push([s.unit,s.program,s.edition,s.route,c.kind,c.code,c.title,c.credits,c.level,c.stage,c.placement==='Term'?ts[c.term].label:c.placement,s.groups.filter(g=>g.members.includes(c.id)).map(g=>g.name).join('; '),c.notes,s.overlapNotes,s.assumptions]);return rows.map(r=>r.map(quote).join(',')).join('\r\n')+'\r\n';}
+function rotationStarter(raw,R){const s=validate(raw),chosen=s.courses.filter(selected),courses=chosen.filter(c=>c.kind==='Course');if(courses.length>R.MAX_COURSES)throw Error('Selected courses exceed the rotation planner limit. Separate the scenario; no courses were silently omitted.');const codes=courses.map(c=>norm(c.code));if(codes.some(x=>!codeValid(x))||new Set(codes).size!==codes.length)throw Error('Resolve missing or duplicate selected course codes before exporting to rotation.');const out=R.empty();R.resize(out,s.horizon);out.unit=s.unit;out.scope=(s.program+' | '+s.route).slice(0,240);out.edition=s.edition;out.startYear=s.startYear;out.startSeason=s.startSeason;out.creditLimit=s.termLimit;out.assumptions=('Starter from Atlas degree design. Selected named courses only; omitted credit blocks: '+(chosen.filter(c=>c.kind==='Credit block').map(c=>c.title+' ('+(c.credits??'unknown')+' credits)').join('; ')||'none')+'. Verify all prerequisites, offerings and resources. '+s.assumptions).slice(0,4000);
+ const compulsory=new Set(s.groups.filter(g=>g.mode==='All listed').flatMap(g=>g.members));for(const c of courses){const r=R.addCourse(out);r.code=norm(c.code);r.title=c.title;r.role=compulsory.has(c.id)?'Required':'Selected elective';r.credits=c.credits;r.term=c.placement==='Prior credit'?-1:c.placement==='Term'?c.term:null;r.notes=(c.stage+'; '+c.notes).slice(0,2000);}return R.validate(out);}
+function mapStarter(raw,M){const s=validate(raw),courses=s.courses.filter(c=>c.kind==='Course'&&selected(c));if(courses.length>M.MAX_COURSES)throw Error('Selected named courses exceed the learning map limit; separate by pathway or scope.');const codes=courses.map(c=>norm(c.code));if(codes.some(x=>!codeValid(x))||new Set(codes).size!==codes.length)throw Error('Resolve missing or duplicate selected course codes before exporting to learning alignment.');const out=M.empty();out.unit=s.unit;out.program=(s.program+' | '+s.route).slice(0,240);out.edition=s.edition;const required=new Set(s.groups.filter(g=>g.mode==='All listed').flatMap(g=>g.members));for(const c of courses){const r=M.addCourse(out);r.code=norm(c.code);r.title=c.title;r.role=required.has(c.id)?'Required':s.groups.some(g=>g.members.includes(c.id))?'Choice or elective':'Undecided';r.pathway=(s.groups.filter(g=>g.members.includes(c.id)).map(g=>g.name).join('; ')+' | '+c.stage).slice(0,240);}return M.validate(out);}
+return {MAX_COURSES,MAX_GROUPS,HORIZONS,STAGES,LEVELS,PLACEMENTS,MODES,empty,terms,addCourse,addGroup,remove,resize,validate,analyze,compare,csv,rotationStarter,mapStarter};
+});

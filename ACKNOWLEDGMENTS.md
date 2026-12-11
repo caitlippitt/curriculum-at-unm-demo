@@ -37,7 +37,7 @@ The published UNM Catalog (https://catalog.unm.edu/) and archived editions are t
 
 ## CEDAR MIT notice retained from supplied source distribution
 
-The upstream repository identifies its software license as MIT. The notice below is preserved from the previously supplied distribution; confirm the exact upstream license and revision for any direct reuse. It does not designate a license for the original Curriculum Atlas at UNM project, which remains to be established.
+The upstream repository identifies its software license as MIT. The notice below is preserved from the previously supplied distribution; the retained notice was checked against the upstream LICENSE on December 11, 2026 (Git blob `fc8a083180aafedb08a8ff180bf5a2ccfe4373b3`, exact text match apart from terminal whitespace). Confirm the applicable upstream source revision and file-level provenance for any direct reuse. It does not designate a license for the original Curriculum Atlas at UNM project, which remains to be established.
 
 ```text
 MIT License

@@ -86,3 +86,28 @@ for(const [path,title] of Object.entries(atlasTaskPages)){const page=fs.readFile
 assert(html.includes('Identify the Appropriate Curricular Approval Process')&&html.includes('Develop Effective Curricular Proposals in Kuali'));
 assert(fs.readFileSync(root+'/unit-profiles.html','utf8').includes('<h2>Identify Programs &amp; Courses Affected by Curricular Changes</h2>'));
 console.log('Atlas task titles, evidence worksheet and route checks passed.');
+
+/* Faculty-authored curriculum mapping: role-sensitive coverage and safe export. */
+const mapping=require(root+'/curriculum-map-model.js');
+const ms=mapping.empty(),mc=mapping.addCourse(ms),me=mapping.addCourse(ms),mo=mapping.addOutcome(ms),mo2=mapping.addOutcome(ms);
+ms.unit='Example academic unit';ms.program='Example pathway';ms.edition='Working draft';
+mc.code='EX 101';mc.role='Required';me.role='Choice or elective';mo.statement='Demonstrate a disciplinary skill';
+mapping.setCell(ms,mc.id,mo.id,'I');mapping.setCell(ms,me.id,mo.id,'D','Portfolio');
+let cover=mapping.summarize(ms)[0];
+assert.equal(cover.required.I,1);assert.equal(cover.required.D,0);assert.equal(cover.optional.D,1);assert.equal(cover.artifacts,1);assert.equal(cover.requiredArtifacts,0);
+assert.equal(mapping.summarize(ms)[1].all.D,0);
+const restored=mapping.validate(JSON.parse(JSON.stringify(ms)));
+assert.deepEqual(restored,ms);assert.equal(mapping.cell(restored,me.id,mo.id).artifact,'Portfolio');
+mapping.setCell(restored,me.id,mo.id,'R','Ignore this');assert.equal(mapping.cell(restored,me.id,mo.id).artifact,'');
+mapping.remove(restored,me.id);assert.equal(mapping.summarize(restored)[0].optional.R,0);
+assert.throws(()=>mapping.validate({...ms,version:2}));
+assert.throws(()=>mapping.validate({...ms,cells:{'c999:o1':{stage:'D',artifact:'Example'}}}));
+assert.throws(()=>mapping.validate({...ms,courses:[mc,mc]}));
+mc.code='=1+1';assert(mapping.csv(ms).includes("\"'=1+1\""));mc.code='EX 101';mc.title='Example, "quoted" title';assert(mapping.csv(ms).includes('"Example, ""quoted"" title"'));
+assert.equal(mapping.csv(ms).trim().split('\r\n').length,5);
+const mapHtml=fs.readFileSync(root+'/curriculum-map.html','utf8'), mapApp=fs.readFileSync(root+'/curriculum-map.js','utf8');
+assert(mapHtml.indexOf('src="curriculum-map-model.js"')<mapHtml.indexOf('src="curriculum-map.js"'));
+assert(html.split('href="curriculum-map.html"').length>=3);
+assert(workbenchHtml.includes('href="curriculum-map.html"'));
+assert(mapHtml.includes("connect-src 'none'")&&mapHtml.includes('id="map-restore-text"'));
+console.log('Curriculum mapping model, role distinctions, exports, restore validation and navigation checks passed.');

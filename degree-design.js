@@ -16,13 +16,14 @@ function field(id,title,value,opts,change){
 }
 function select(id,title,opts,value,change){const w=el('div',null,'rotation-field'),n=el('select');n.id=id;for(const [v,t] of opts){const o=el('option',t);o.value=v;n.append(o);}n.value=value;n.addEventListener('change',()=>change(n.value));w.append(label(title,id),n);return w;}
 const meta={unit:'unit',program:'program',edition:'edition',route:'route',year:'startYear',season:'startSeason',horizon:'horizon',total:'totalMin',upper:'upperMin','term-limit':'termLimit',assumptions:'assumptions',overlap:'overlapNotes'};
-function sync(){for(const [id,k] of Object.entries(meta))$('degree-'+id).value=String(state[k]??'');}
+function sync(){for(const [id,k] of Object.entries(meta))$('degree-'+id).value=String(state[k]??'');$('degree-term-labels').value=state.termLabels.join('\n');$('degree-year').disabled=state.termLabels.length>0;$('degree-season').disabled=state.termLabels.length>0;}
 function relabel(){for(const [n,c] of labels)n.textContent=name(c);}
 for(const id of ['unit','program','edition','route','assumptions','overlap']){$('degree-'+id).addEventListener('input',e=>state[meta[id]]=e.target.value);$('degree-'+id).addEventListener('change',results);}
 for(const [id,max] of [['total',300],['upper',300],['term-limit',100]])$('degree-'+id).addEventListener('change',e=>{const n=e.target,v=n.value.trim()===''?null:Number(n.value);if(v!==null&&(!Number.isFinite(v)||v<0||v>max)){n.value=String(state[meta[id]]??'');status('Invalid credit value.');return;}state[meta[id]]=v;results();});
 $('degree-year').addEventListener('change',()=>{const v=Number($('degree-year').value);if(!Number.isInteger(v)||v<1900||v>2190){sync();status('Enter a valid year.');return;}state.startYear=v;render();});
 $('degree-season').addEventListener('change',()=>{state.startSeason=$('degree-season').value;render();});
-$('degree-horizon').addEventListener('change',()=>{try{M.resize(state,Number($('degree-horizon').value));render();}catch(e){sync();status(e.message);}});
+$('degree-horizon').addEventListener('change',()=>{try{M.resize(state,Number($('degree-horizon').value));sync();render();}catch(e){sync();status(e.message);}});
+$('degree-apply-labels').addEventListener('click',()=>{try{const raw=$('degree-term-labels').value.trim(),labels=raw?raw.split(/\r?\n/):[];const changed=JSON.stringify(labels.map(x=>x.trim()))!==JSON.stringify(state.termLabels);if(changed&&state.courses.some(c=>c.placement==='Term'||c.extraEnrollments.some(e=>e.term!==null&&e.term>=0))&&!window.confirm('These labels change the meaning of existing planning slots, not the positions of courses. Continue only after reviewing placements.'))return;M.setTermLabels(state,labels);sync();render();status('Planning slot labels applied. Review the chronological order and course placements.');}catch(e){status(e.message);}});
 function repeatEditor(c){
  const box=el('details',null,'rotation-rule-box'),head=el('summary','Repeatable enrollment (optional)');box.append(head);box.open=c.extraEnrollments.length>0;
  box.append(el('p','Use only for coursework confirmed as repeatable for degree credit. Keep one course identity. Enter the cumulative limit and source/approval basis, then add the other enrollment terms and credits.','muted'));

@@ -216,11 +216,26 @@ const statuses=['Not started','In discussion','Decision documented','Revisit'];
 const fields=[['evidence','Evidence and uncertainties'],['decision','Working decision or options'],['action','Deliverable, responsible role and next action']];
 const clean=v=>String(v??'').trim();
 function progress(records){const counts=Object.fromEntries(statuses.map(s=>[s,0]));for(const stage of stages){const s=records?.[stage.id]?.status;counts[statuses.includes(s)?s:statuses[0]]++;}return counts;}
-function brief(meta,records){
+const sessionSteps=[
+ {minutes:10,title:'Summarize the evidence',fields:[['evidence','Curricular question, finding, source locator, date, scope and limitations']]},
+ {minutes:15,title:'Choose a learning-outcome change',fields:[['outcome','Proposed learning outcome or alignment change, rationale and candidate assessment artifact']]},
+ {minutes:10,title:'Test one student degree pathway',fields:[['pathway','Student starting point, affected requirements, barrier, mitigation or unanswered question']]},
+ {minutes:10,title:'Agree on the decision, owner and date',fields:[['decision','Working decision, consultation needed and specific next action'],['owner','Responsible role or owner'],['date','Target date']]}
+];
+function sessionSection(session){
+ const lines=['## Focused 45-minute faculty design session','','Working record; not an approval or official submission.',''];
+ for(const step of sessionSteps){lines.push('### '+step.minutes+' minutes | '+step.title,'');for(const [key,title] of step.fields)lines.push(title+':','',clean(session?.[key])||'Not entered','');}
+ return lines;
+}
+function sessionBrief(meta,session){
+ return ['# Curriculum Atlas at UNM | Focused faculty design session','','Academic unit: '+(clean(meta?.unit)||'Not entered'),'Credential or scope: '+(clean(meta?.scope)||'Not entered'),'Working group / meeting date: '+(clean(meta?.meeting)||'Not entered'),'',...sessionSection(session),'Review the evidence and official requirements before advancing a curricular proposal. Keep this record in appropriate institutional storage.',''].join('\n');
+}
+function brief(meta,records,session){
  const lines=['# Curriculum Atlas at UNM | Curricular design working brief','','Independent planning aid; not an official submission, approval, or assessment report.','','Academic unit: '+(clean(meta?.unit)||'Not entered'),'Credential or scope: '+(clean(meta?.scope)||'Not entered'),'Working group / meeting date: '+(clean(meta?.meeting)||'Not entered'),''];
+ if(sessionSteps.some(step=>step.fields.some(([key])=>clean(session?.[key]))))lines.push(...sessionSection(session));
  for(const [i,stage] of stages.entries()){const r=records?.[stage.id]||{};lines.push('## '+String(i+1).padStart(2,'0')+'. '+stage.title,'','Status: '+(statuses.includes(r.status)?r.status:statuses[0]),'', 'Target deliverable: '+stage.output,'');for(const [key,label] of fields)lines.push('### '+label,'',clean(r[key])||'Not entered','');}
  lines.push('---','','Review current institutional guidance and verify source dates, requirements, and permissions before sharing or using this brief in formal curricular review.','');
  return lines.join('\n');
 }
-return {stages,statuses,fields,progress,brief};
+return {stages,statuses,fields,progress,brief,sessionSteps,sessionBrief};
 });

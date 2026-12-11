@@ -272,3 +272,22 @@ const oldRot=rotation.empty();oldRot.version=3;delete oldRot.degreeContext;asser
 for(const [page,script,view] of [[rotationHtml,'rotation-model.js','rot-degree-context'],[mapHtml,'curriculum-map-model.js','map-degree-context']]){assert(page.indexOf('src="degree-design-model.js"')>=0);assert(page.indexOf('src="degree-design-model.js"')<page.indexOf('src="'+script+'"'));assert(page.includes('src="degree-context.js"'));assert(page.includes('id="'+view+'"'));}
 assert(fs.readFileSync(root+'/rotation-feasibility.js','utf8').includes('AtlasDegreeContext.render'));assert(fs.readFileSync(root+'/curriculum-map.js','utf8').includes('AtlasDegreeContext.render'));
 console.log('Source degree context, unresolved requirements, repeatable zero-credit attendance and schema migration passed.');
+
+/* Persistent baseline/proposal comparison, without inferring course equivalencies. */
+const baseRecord=degree.validate(linkedDegree), proposalRecord=degree.validate(linkedDegree);
+proposalRecord.courses[1].credits=4;proposalRecord.courses[1].term=7;proposalRecord.groups[1].minCredits=4;
+let differences=degree.changeDetails(baseRecord,proposalRecord);
+assert(differences.some(c=>c.category==='Course / requirement'&&c.identity==='EX 301'&&c.change==='Changed'));
+assert(differences.some(c=>c.category==='Requirement group'&&c.identity==='Choice'&&c.change==='Changed'));
+assert.equal(degree.compare(baseRecord,proposalRecord).rows[0][1],6);assert.equal(degree.compare(baseRecord,proposalRecord).rows[0][2],7);
+const savedComparison=degree.comparisonRecord(baseRecord,proposalRecord);
+assert.deepEqual(degree.validateComparison(JSON.parse(JSON.stringify(savedComparison))),savedComparison);
+proposalRecord.courses[1].code='EX 303';assert.equal(savedComparison.proposal.courses[1].code,'EX 301');
+differences=degree.changeDetails(baseRecord,proposalRecord);
+assert(differences.some(c=>c.identity==='EX 301'&&c.change==='Removed'));
+assert(differences.some(c=>c.identity==='EX 303'&&c.change==='Added'));
+assert.throws(()=>degree.validateComparison({...savedComparison,version:999}));
+assert.throws(()=>degree.validateComparison({...savedComparison,proposal:{version:999}}));
+assert.equal(degree.changeDetails(baseRecord,baseRecord).length,0);
+assert(degreeHtml.includes('id="degree-save-comparison"')&&degreeHtml.includes('id="degree-changes"'));
+console.log('Persistent baseline/proposal comparison and explicit change review passed.');

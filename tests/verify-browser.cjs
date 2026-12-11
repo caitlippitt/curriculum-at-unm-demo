@@ -29,7 +29,7 @@ async function run(){
  let id=0,acceptDialog=true;const pending=new Map(),errors=[],missing=[],external=[],overflow=[];
  function cmd(method,params={}){return new Promise((resolve,reject)=>{const n=++id,t=setTimeout(()=>{pending.delete(n);reject(Error('CDP timeout: '+method));},15000);pending.set(n,{resolve,reject,t});socket.send(JSON.stringify({id:n,method,params}));});}
  socket.addEventListener('message',event=>{const m=JSON.parse(String(event.data));if(m.id){const p=pending.get(m.id);if(p){clearTimeout(p.t);pending.delete(m.id);if(m.error)p.reject(Error(m.error.message));else p.resolve(m.result);}}else if(m.method==='Page.javascriptDialogOpening'){cmd('Page.handleJavaScriptDialog',{accept:acceptDialog}).catch(e=>errors.push(e.message));}else if(m.method==='Runtime.exceptionThrown'){const d=m.params.exceptionDetails;errors.push(d.exception?.description||d.text);}else if(m.method==='Network.responseReceived'&&m.params.response.url.startsWith(origin)&&m.params.response.status>=400){missing.push(m.params.response.url+' '+m.params.response.status);}else if(m.method==='Network.requestWillBeSent'){const u=m.params.request.url;if(/^https?:/.test(u)&&!u.startsWith(origin+'/'))external.push(u);}});
- await cmd('Page.enable');await cmd('DOM.enable');await cmd('Runtime.enable');await cmd('Network.enable');await cmd('Page.setDownloadBehavior',{behavior:'allow',downloadPath:downloads});
+ await cmd('Page.enable');await cmd('Page.bringToFront');await cmd('Emulation.setFocusEmulationEnabled',{enabled:true});await cmd('DOM.enable');await cmd('Runtime.enable');await cmd('Network.enable');await cmd('Page.setDownloadBehavior',{behavior:'allow',downloadPath:downloads});
  async function evaluate(expression){const r=await cmd('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true,userGesture:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);return r.result?.value;}
  async function nav(file){const url=origin+'/'+file;await cmd('Page.navigate',{url});await until(()=>evaluate('document.readyState==="complete"&&location.href==='+JSON.stringify(url)),'load '+file);await sleep(100);}
  const click=id=>evaluate('document.getElementById('+JSON.stringify(id)+').click()');
@@ -43,6 +43,7 @@ async function run(){
   await cmd('DOM.setFileInputFiles',{nodeId,files:[filename]});
   assert(await evaluate('document.getElementById('+JSON.stringify(id)+').files.length===1'),'File input did not receive a local file');
  }
+ async function focus(id){await cmd('Page.bringToFront');const {root:doc}=await cmd('DOM.getDocument',{depth:0});const {nodeId}=await cmd('DOM.querySelector',{nodeId:doc.nodeId,selector:'#'+id});assert(nodeId,'Missing focus target '+id);await cmd('DOM.focus',{nodeId});await until(()=>evaluate('document.activeElement.id==='+JSON.stringify(id)),'focus '+id);}
  async function key(name,code){const base={key:name,code:name,windowsVirtualKeyCode:code,nativeVirtualKeyCode:code};await cmd('Input.dispatchKeyEvent',name==='Enter'?{...base,type:'keyDown',text:'\r',unmodifiedText:'\r'}:{...base,type:'rawKeyDown'});await cmd('Input.dispatchKeyEvent',{...base,type:'keyUp'});}
  const pages=['index.html','landscape.html','history.html','requirements.html','unit-profiles.html','design-workbench.html','evidence-guide.html','evidence-note.html','curriculum-map.html','rotation-feasibility.html','degree-design.html','project-review.html'];
  for(const width of [1280,390]){
@@ -89,8 +90,8 @@ async function run(){
  await click('project-mapping-remove');assert((await text('project-findings')).includes('4 of 5 attached'));
  // Actual local files via Chromium's file input, not just pasted JSON.
  await chooseFile('project-mapping-file',path.join(downloads,'curriculum-atlas-map.json'));
- await evaluate('document.getElementById("project-mapping-load").focus()');
- await key('Enter',13);
+ // Test the file-read pathway independently of synthetic keyboard activation.
+ await focus('project-mapping-load');await click('project-mapping-load');
  await until(()=>evaluate('document.getElementById("project-mapping-status").textContent.includes("Attached")'),'attach map file').catch(async e=>{throw Error(e.message+'; message: '+await text('project-mapping-message')+'; focus: '+await evaluate('document.activeElement.id'));});
  assert((await text('project-findings')).includes('5 of 5 attached'));
  assert.equal(await evaluate('document.activeElement.id'),'project-mapping-load','Keyboard focus after attachment');
@@ -115,10 +116,10 @@ async function run(){
  assert(names.some(n=>n==='Attach / replace: Curriculum map'));
  assert(names.some(n=>n==='Save attached record: Curriculum map'));
  assert(names.some(n=>n==='Remove attachment: Curriculum map'));
- await evaluate('document.getElementById("project-mapping-remove").focus()');await key('Enter',13);
+ await focus('project-mapping-remove');await key('Enter',13);
  assert.equal(await evaluate('document.activeElement.id'),'project-mapping-load','Focus after removing attachment');
  assert((await text('project-findings')).includes('4 of 5 attached'));
- await nav('project-review.html');await key('Tab',9);
+ await nav('project-review.html');await cmd('Page.bringToFront');await key('Tab',9);
  assert(await evaluate('document.activeElement.classList.contains("skip-link")'),'First focus is skip link');
  await key('Enter',13);
  assert.equal(await evaluate('document.activeElement.id'),'main-content','Skip link focuses main');

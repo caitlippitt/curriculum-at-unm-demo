@@ -36,7 +36,7 @@ async function run(){
  const set=(id,value,event='change')=>evaluate('(()=>{const e=document.getElementById('+JSON.stringify(id)+');if(!e)throw Error("Missing control");e.value='+JSON.stringify(String(value))+';e.dispatchEvent(new Event('+JSON.stringify(event)+',{bubbles:true}));return e.value;})()');
  const text=id=>evaluate('document.getElementById('+JSON.stringify(id)+').textContent');
  async function getDownload(file,action){const dest=path.join(downloads,file);if(fs.existsSync(dest))fs.unlinkSync(dest);await action();await until(()=>fs.existsSync(dest)&&fs.statSync(dest).size>0,'download '+file);return fs.readFileSync(dest,'utf8');}
- const pages=['index.html','landscape.html','history.html','requirements.html','unit-profiles.html','design-workbench.html','evidence-guide.html','evidence-note.html','curriculum-map.html','rotation-feasibility.html','degree-design.html'];
+ const pages=['index.html','landscape.html','history.html','requirements.html','unit-profiles.html','design-workbench.html','evidence-guide.html','evidence-note.html','curriculum-map.html','rotation-feasibility.html','degree-design.html','project-review.html'];
  for(const width of [1280,390]){
   await cmd('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:false});
   for(const file of pages){await nav(file);assert(await evaluate('Boolean(document.querySelector("h1")?.textContent.trim()&&document.getElementById("main-content"))'),file+' missing heading/main');const metrics=await evaluate('({width:innerWidth,scroll:document.documentElement.scrollWidth})');if(metrics.scroll>metrics.width+3)overflow.push(file+' at '+width+' px: '+metrics.scroll);const labels=await evaluate('[...document.querySelectorAll("label[for]")].filter(x=>!document.getElementById(x.htmlFor)).map(x=>x.htmlFor)');assert.deepEqual(labels,[],file+' orphan form label');}
@@ -59,9 +59,29 @@ async function run(){
  await nav('design-workbench.html');await set('design-unit','Fictional academic unit','input');await set('session-evidence','Fictional dated source and limitations','input');await set('session-outcome','Fictional outcome and artifact','input');await set('session-pathway','Fictional transfer barrier','input');await set('session-decision','Consult affected unit','input');await set('session-owner','Curriculum coordinator','input');await set('session-date','2027-02-15','input');
  const sessionNote=await getDownload('curriculum-atlas-session-record.md',()=>click('session-download'));assert(sessionNote.includes('Fictional academic unit')&&sessionNote.includes('Fictional transfer barrier')&&sessionNote.includes('2027-02-15'));
  const brief=await getDownload('curriculum-atlas-working-brief.md',()=>click('design-download'));assert(brief.includes('Fictional academic unit')&&brief.includes('Consult affected unit'));
+ await nav('project-review.html');
+ await set('project-title','Fictional integrated project','input');
+ for(const [key,value] of [['workbench',brief],['evidence',note],['degree',JSON.stringify(comparison)],['mapping',JSON.stringify(mapped)],['rotation',JSON.stringify(rotated)]]){
+  await set('project-'+key+'-paste',value,'input');await click('project-'+key+'-load');
+  await until(()=>evaluate('document.getElementById('+JSON.stringify('project-'+key+'-status')+').textContent.includes("Attached")'),'attach '+key);
+ }
+ assert((await text('project-findings')).includes('5 of 5 attached'));
+ assert((await text('project-findings')).includes('Illustrative portfolio'));
+ await set('project-notes','Fictional consultation action','input');
+ const bundle=JSON.parse(await getDownload('atlas-project-review.json',()=>click('project-save')));
+ assert.deepEqual(bundle.artifacts.degree,comparison);assert.deepEqual(bundle.artifacts.mapping,mapped);assert.deepEqual(bundle.artifacts.rotation,rotated);
+ const combinedBrief=await getDownload('atlas-curricular-review-brief.txt',()=>click('project-download'));
+ for(const v of ['Fictional integrated project','EX 210','Illustrative portfolio','Fictional consultation action','Fictional planning question'])assert(combinedBrief.includes(v),v);
+ await set('project-mapping-paste','{"version":999}','input');await click('project-mapping-load');
+ assert((await text('project-mapping-message')).includes('Existing attachment unchanged'));
+ const preserved=JSON.parse(await getDownload('atlas-project-mapping.json',()=>click('project-mapping-save')));assert.deepEqual(preserved,mapped);
+ await nav('project-review.html');await set('project-restore-text',JSON.stringify(bundle),'input');await click('project-restore');
+ await until(()=>evaluate('document.getElementById("project-title").value==="Fictional integrated project"'),'project restore');
+ assert((await text('project-findings')).includes('5 of 5 attached'));
+ await click('project-mapping-remove');assert((await text('project-findings')).includes('4 of 5 attached'));
  await nav('index.html');await cmd('Input.dispatchKeyEvent',{type:'rawKeyDown',key:'Tab',code:'Tab',windowsVirtualKeyCode:9,nativeVirtualKeyCode:9});await cmd('Input.dispatchKeyEvent',{type:'keyUp',key:'Tab',code:'Tab',windowsVirtualKeyCode:9,nativeVirtualKeyCode:9});assert(await evaluate('document.activeElement!==document.body&&document.activeElement!==document.documentElement'),'No first keyboard focus target');
  assert.deepEqual(errors,[],'Browser JavaScript exceptions');assert.deepEqual(missing,[],'Missing local HTTP resources');assert.deepEqual(external,[],'Unexpected page-initiated external requests');
- console.log('BROWSER PASS: 11 pages at desktop and 390px; navigation/back, first keyboard focus, comparison save/restore, context handoffs, learning artifact, evidence, focused session and working-brief downloads; no runtime exceptions, missing local HTTP resources or external requests.');
+ console.log('BROWSER PASS: 12 pages at desktop and 390px; navigation/back, first keyboard focus, comparison save/restore, context handoffs, learning artifact, evidence, focused session, working brief and integrated project bundle downloads/restore; no runtime exceptions, missing local HTTP resources or external requests.');
  console.log(overflow.length?'BROWSER LAYOUT REVIEW: '+overflow.join('; '):'BROWSER LAYOUT: no initial whole-page overflow at tested widths.');
 }
 run().catch(e=>{console.error(e);process.exitCode=1;}).finally(async()=>{try{socket?.close();}catch{}if(child&&!child.killed)child.kill('SIGKILL');server.close();await sleep(100);try{fs.rmSync(temp,{recursive:true,force:true});}catch{}});

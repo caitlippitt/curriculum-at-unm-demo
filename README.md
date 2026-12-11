@@ -103,3 +103,7 @@ The [degree-design worksheet](degree-design.html) supports prospective requireme
 ## Assemble a Curricular Design & Review Brief
 
 The [integrated project-review workspace](project-review.html) accepts saved faculty and evidence notes, degree scenarios or baseline/proposal comparisons, learning maps and rotation scenarios. It uses the originating model validators to preserve typed records, distinguishes missing evidence from modeled conflicts, and flags differences in source degree context, course roles, selected identities and rotation assumptions. Download a consolidated text brief or a restorable JSON project bundle, and retrieve individual records to continue working in the source tools. All records remain local; this workspace is not a readiness score, institutional report or submission system. See [methods and boundaries](PROJECT_REVIEW.md).
+
+## Faculty usability pilot
+
+The [faculty pilot](faculty-pilot.html) is a 35-minute guided exercise using two clearly fictional, restorable project bundles. The [facilitation guide](FACULTY_PILOT.md) documents expected findings and a proposed feedback process. No participant feedback or institutional data is collected by the site; no participant testing has yet occurred.

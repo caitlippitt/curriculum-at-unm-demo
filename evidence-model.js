@@ -3,7 +3,7 @@
 'use strict';
 const groups=[
   {
-    "title": "Frame the curricular question",
+    "title": "Identify the Curricular Question or Proposed Change",
     "fields": [
       [
         "question",
@@ -20,7 +20,7 @@ const groups=[
     ]
   },
   {
-    "title": "Record the evidence so it can be revisited",
+    "title": "Gather and Document Supporting Evidence",
     "fields": [
       [
         "source",
@@ -67,7 +67,7 @@ const groups=[
     ]
   },
   {
-    "title": "Interpret before deciding",
+    "title": "Evaluate Findings, Limitations & Alternatives",
     "fields": [
       [
         "finding",
@@ -84,24 +84,45 @@ const groups=[
     ]
   },
   {
-    "title": "Record the decision and next steps",
+    "title": "Document Faculty Discussion & Cross-Unit Consultation",
     "fields": [
       [
         "consultation",
         "Perspectives and consultation",
         "Which roles or units contributed, and what questions or disagreements remain? Avoid personal or confidential details.",
         "textarea"
-      ],
+      ]
+    ]
+  },
+  {
+    "title": "Establish the Rationale for Curricular Decisions",
+    "fields": [
       [
         "decision",
         "Working decision, options or rationale",
         "Identify the decision under consideration or documented recommendation, including why an option was chosen or deferred.",
         "textarea"
-      ],
+      ]
+    ]
+  },
+  {
+    "title": "Identify Implementation Responsibilities & Next Steps",
+    "fields": [
       [
         "action",
-        "Next action, responsible role and review date",
-        "What will be done, by which role, and when will the evidence and decision be revisited?",
+        "Implementation responsibilities, next actions and timeline",
+        "What will be done, by which role, and on what timeline? Note dependencies or unresolved implementation issues.",
+        "textarea"
+      ]
+    ]
+  },
+  {
+    "title": "Plan for Evaluation & Continuous Improvement",
+    "fields": [
+      [
+        "evaluation",
+        "Evaluation criteria, evidence and follow-up",
+        "What indicators or assessment evidence will help evaluate the change? When should the unit revisit the decision, and how will findings inform continuous improvement?",
         "textarea"
       ]
     ]
@@ -114,7 +135,7 @@ const unresolved=v=>!clean(v)||/^(unknown|not known|not available|not recorded|t
 function completeness(values){const missing=required.filter(k=>unresolved(values?.[k]));return {documented:required.length-missing.length,total:required.length,missing:missing.map(k=>fields.find(f=>f[0]===k)[1])};}
 function note(values){
  const c=completeness(values);
- const lines=['CURRICULUM ATLAS AT UNM | EVIDENCE & DECISION NOTE','Independent working document. Not an institutional report, proposal submission or approval.','Documented evidence context: '+c.documented+' of '+c.total+' core fields (self-entered, not verified).','Missing or unresolved: '+(c.missing.join('; ')||'None flagged by this field check; source accuracy still requires review.'),''];
+ const lines=['CURRICULUM ATLAS AT UNM | DOCUMENT THE EVIDENCE AND RATIONALE FOR CURRICULAR CHANGE','Independent working document. Not an institutional report, proposal submission or approval.','Documented evidence context: '+c.documented+' of '+c.total+' core fields (self-entered, not verified).','Missing or unresolved: '+(c.missing.join('; ')||'None flagged by this field check; source accuracy still requires review.'),''];
  for(const group of groups){lines.push(group.title.toUpperCase(),'');for(const [key,label] of group.fields)lines.push(label+':',clean(values?.[key])||'Not recorded','');}
  lines.push('Source and disclosure reminder: Verify source definitions, report settings, limitations and current institutional requirements. Use appropriate institutional storage and sharing permissions. Do not treat an observation as causal or a working decision as approval.','');
  return lines.join('\n');

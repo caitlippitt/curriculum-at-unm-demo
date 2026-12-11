@@ -1,9 +1,9 @@
-CURRICULUM ATLAS AT UNM | EVIDENCE & DECISION NOTE
+CURRICULUM ATLAS AT UNM | DOCUMENT THE EVIDENCE AND RATIONALE FOR CURRICULAR CHANGE
 Independent working document. Not an institutional report, proposal submission or approval.
 Documented evidence context: 0 of 8 core fields (self-entered, not verified).
 Missing or unresolved: Question or proposed decision; Source system, report or document; Date retrieved or exported; Reporting period, catalog edition or term status; Population, filters, inclusion and exclusion rules; Measure definitions and analytical choices; Observed finding; Limitations, alternative explanations and unanswered questions
 
-FRAME THE CURRICULAR QUESTION
+IDENTIFY THE CURRICULAR QUESTION OR PROPOSED CHANGE
 
 Question or proposed decision:
 Not recorded
@@ -11,7 +11,7 @@ Not recorded
 Academic unit, credential or course scope:
 Not recorded
 
-RECORD THE EVIDENCE SO IT CAN BE REVISITED
+GATHER AND DOCUMENT SUPPORTING EVIDENCE
 
 Source system, report or document:
 Not recorded
@@ -34,7 +34,7 @@ Not recorded
 Reproduction details and transformations:
 Not recorded
 
-INTERPRET BEFORE DECIDING
+EVALUATE FINDINGS, LIMITATIONS & ALTERNATIVES
 
 Observed finding:
 Not recorded
@@ -42,15 +42,24 @@ Not recorded
 Limitations, alternative explanations and unanswered questions:
 Not recorded
 
-RECORD THE DECISION AND NEXT STEPS
+DOCUMENT FACULTY DISCUSSION & CROSS-UNIT CONSULTATION
 
 Perspectives and consultation:
 Not recorded
 
+ESTABLISH THE RATIONALE FOR CURRICULAR DECISIONS
+
 Working decision, options or rationale:
 Not recorded
 
-Next action, responsible role and review date:
+IDENTIFY IMPLEMENTATION RESPONSIBILITIES & NEXT STEPS
+
+Implementation responsibilities, next actions and timeline:
+Not recorded
+
+PLAN FOR EVALUATION & CONTINUOUS IMPROVEMENT
+
+Evaluation criteria, evidence and follow-up:
 Not recorded
 
 Source and disclosure reminder: Verify source definitions, report settings, limitations and current institutional requirements. Use appropriate institutional storage and sharing permissions. Do not treat an observation as causal or a working decision as approval.

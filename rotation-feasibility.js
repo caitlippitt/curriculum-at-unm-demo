@@ -69,7 +69,7 @@ function renderGrid(){
 }
 const val=v=>v===null?'Unknown':String(Number(v.toFixed(6)));
 function renderResults(){
- try{const e=M.evaluate(state);$('rot-summary').textContent=e.conflicts+' known conflict(s) · '+e.reviews+' review item(s). Findings describe this scenario only.';
+ try{const e=M.evaluate(state);window.AtlasDegreeContext.render($('rot-degree-context'),state.degreeContext,state,'rotation');$('rot-summary').textContent=e.conflicts+' known conflict(s) · '+e.reviews+' review item(s). Findings describe this scenario only.';
  $('rot-path').replaceChildren(table(['Term','Pathway courses','Known pathway credits','Courses with unknown credits','Known planned sections','Unknown offering counts'],e.path.map(r=>[r.label,r.courses,val(r.credits),r.unknownCredits,r.sections,r.unknownOfferings]),'Student pathway and unit offerings'));
  const rows=e.pools.flatMap(p=>p.terms.map(t=>[p.label||p.id,p.kind,t.label,val(t.available),val(t.knownLoad),t.unknownLoad,t.available===null||t.unknownLoad?'Incomplete':val(t.available-t.knownLoad)]));
  $('rot-resources').replaceChildren(rows.length?table(['Resource pool','Type','Term','Entered budget','Known allocated load','Unknown load assignments','Known remaining budget'],rows,'Instructional resource assumptions'):el('p','No resource pools entered.'));

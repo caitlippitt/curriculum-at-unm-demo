@@ -1,0 +1,1775 @@
+{
+  "kind": "atlas-project-review",
+  "version": 1,
+  "title": "Fictional faculty pilot — reconciliation challenge",
+  "notes": "Identify and reconcile intentionally inconsistent artifacts. Do not interpret the exercise as an actual program problem.",
+  "artifacts": {
+    "workbench": "# Fictional faculty working brief\n\nPurpose: test a new spatial methods requirement and retain an applied capstone.\n\nWorking decision: replace the illustrative PILT 310 course with PILT 315; compare effects on student learning and the four-term transfer pathway.\n\nNext action: consult the imaginary teaching group and check all provisional requirements.\n",
+    "evidence": "FICTIONAL EVIDENCE NOTE — NO INSTITUTIONAL DATA\nQuestion: Can a revised methods sequence strengthen applied inquiry?\nSource: invented workshop assumption, not a CEDAR report.\nFinding: the example assumes more opportunities to apply spatial methods; no student outcomes have been measured.\nUncertainty: credit transfer, actual elective options and staffing are not verified.\n",
+    "degree": {
+      "kind": "atlas-degree-comparison",
+      "version": 1,
+      "baseline": {
+        "version": 3,
+        "unit": "Fictional academic unit (pilot only)",
+        "program": "Fictional Environmental Inquiry BA",
+        "edition": "Fictional pilot baseline",
+        "route": "Illustrative transfer entry",
+        "assumptions": "Practice scenario only. The 120-credit total, 42 upper-division minimum, 15-credit term cap, prior-credit block, course identities and elective blocks are invented, not UNM requirements or verified transfer credit.",
+        "horizon": 4,
+        "termLabels": [],
+        "startYear": 2027,
+        "startSeason": "Fall",
+        "totalMin": 120,
+        "upperMin": 42,
+        "termLimit": 15,
+        "overlapNotes": "No double-counted requirements in this example.",
+        "courses": [
+          {
+            "id": "c1",
+            "kind": "Credit block",
+            "code": "",
+            "title": "Prior transfer coursework",
+            "credits": 60,
+            "level": "Lower division",
+            "stage": "General education",
+            "placement": "Prior credit",
+            "term": null,
+            "notes": "Provisional block; specific transferable courses and applicability remain unverified.",
+            "bundle": "",
+            "repeatLimit": null,
+            "repeatBasis": "",
+            "extraEnrollments": []
+          },
+          {
+            "id": "c2",
+            "kind": "Course",
+            "code": "PILT 301",
+            "title": "Environmental Inquiry",
+            "credits": 3,
+            "level": "Upper division",
+            "stage": "Shared foundations",
+            "placement": "Term",
+            "term": 0,
+            "notes": "",
+            "bundle": "",
+            "repeatLimit": null,
+            "repeatBasis": "",
+            "extraEnrollments": []
+          },
+          {
+            "id": "c3",
+            "kind": "Course",
+            "code": "PILT 310",
+            "title": "Traditional Methods",
+            "credits": 3,
+            "level": "Upper division",
+            "stage": "Intermediate development",
+            "placement": "Term",
+            "term": 0,
+            "notes": "",
+            "bundle": "",
+            "repeatLimit": null,
+            "repeatBasis": "",
+            "extraEnrollments": []
+          },
+          {
+            "id": "c4",
+            "kind": "Course",
+            "code": "PILT 320",
+            "title": "Field Evidence",
+            "credits": 3,
+            "level": "Upper division",
+            "stage": "Intermediate development",
+            "placement": "Term",
+            "term": 1,
+            "notes": "",
+            "bundle": "",
+            "repeatLimit": null,
+            "repeatBasis": "",
+            "extraEnrollments": []
+          },
+          {
+            "id": "c5",
+            "kind": "Course",
+            "code": "PILT 330",
+            "title": "Environmental Systems",
+            "credits": 3,
+            "level": "Upper division",
+            "stage": "Advanced study",
+            "placement": "Term",
+            "term": 1,
+            "notes": "",
+            "bundle": "",
+            "repeatLimit": null,
+            "repeatBasis": "",
+            "extraEnrollments": []
+          },
+          {
+            "id": "c6",
+            "kind": "Course",
+            "code": "PILT 335",
+            "title": "Community Applications",
+            "credits": 3,
+            "level": "Upper division",
+            "stage": "Specialization",
+            "placement": "Term",
+            "term": 2,
+            "notes": "",
+            "bundle": "",
+            "repeatLimit": null,
+            "repeatBasis": "",
+            "extraEnrollments": []
+          },
+          {
+            "id": "c7",
+            "kind": "Course",
+            "code": "PILT 350",
+            "title": "Evidence Synthesis",
+            "credits": 3,
+            "level": "Upper division",
+            "stage": "Advanced study",
+            "placement": "Term",
+            "term": 2,
+            "notes": "",
+            "bundle": "",
+            "repeatLimit": null,
+            "repeatBasis": "",
+            "extraEnrollments": []
+          },
+          {
+            "id": "c8",
+            "kind": "Course",
+            "code": "PILT 401",
+            "title": "Research Design",
+            "credits": 3,
+            "level": "Upper division",
+            "stage": "Advanced study",
+            "placement": "Term",
+            "term": 3,
+            "notes": "",
+            "bundle": "",
+            "repeatLimit": null,
+            "repeatBasis": "",
+            "extraEnrollments": []
+          },
+          {
+            "id": "c9",
+            "kind": "Course",
+            "code": "PILT 410",
+            "title": "Applied Capstone",
+            "credits": 3,
+            "level": "Upper division",
+            "stage": "Experiential / culminating learning",
+            "placement": "Term",
+            "term": 3,
+            "notes": "",
+            "bundle": "",
+            "repeatLimit": null,
+            "repeatBasis": "",
+            "extraEnrollments": []
+          },
+          {
+            "id": "c10",
+            "kind": "Course",
+            "code": "PILT 345",
+            "title": "Policy Applications",
+            "credits": 3,
+            "level": "Upper division",
+            "stage": "Specialization",
+            "placement": "Not selected",
+            "term": null,
+            "notes": "Unselected alternative.",
+            "bundle": "",
+            "repeatLimit": null,
+            "repeatBasis": "",
+            "extraEnrollments": []
+          },
+          {
+            "id": "c11",
+            "kind": "Credit block",
+            "code": "",
+            "title": "Upper-division electives, slot 1",
+            "credits": 9,
+            "level": "Upper division",
+            "stage": "Free electives",
+            "placement": "Term",
+            "term": 0,
+            "notes": "Provisional placeholder; actual options and availability need review.",
+            "bundle": "",
+            "repeatLimit": null,
+            "repeatBasis": "",
+            "extraEnrollments": []
+          },
+          {
+            "id": "c12",
+            "kind": "Credit block",
+            "code": "",
+            "title": "Upper-division electives, slot 2",
+            "credits": 9,
+            "level": "Upper division",
+            "stage": "Free electives",
+            "placement": "Term",
+            "term": 1,
+            "notes": "Provisional placeholder; actual options and availability need review.",
+            "bundle": "",
+            "repeatLimit": null,
+            "repeatBasis": "",
+            "extraEnrollments": []
+          },
+          {
+            "id": "c13",
+            "kind": "Credit block",
+            "code": "",
+            "title": "Upper-division electives, slot 3",
+            "credits": 9,
+            "level": "Upper division",
+            "stage": "Free electives",
+            "placement": "Term",
+            "term": 2,
+            "notes": "Provisional placeholder; actual options and availability need review.",
+            "bundle": "",
+            "repeatLimit": null,
+            "repeatBasis": "",
+            "extraEnrollments": []
+          },
+          {
+            "id": "c14",
+            "kind": "Credit block",
+            "code": "",
+            "title": "Upper-division electives, slot 4",
+            "credits": 9,
+            "level": "Upper division",
+            "stage": "Free electives",
+            "placement": "Term",
+            "term": 3,
+            "notes": "Provisional placeholder; actual options and availability need review.",
+            "bundle": "",
+            "repeatLimit": null,
+            "repeatBasis": "",
+            "extraEnrollments": []
+          }
+        ],
+        "groups": [
+          {
+            "id": "g1",
+            "name": "Prior transfer coursework",
+            "mode": "All listed",
+            "minCount": null,
+            "minCredits": null,
+            "members": [
+              "c1"
+            ],
+            "notes": "Fictional practice rule.",
+            "countUnit": "Entries",
+            "exclusiveWith": []
+          },
+          {
+            "id": "g2",
+            "name": "Required disciplinary courses",
+            "mode": "All listed",
+            "minCount": null,
+            "minCredits": null,
+            "members": [
+              "c2",
+              "c3",
+              "c4",
+              "c5",
+              "c7",
+              "c8",
+              "c9"
+            ],
+            "notes": "Fictional practice rule.",
+            "countUnit": "Entries",
+            "exclusiveWith": []
+          },
+          {
+            "id": "g3",
+            "name": "Specialization choice",
+            "mode": "Minimum selection",
+            "minCount": 1,
+            "minCredits": 3,
+            "members": [
+              "c6",
+              "c10"
+            ],
+            "notes": "Fictional practice rule.",
+            "countUnit": "Entries",
+            "exclusiveWith": []
+          },
+          {
+            "id": "g4",
+            "name": "Elective placeholders",
+            "mode": "All listed",
+            "minCount": null,
+            "minCredits": null,
+            "members": [
+              "c11",
+              "c12",
+              "c13",
+              "c14"
+            ],
+            "notes": "Fictional practice rule.",
+            "countUnit": "Entries",
+            "exclusiveWith": []
+          }
+        ]
+      },
+      "proposal": {
+        "version": 3,
+        "unit": "Fictional academic unit (pilot only)",
+        "program": "Fictional Environmental Inquiry BA",
+        "edition": "Fictional pilot v1",
+        "route": "Illustrative transfer entry",
+        "assumptions": "Practice scenario only. The 120-credit total, 42 upper-division minimum, 15-credit term cap, prior-credit block, course identities and elective blocks are invented, not UNM requirements or verified transfer credit.",
+        "horizon": 4,
+        "termLabels": [],
+        "startYear": 2027,
+        "startSeason": "Fall",
+        "totalMin": 120,
+        "upperMin": 42,
+        "termLimit": 15,
+        "overlapNotes": "No double-counted requirements in this example.",
+        "courses": [
+          {
+            "id": "c1",
+            "kind": "Credit block",
+            "code": "",
+            "title": "Prior transfer coursework",
+            "credits": 60,
+            "level": "Lower division",
+            "stage": "General education",
+            "placement": "Prior credit",
+            "term": null,
+            "notes": "Provisional block; specific transferable courses and applicability remain unverified.",
+            "bundle": "",
+            "repeatLimit": null,
+            "repeatBasis": "",
+            "extraEnrollments": []
+          },
+          {
+            "id": "c2",
+            "kind": "Course",
+            "code": "PILT 301",
+            "title": "Environmental Inquiry",
+            "credits": 3,
+            "level": "Upper division",
+            "stage": "Shared foundations",
+            "placement": "Term",
+            "term": 0,
+            "notes": "",
+            "bundle": "",
+            "repeatLimit": null,
+            "repeatBasis": "",
+            "extraEnrollments": []
+          },
+          {
+            "id": "c3",
+            "kind": "Course",
+            "code": "PILT 315",
+            "title": "Spatial Methods",
+            "credits": 3,
+            "level": "Upper division",
+            "stage": "Intermediate development",
+            "placement": "Term",
+            "term": 0,
+            "notes": "",
+            "bundle": "",
+            "repeatLimit": null,
+            "repeatBasis": "",
+            "extraEnrollments": []
+          },
+          {
+            "id": "c4",
+            "kind": "Course",
+            "code": "PILT 320",
+            "title": "Field Evidence",
+            "credits": 3,
+            "level": "Upper division",
+            "stage": "Intermediate development",
+            "placement": "Term",
+            "term": 1,
+            "notes": "",
+            "bundle": "",
+            "repeatLimit": null,
+            "repeatBasis": "",
+            "extraEnrollments": []
+          },
+          {
+            "id": "c5",
+            "kind": "Course",
+            "code": "PILT 330",
+            "title": "Environmental Systems",
+            "credits": 3,
+            "level": "Upper division",
+            "stage": "Advanced study",
+            "placement": "Term",
+            "term": 1,
+            "notes": "",
+            "bundle": "",
+            "repeatLimit": null,
+            "repeatBasis": "",
+            "extraEnrollments": []
+          },
+          {
+            "id": "c6",
+            "kind": "Course",
+            "code": "PILT 335",
+            "title": "Community Applications",
+            "credits": 3,
+            "level": "Upper division",
+            "stage": "Specialization",
+            "placement": "Term",
+            "term": 2,
+            "notes": "",
+            "bundle": "",
+            "repeatLimit": null,
+            "repeatBasis": "",
+            "extraEnrollments": []
+          },
+          {
+            "id": "c7",
+            "kind": "Course",
+            "code": "PILT 350",
+            "title": "Evidence Synthesis",
+            "credits": 3,
+            "level": "Upper division",
+            "stage": "Advanced study",
+            "placement": "Term",
+            "term": 2,
+            "notes": "",
+            "bundle": "",
+            "repeatLimit": null,
+            "repeatBasis": "",
+            "extraEnrollments": []
+          },
+          {
+            "id": "c8",
+            "kind": "Course",
+            "code": "PILT 401",
+            "title": "Research Design",
+            "credits": 3,
+            "level": "Upper division",
+            "stage": "Advanced study",
+            "placement": "Term",
+            "term": 3,
+            "notes": "",
+            "bundle": "",
+            "repeatLimit": null,
+            "repeatBasis": "",
+            "extraEnrollments": []
+          },
+          {
+            "id": "c9",
+            "kind": "Course",
+            "code": "PILT 410",
+            "title": "Applied Capstone",
+            "credits": 3,
+            "level": "Upper division",
+            "stage": "Experiential / culminating learning",
+            "placement": "Term",
+            "term": 3,
+            "notes": "",
+            "bundle": "",
+            "repeatLimit": null,
+            "repeatBasis": "",
+            "extraEnrollments": []
+          },
+          {
+            "id": "c10",
+            "kind": "Course",
+            "code": "PILT 345",
+            "title": "Policy Applications",
+            "credits": 3,
+            "level": "Upper division",
+            "stage": "Specialization",
+            "placement": "Not selected",
+            "term": null,
+            "notes": "Unselected alternative.",
+            "bundle": "",
+            "repeatLimit": null,
+            "repeatBasis": "",
+            "extraEnrollments": []
+          },
+          {
+            "id": "c11",
+            "kind": "Credit block",
+            "code": "",
+            "title": "Upper-division electives, slot 1",
+            "credits": 9,
+            "level": "Upper division",
+            "stage": "Free electives",
+            "placement": "Term",
+            "term": 0,
+            "notes": "Provisional placeholder; actual options and availability need review.",
+            "bundle": "",
+            "repeatLimit": null,
+            "repeatBasis": "",
+            "extraEnrollments": []
+          },
+          {
+            "id": "c12",
+            "kind": "Credit block",
+            "code": "",
+            "title": "Upper-division electives, slot 2",
+            "credits": 9,
+            "level": "Upper division",
+            "stage": "Free electives",
+            "placement": "Term",
+            "term": 1,
+            "notes": "Provisional placeholder; actual options and availability need review.",
+            "bundle": "",
+            "repeatLimit": null,
+            "repeatBasis": "",
+            "extraEnrollments": []
+          },
+          {
+            "id": "c13",
+            "kind": "Credit block",
+            "code": "",
+            "title": "Upper-division electives, slot 3",
+            "credits": 9,
+            "level": "Upper division",
+            "stage": "Free electives",
+            "placement": "Term",
+            "term": 2,
+            "notes": "Provisional placeholder; actual options and availability need review.",
+            "bundle": "",
+            "repeatLimit": null,
+            "repeatBasis": "",
+            "extraEnrollments": []
+          },
+          {
+            "id": "c14",
+            "kind": "Credit block",
+            "code": "",
+            "title": "Upper-division electives, slot 4",
+            "credits": 9,
+            "level": "Upper division",
+            "stage": "Free electives",
+            "placement": "Term",
+            "term": 3,
+            "notes": "Provisional placeholder; actual options and availability need review.",
+            "bundle": "",
+            "repeatLimit": null,
+            "repeatBasis": "",
+            "extraEnrollments": []
+          }
+        ],
+        "groups": [
+          {
+            "id": "g1",
+            "name": "Prior transfer coursework",
+            "mode": "All listed",
+            "minCount": null,
+            "minCredits": null,
+            "members": [
+              "c1"
+            ],
+            "notes": "Fictional practice rule.",
+            "countUnit": "Entries",
+            "exclusiveWith": []
+          },
+          {
+            "id": "g2",
+            "name": "Required disciplinary courses",
+            "mode": "All listed",
+            "minCount": null,
+            "minCredits": null,
+            "members": [
+              "c2",
+              "c3",
+              "c4",
+              "c5",
+              "c7",
+              "c8",
+              "c9"
+            ],
+            "notes": "Fictional practice rule.",
+            "countUnit": "Entries",
+            "exclusiveWith": []
+          },
+          {
+            "id": "g3",
+            "name": "Specialization choice",
+            "mode": "Minimum selection",
+            "minCount": 1,
+            "minCredits": 3,
+            "members": [
+              "c6",
+              "c10"
+            ],
+            "notes": "Fictional practice rule.",
+            "countUnit": "Entries",
+            "exclusiveWith": []
+          },
+          {
+            "id": "g4",
+            "name": "Elective placeholders",
+            "mode": "All listed",
+            "minCount": null,
+            "minCredits": null,
+            "members": [
+              "c11",
+              "c12",
+              "c13",
+              "c14"
+            ],
+            "notes": "Fictional practice rule.",
+            "countUnit": "Entries",
+            "exclusiveWith": []
+          }
+        ]
+      }
+    },
+    "mapping": {
+      "version": 2,
+      "degreeContext": {
+        "version": 3,
+        "unit": "Fictional academic unit (pilot only)",
+        "program": "Fictional Environmental Inquiry BA",
+        "edition": "Fictional pilot v1",
+        "route": "Illustrative transfer entry",
+        "assumptions": "Practice scenario only. The 120-credit total, 42 upper-division minimum, 15-credit term cap, prior-credit block, course identities and elective blocks are invented, not UNM requirements or verified transfer credit.",
+        "horizon": 4,
+        "termLabels": [],
+        "startYear": 2027,
+        "startSeason": "Fall",
+        "totalMin": 120,
+        "upperMin": 42,
+        "termLimit": 15,
+        "overlapNotes": "No double-counted requirements in this example.",
+        "courses": [
+          {
+            "id": "c1",
+            "kind": "Credit block",
+            "code": "",
+            "title": "Prior transfer coursework",
+            "credits": 60,
+            "level": "Lower division",
+            "stage": "General education",
+            "placement": "Prior credit",
+            "term": null,
+            "notes": "Provisional block; specific transferable courses and applicability remain unverified.",
+            "bundle": "",
+            "repeatLimit": null,
+            "repeatBasis": "",
+            "extraEnrollments": []
+          },
+          {
+            "id": "c2",
+            "kind": "Course",
+            "code": "PILT 301",
+            "title": "Environmental Inquiry",
+            "credits": 3,
+            "level": "Upper division",
+            "stage": "Shared foundations",
+            "placement": "Term",
+            "term": 0,
+            "notes": "",
+            "bundle": "",
+            "repeatLimit": null,
+            "repeatBasis": "",
+            "extraEnrollments": []
+          },
+          {
+            "id": "c3",
+            "kind": "Course",
+            "code": "PILT 315",
+            "title": "Spatial Methods",
+            "credits": 3,
+            "level": "Upper division",
+            "stage": "Intermediate development",
+            "placement": "Term",
+            "term": 0,
+            "notes": "",
+            "bundle": "",
+            "repeatLimit": null,
+            "repeatBasis": "",
+            "extraEnrollments": []
+          },
+          {
+            "id": "c4",
+            "kind": "Course",
+            "code": "PILT 320",
+            "title": "Field Evidence",
+            "credits": 3,
+            "level": "Upper division",
+            "stage": "Intermediate development",
+            "placement": "Term",
+            "term": 1,
+            "notes": "",
+            "bundle": "",
+            "repeatLimit": null,
+            "repeatBasis": "",
+            "extraEnrollments": []
+          },
+          {
+            "id": "c5",
+            "kind": "Course",
+            "code": "PILT 330",
+            "title": "Environmental Systems",
+            "credits": 3,
+            "level": "Upper division",
+            "stage": "Advanced study",
+            "placement": "Term",
+            "term": 1,
+            "notes": "",
+            "bundle": "",
+            "repeatLimit": null,
+            "repeatBasis": "",
+            "extraEnrollments": []
+          },
+          {
+            "id": "c6",
+            "kind": "Course",
+            "code": "PILT 335",
+            "title": "Community Applications",
+            "credits": 3,
+            "level": "Upper division",
+            "stage": "Specialization",
+            "placement": "Term",
+            "term": 2,
+            "notes": "",
+            "bundle": "",
+            "repeatLimit": null,
+            "repeatBasis": "",
+            "extraEnrollments": []
+          },
+          {
+            "id": "c7",
+            "kind": "Course",
+            "code": "PILT 350",
+            "title": "Evidence Synthesis",
+            "credits": 3,
+            "level": "Upper division",
+            "stage": "Advanced study",
+            "placement": "Term",
+            "term": 2,
+            "notes": "",
+            "bundle": "",
+            "repeatLimit": null,
+            "repeatBasis": "",
+            "extraEnrollments": []
+          },
+          {
+            "id": "c8",
+            "kind": "Course",
+            "code": "PILT 401",
+            "title": "Research Design",
+            "credits": 3,
+            "level": "Upper division",
+            "stage": "Advanced study",
+            "placement": "Term",
+            "term": 3,
+            "notes": "",
+            "bundle": "",
+            "repeatLimit": null,
+            "repeatBasis": "",
+            "extraEnrollments": []
+          },
+          {
+            "id": "c9",
+            "kind": "Course",
+            "code": "PILT 410",
+            "title": "Applied Capstone",
+            "credits": 3,
+            "level": "Upper division",
+            "stage": "Experiential / culminating learning",
+            "placement": "Term",
+            "term": 3,
+            "notes": "",
+            "bundle": "",
+            "repeatLimit": null,
+            "repeatBasis": "",
+            "extraEnrollments": []
+          },
+          {
+            "id": "c10",
+            "kind": "Course",
+            "code": "PILT 345",
+            "title": "Policy Applications",
+            "credits": 3,
+            "level": "Upper division",
+            "stage": "Specialization",
+            "placement": "Not selected",
+            "term": null,
+            "notes": "Unselected alternative.",
+            "bundle": "",
+            "repeatLimit": null,
+            "repeatBasis": "",
+            "extraEnrollments": []
+          },
+          {
+            "id": "c11",
+            "kind": "Credit block",
+            "code": "",
+            "title": "Upper-division electives, slot 1",
+            "credits": 9,
+            "level": "Upper division",
+            "stage": "Free electives",
+            "placement": "Term",
+            "term": 0,
+            "notes": "Provisional placeholder; actual options and availability need review.",
+            "bundle": "",
+            "repeatLimit": null,
+            "repeatBasis": "",
+            "extraEnrollments": []
+          },
+          {
+            "id": "c12",
+            "kind": "Credit block",
+            "code": "",
+            "title": "Upper-division electives, slot 2",
+            "credits": 9,
+            "level": "Upper division",
+            "stage": "Free electives",
+            "placement": "Term",
+            "term": 1,
+            "notes": "Provisional placeholder; actual options and availability need review.",
+            "bundle": "",
+            "repeatLimit": null,
+            "repeatBasis": "",
+            "extraEnrollments": []
+          },
+          {
+            "id": "c13",
+            "kind": "Credit block",
+            "code": "",
+            "title": "Upper-division electives, slot 3",
+            "credits": 9,
+            "level": "Upper division",
+            "stage": "Free electives",
+            "placement": "Term",
+            "term": 2,
+            "notes": "Provisional placeholder; actual options and availability need review.",
+            "bundle": "",
+            "repeatLimit": null,
+            "repeatBasis": "",
+            "extraEnrollments": []
+          },
+          {
+            "id": "c14",
+            "kind": "Credit block",
+            "code": "",
+            "title": "Upper-division electives, slot 4",
+            "credits": 9,
+            "level": "Upper division",
+            "stage": "Free electives",
+            "placement": "Term",
+            "term": 3,
+            "notes": "Provisional placeholder; actual options and availability need review.",
+            "bundle": "",
+            "repeatLimit": null,
+            "repeatBasis": "",
+            "extraEnrollments": []
+          }
+        ],
+        "groups": [
+          {
+            "id": "g1",
+            "name": "Prior transfer coursework",
+            "mode": "All listed",
+            "minCount": null,
+            "minCredits": null,
+            "members": [
+              "c1"
+            ],
+            "notes": "Fictional practice rule.",
+            "countUnit": "Entries",
+            "exclusiveWith": []
+          },
+          {
+            "id": "g2",
+            "name": "Required disciplinary courses",
+            "mode": "All listed",
+            "minCount": null,
+            "minCredits": null,
+            "members": [
+              "c2",
+              "c3",
+              "c4",
+              "c5",
+              "c7",
+              "c8",
+              "c9"
+            ],
+            "notes": "Fictional practice rule.",
+            "countUnit": "Entries",
+            "exclusiveWith": []
+          },
+          {
+            "id": "g3",
+            "name": "Specialization choice",
+            "mode": "Minimum selection",
+            "minCount": 1,
+            "minCredits": 3,
+            "members": [
+              "c6",
+              "c10"
+            ],
+            "notes": "Fictional practice rule.",
+            "countUnit": "Entries",
+            "exclusiveWith": []
+          },
+          {
+            "id": "g4",
+            "name": "Elective placeholders",
+            "mode": "All listed",
+            "minCount": null,
+            "minCredits": null,
+            "members": [
+              "c11",
+              "c12",
+              "c13",
+              "c14"
+            ],
+            "notes": "Fictional practice rule.",
+            "countUnit": "Entries",
+            "exclusiveWith": []
+          }
+        ]
+      },
+      "unit": "Fictional academic unit (pilot only)",
+      "program": "Fictional Environmental Inquiry BA | Illustrative transfer entry",
+      "edition": "Fictional pilot v1",
+      "courses": [
+        {
+          "id": "c1",
+          "code": "PILT 301",
+          "title": "Environmental Inquiry",
+          "role": "Required",
+          "pathway": "Shared foundations"
+        },
+        {
+          "id": "c2",
+          "code": "PILT 315",
+          "title": "Spatial Methods",
+          "role": "Required",
+          "pathway": "Intermediate development"
+        },
+        {
+          "id": "c3",
+          "code": "PILT 320",
+          "title": "Field Evidence",
+          "role": "Required",
+          "pathway": "Intermediate development"
+        },
+        {
+          "id": "c4",
+          "code": "PILT 330",
+          "title": "Environmental Systems",
+          "role": "Required",
+          "pathway": "Advanced study"
+        },
+        {
+          "id": "c5",
+          "code": "PILT 335",
+          "title": "Community Applications",
+          "role": "Choice or elective",
+          "pathway": "Specialization"
+        },
+        {
+          "id": "c6",
+          "code": "PILT 350",
+          "title": "Evidence Synthesis",
+          "role": "Required",
+          "pathway": "Advanced study"
+        },
+        {
+          "id": "c7",
+          "code": "PILT 401",
+          "title": "Research Design",
+          "role": "Required",
+          "pathway": "Advanced study"
+        },
+        {
+          "id": "c8",
+          "code": "PILT 410",
+          "title": "Applied Capstone",
+          "role": "Required",
+          "pathway": "Experiential / culminating learning"
+        }
+      ],
+      "outcomes": [
+        {
+          "id": "o1",
+          "label": "SLO 1",
+          "statement": "Apply appropriate methods to collect and analyze environmental evidence."
+        },
+        {
+          "id": "o2",
+          "label": "SLO 2",
+          "statement": "Interpret environmental findings in their community and decision-making context."
+        },
+        {
+          "id": "o3",
+          "label": "SLO 3",
+          "statement": "Communicate a defensible applied research conclusion."
+        }
+      ],
+      "cells": {
+        "c1:o1": {
+          "stage": "I",
+          "artifact": ""
+        },
+        "c2:o1": {
+          "stage": "R",
+          "artifact": ""
+        },
+        "c3:o1": {
+          "stage": "D",
+          "artifact": "Fictional field methods portfolio"
+        },
+        "c1:o2": {
+          "stage": "I",
+          "artifact": ""
+        },
+        "c4:o2": {
+          "stage": "R",
+          "artifact": ""
+        },
+        "c5:o2": {
+          "stage": "D",
+          "artifact": "Fictional community case analysis"
+        },
+        "c6:o2": {
+          "stage": "R",
+          "artifact": ""
+        },
+        "c2:o3": {
+          "stage": "I",
+          "artifact": ""
+        },
+        "c6:o3": {
+          "stage": "R",
+          "artifact": ""
+        },
+        "c8:o3": {
+          "stage": "D",
+          "artifact": "Fictional capstone report and presentation"
+        }
+      }
+    },
+    "rotation": {
+      "version": 4,
+      "degreeContext": {
+        "version": 3,
+        "unit": "Fictional academic unit (pilot only)",
+        "program": "Fictional Environmental Inquiry BA",
+        "edition": "Fictional pilot baseline",
+        "route": "Illustrative transfer entry",
+        "assumptions": "Practice scenario only. The 120-credit total, 42 upper-division minimum, 15-credit term cap, prior-credit block, course identities and elective blocks are invented, not UNM requirements or verified transfer credit.",
+        "horizon": 4,
+        "termLabels": [],
+        "startYear": 2027,
+        "startSeason": "Fall",
+        "totalMin": 120,
+        "upperMin": 42,
+        "termLimit": 15,
+        "overlapNotes": "No double-counted requirements in this example.",
+        "courses": [
+          {
+            "id": "c1",
+            "kind": "Credit block",
+            "code": "",
+            "title": "Prior transfer coursework",
+            "credits": 60,
+            "level": "Lower division",
+            "stage": "General education",
+            "placement": "Prior credit",
+            "term": null,
+            "notes": "Provisional block; specific transferable courses and applicability remain unverified.",
+            "bundle": "",
+            "repeatLimit": null,
+            "repeatBasis": "",
+            "extraEnrollments": []
+          },
+          {
+            "id": "c2",
+            "kind": "Course",
+            "code": "PILT 301",
+            "title": "Environmental Inquiry",
+            "credits": 3,
+            "level": "Upper division",
+            "stage": "Shared foundations",
+            "placement": "Term",
+            "term": 0,
+            "notes": "",
+            "bundle": "",
+            "repeatLimit": null,
+            "repeatBasis": "",
+            "extraEnrollments": []
+          },
+          {
+            "id": "c3",
+            "kind": "Course",
+            "code": "PILT 310",
+            "title": "Traditional Methods",
+            "credits": 3,
+            "level": "Upper division",
+            "stage": "Intermediate development",
+            "placement": "Term",
+            "term": 0,
+            "notes": "",
+            "bundle": "",
+            "repeatLimit": null,
+            "repeatBasis": "",
+            "extraEnrollments": []
+          },
+          {
+            "id": "c4",
+            "kind": "Course",
+            "code": "PILT 320",
+            "title": "Field Evidence",
+            "credits": 3,
+            "level": "Upper division",
+            "stage": "Intermediate development",
+            "placement": "Term",
+            "term": 1,
+            "notes": "",
+            "bundle": "",
+            "repeatLimit": null,
+            "repeatBasis": "",
+            "extraEnrollments": []
+          },
+          {
+            "id": "c5",
+            "kind": "Course",
+            "code": "PILT 330",
+            "title": "Environmental Systems",
+            "credits": 3,
+            "level": "Upper division",
+            "stage": "Advanced study",
+            "placement": "Term",
+            "term": 1,
+            "notes": "",
+            "bundle": "",
+            "repeatLimit": null,
+            "repeatBasis": "",
+            "extraEnrollments": []
+          },
+          {
+            "id": "c6",
+            "kind": "Course",
+            "code": "PILT 335",
+            "title": "Community Applications",
+            "credits": 3,
+            "level": "Upper division",
+            "stage": "Specialization",
+            "placement": "Term",
+            "term": 2,
+            "notes": "",
+            "bundle": "",
+            "repeatLimit": null,
+            "repeatBasis": "",
+            "extraEnrollments": []
+          },
+          {
+            "id": "c7",
+            "kind": "Course",
+            "code": "PILT 350",
+            "title": "Evidence Synthesis",
+            "credits": 3,
+            "level": "Upper division",
+            "stage": "Advanced study",
+            "placement": "Term",
+            "term": 2,
+            "notes": "",
+            "bundle": "",
+            "repeatLimit": null,
+            "repeatBasis": "",
+            "extraEnrollments": []
+          },
+          {
+            "id": "c8",
+            "kind": "Course",
+            "code": "PILT 401",
+            "title": "Research Design",
+            "credits": 3,
+            "level": "Upper division",
+            "stage": "Advanced study",
+            "placement": "Term",
+            "term": 3,
+            "notes": "",
+            "bundle": "",
+            "repeatLimit": null,
+            "repeatBasis": "",
+            "extraEnrollments": []
+          },
+          {
+            "id": "c9",
+            "kind": "Course",
+            "code": "PILT 410",
+            "title": "Applied Capstone",
+            "credits": 3,
+            "level": "Upper division",
+            "stage": "Experiential / culminating learning",
+            "placement": "Term",
+            "term": 3,
+            "notes": "",
+            "bundle": "",
+            "repeatLimit": null,
+            "repeatBasis": "",
+            "extraEnrollments": []
+          },
+          {
+            "id": "c10",
+            "kind": "Course",
+            "code": "PILT 345",
+            "title": "Policy Applications",
+            "credits": 3,
+            "level": "Upper division",
+            "stage": "Specialization",
+            "placement": "Not selected",
+            "term": null,
+            "notes": "Unselected alternative.",
+            "bundle": "",
+            "repeatLimit": null,
+            "repeatBasis": "",
+            "extraEnrollments": []
+          },
+          {
+            "id": "c11",
+            "kind": "Credit block",
+            "code": "",
+            "title": "Upper-division electives, slot 1",
+            "credits": 9,
+            "level": "Upper division",
+            "stage": "Free electives",
+            "placement": "Term",
+            "term": 0,
+            "notes": "Provisional placeholder; actual options and availability need review.",
+            "bundle": "",
+            "repeatLimit": null,
+            "repeatBasis": "",
+            "extraEnrollments": []
+          },
+          {
+            "id": "c12",
+            "kind": "Credit block",
+            "code": "",
+            "title": "Upper-division electives, slot 2",
+            "credits": 9,
+            "level": "Upper division",
+            "stage": "Free electives",
+            "placement": "Term",
+            "term": 1,
+            "notes": "Provisional placeholder; actual options and availability need review.",
+            "bundle": "",
+            "repeatLimit": null,
+            "repeatBasis": "",
+            "extraEnrollments": []
+          },
+          {
+            "id": "c13",
+            "kind": "Credit block",
+            "code": "",
+            "title": "Upper-division electives, slot 3",
+            "credits": 9,
+            "level": "Upper division",
+            "stage": "Free electives",
+            "placement": "Term",
+            "term": 2,
+            "notes": "Provisional placeholder; actual options and availability need review.",
+            "bundle": "",
+            "repeatLimit": null,
+            "repeatBasis": "",
+            "extraEnrollments": []
+          },
+          {
+            "id": "c14",
+            "kind": "Credit block",
+            "code": "",
+            "title": "Upper-division electives, slot 4",
+            "credits": 9,
+            "level": "Upper division",
+            "stage": "Free electives",
+            "placement": "Term",
+            "term": 3,
+            "notes": "Provisional placeholder; actual options and availability need review.",
+            "bundle": "",
+            "repeatLimit": null,
+            "repeatBasis": "",
+            "extraEnrollments": []
+          }
+        ],
+        "groups": [
+          {
+            "id": "g1",
+            "name": "Prior transfer coursework",
+            "mode": "All listed",
+            "minCount": null,
+            "minCredits": null,
+            "members": [
+              "c1"
+            ],
+            "notes": "Fictional practice rule.",
+            "countUnit": "Entries",
+            "exclusiveWith": []
+          },
+          {
+            "id": "g2",
+            "name": "Required disciplinary courses",
+            "mode": "All listed",
+            "minCount": null,
+            "minCredits": null,
+            "members": [
+              "c2",
+              "c3",
+              "c4",
+              "c5",
+              "c7",
+              "c8",
+              "c9"
+            ],
+            "notes": "Fictional practice rule.",
+            "countUnit": "Entries",
+            "exclusiveWith": []
+          },
+          {
+            "id": "g3",
+            "name": "Specialization choice",
+            "mode": "Minimum selection",
+            "minCount": 1,
+            "minCredits": 3,
+            "members": [
+              "c6",
+              "c10"
+            ],
+            "notes": "Fictional practice rule.",
+            "countUnit": "Entries",
+            "exclusiveWith": []
+          },
+          {
+            "id": "g4",
+            "name": "Elective placeholders",
+            "mode": "All listed",
+            "minCount": null,
+            "minCredits": null,
+            "members": [
+              "c11",
+              "c12",
+              "c13",
+              "c14"
+            ],
+            "notes": "Fictional practice rule.",
+            "countUnit": "Entries",
+            "exclusiveWith": []
+          }
+        ]
+      },
+      "unit": "Fictional academic unit (pilot only)",
+      "scope": "Fictional Environmental Inquiry BA | Illustrative transfer entry",
+      "edition": "Fictional pilot v1",
+      "assumptions": "Fictional sections, seats, projected demand and workload budgets. Only named courses are evaluated for rotation; 96 credits in provisional blocks are excluded from the named-course schedule.",
+      "startYear": 2027,
+      "startSeason": "Fall",
+      "horizon": 4,
+      "termLabels": [],
+      "creditLimit": 15,
+      "prior": "",
+      "loadUnit": "Section equivalents",
+      "courses": [
+        {
+          "id": "c1",
+          "code": "PILT 301",
+          "title": "Environmental Inquiry",
+          "role": "Required",
+          "credits": 3,
+          "term": 0,
+          "rulesReviewed": true,
+          "pre": "",
+          "preOrCo": "",
+          "co": "",
+          "primaryUnits": 1,
+          "supportUnits": 0,
+          "notes": "Fictional planning assumption.",
+          "repeatLimit": null,
+          "repeatBasis": "",
+          "extraEnrollments": [],
+          "offerings": [
+            {
+              "sections": 1,
+              "seats": 24,
+              "demand": 20,
+              "primary": "p1",
+              "support": ""
+            },
+            {
+              "sections": 0,
+              "seats": 0,
+              "demand": 0,
+              "primary": "",
+              "support": ""
+            },
+            {
+              "sections": 0,
+              "seats": 0,
+              "demand": 0,
+              "primary": "",
+              "support": ""
+            },
+            {
+              "sections": 0,
+              "seats": 0,
+              "demand": 0,
+              "primary": "",
+              "support": ""
+            }
+          ]
+        },
+        {
+          "id": "c2",
+          "code": "PILT 315",
+          "title": "Spatial Methods",
+          "role": "Required",
+          "credits": 3,
+          "term": 0,
+          "rulesReviewed": true,
+          "pre": "",
+          "preOrCo": "",
+          "co": "",
+          "primaryUnits": 1,
+          "supportUnits": 0,
+          "notes": "Fictional planning assumption.",
+          "repeatLimit": null,
+          "repeatBasis": "",
+          "extraEnrollments": [],
+          "offerings": [
+            {
+              "sections": 1,
+              "seats": 24,
+              "demand": 20,
+              "primary": "p1",
+              "support": ""
+            },
+            {
+              "sections": 0,
+              "seats": 0,
+              "demand": 0,
+              "primary": "",
+              "support": ""
+            },
+            {
+              "sections": 0,
+              "seats": 0,
+              "demand": 0,
+              "primary": "",
+              "support": ""
+            },
+            {
+              "sections": 0,
+              "seats": 0,
+              "demand": 0,
+              "primary": "",
+              "support": ""
+            }
+          ]
+        },
+        {
+          "id": "c3",
+          "code": "PILT 320",
+          "title": "Field Evidence",
+          "role": "Required",
+          "credits": 3,
+          "term": 1,
+          "rulesReviewed": true,
+          "pre": "PILT 315",
+          "preOrCo": "",
+          "co": "",
+          "primaryUnits": 1,
+          "supportUnits": 0,
+          "notes": "Fictional planning assumption.",
+          "repeatLimit": null,
+          "repeatBasis": "",
+          "extraEnrollments": [],
+          "offerings": [
+            {
+              "sections": 0,
+              "seats": 0,
+              "demand": 0,
+              "primary": "",
+              "support": ""
+            },
+            {
+              "sections": 1,
+              "seats": 24,
+              "demand": 20,
+              "primary": "p1",
+              "support": ""
+            },
+            {
+              "sections": 0,
+              "seats": 0,
+              "demand": 0,
+              "primary": "",
+              "support": ""
+            },
+            {
+              "sections": 0,
+              "seats": 0,
+              "demand": 0,
+              "primary": "",
+              "support": ""
+            }
+          ]
+        },
+        {
+          "id": "c4",
+          "code": "PILT 330",
+          "title": "Environmental Systems",
+          "role": "Required",
+          "credits": 3,
+          "term": 1,
+          "rulesReviewed": true,
+          "pre": "PILT 301",
+          "preOrCo": "",
+          "co": "",
+          "primaryUnits": 1,
+          "supportUnits": 0,
+          "notes": "Fictional planning assumption.",
+          "repeatLimit": null,
+          "repeatBasis": "",
+          "extraEnrollments": [],
+          "offerings": [
+            {
+              "sections": 0,
+              "seats": 0,
+              "demand": 0,
+              "primary": "",
+              "support": ""
+            },
+            {
+              "sections": 1,
+              "seats": 24,
+              "demand": 20,
+              "primary": "p1",
+              "support": ""
+            },
+            {
+              "sections": 0,
+              "seats": 0,
+              "demand": 0,
+              "primary": "",
+              "support": ""
+            },
+            {
+              "sections": 0,
+              "seats": 0,
+              "demand": 0,
+              "primary": "",
+              "support": ""
+            }
+          ]
+        },
+        {
+          "id": "c5",
+          "code": "PILT 335",
+          "title": "Community Applications",
+          "role": "Selected elective",
+          "credits": 3,
+          "term": 2,
+          "rulesReviewed": true,
+          "pre": "PILT 320",
+          "preOrCo": "",
+          "co": "",
+          "primaryUnits": 1,
+          "supportUnits": 0,
+          "notes": "Fictional planning assumption.",
+          "repeatLimit": null,
+          "repeatBasis": "",
+          "extraEnrollments": [],
+          "offerings": [
+            {
+              "sections": 0,
+              "seats": 0,
+              "demand": 0,
+              "primary": "",
+              "support": ""
+            },
+            {
+              "sections": 0,
+              "seats": 0,
+              "demand": 0,
+              "primary": "",
+              "support": ""
+            },
+            {
+              "sections": 1,
+              "seats": 24,
+              "demand": 20,
+              "primary": "p1",
+              "support": ""
+            },
+            {
+              "sections": 0,
+              "seats": 0,
+              "demand": 0,
+              "primary": "",
+              "support": ""
+            }
+          ]
+        },
+        {
+          "id": "c6",
+          "code": "PILT 350",
+          "title": "Evidence Synthesis",
+          "role": "Required",
+          "credits": 3,
+          "term": 2,
+          "rulesReviewed": true,
+          "pre": "PILT 330",
+          "preOrCo": "",
+          "co": "",
+          "primaryUnits": 1,
+          "supportUnits": 0,
+          "notes": "Fictional planning assumption.",
+          "repeatLimit": null,
+          "repeatBasis": "",
+          "extraEnrollments": [],
+          "offerings": [
+            {
+              "sections": 0,
+              "seats": 0,
+              "demand": 0,
+              "primary": "",
+              "support": ""
+            },
+            {
+              "sections": 0,
+              "seats": 0,
+              "demand": 0,
+              "primary": "",
+              "support": ""
+            },
+            {
+              "sections": 1,
+              "seats": 24,
+              "demand": 20,
+              "primary": "p1",
+              "support": ""
+            },
+            {
+              "sections": 0,
+              "seats": 0,
+              "demand": 0,
+              "primary": "",
+              "support": ""
+            }
+          ]
+        },
+        {
+          "id": "c7",
+          "code": "PILT 401",
+          "title": "Research Design",
+          "role": "Required",
+          "credits": 3,
+          "term": 3,
+          "rulesReviewed": true,
+          "pre": "PILT 335 | PILT 345",
+          "preOrCo": "",
+          "co": "",
+          "primaryUnits": 1,
+          "supportUnits": 0,
+          "notes": "Fictional planning assumption.",
+          "repeatLimit": null,
+          "repeatBasis": "",
+          "extraEnrollments": [],
+          "offerings": [
+            {
+              "sections": 0,
+              "seats": 0,
+              "demand": 0,
+              "primary": "",
+              "support": ""
+            },
+            {
+              "sections": 0,
+              "seats": 0,
+              "demand": 0,
+              "primary": "",
+              "support": ""
+            },
+            {
+              "sections": 0,
+              "seats": 0,
+              "demand": 0,
+              "primary": "",
+              "support": ""
+            },
+            {
+              "sections": 1,
+              "seats": 24,
+              "demand": 20,
+              "primary": "p1",
+              "support": ""
+            }
+          ]
+        },
+        {
+          "id": "c8",
+          "code": "PILT 410",
+          "title": "Applied Capstone",
+          "role": "Required",
+          "credits": 3,
+          "term": 3,
+          "rulesReviewed": true,
+          "pre": "PILT 401",
+          "preOrCo": "",
+          "co": "",
+          "primaryUnits": 1,
+          "supportUnits": 0,
+          "notes": "Fictional planning assumption.",
+          "repeatLimit": null,
+          "repeatBasis": "",
+          "extraEnrollments": [],
+          "offerings": [
+            {
+              "sections": 0,
+              "seats": 0,
+              "demand": 0,
+              "primary": "",
+              "support": ""
+            },
+            {
+              "sections": 0,
+              "seats": 0,
+              "demand": 0,
+              "primary": "",
+              "support": ""
+            },
+            {
+              "sections": 0,
+              "seats": 0,
+              "demand": 0,
+              "primary": "",
+              "support": ""
+            },
+            {
+              "sections": 1,
+              "seats": 12,
+              "demand": 20,
+              "primary": "p1",
+              "support": ""
+            }
+          ]
+        }
+      ],
+      "pools": [
+        {
+          "id": "p1",
+          "label": "Fictional teaching pool",
+          "kind": "Primary teaching",
+          "available": [
+            2,
+            2,
+            2,
+            2
+          ],
+          "notes": "Fictional workload budget, not faculty workload data."
+        }
+      ]
+    }
+  }
+}

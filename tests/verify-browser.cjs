@@ -26,16 +26,24 @@ async function run(){
  const target=await until(async()=>{const targets=await (await fetch('http://127.0.0.1:'+port+'/json/list')).json();return targets.find(t=>t.type==='page');},'page target');
  socket=new WebSocket(target.webSocketDebuggerUrl);
  await new Promise((resolve,reject)=>{socket.addEventListener('open',resolve,{once:true});socket.addEventListener('error',reject,{once:true});});
- let id=0;const pending=new Map(),errors=[],missing=[],external=[],overflow=[];
+ let id=0,acceptDialog=true;const pending=new Map(),errors=[],missing=[],external=[],overflow=[];
  function cmd(method,params={}){return new Promise((resolve,reject)=>{const n=++id,t=setTimeout(()=>{pending.delete(n);reject(Error('CDP timeout: '+method));},15000);pending.set(n,{resolve,reject,t});socket.send(JSON.stringify({id:n,method,params}));});}
- socket.addEventListener('message',event=>{const m=JSON.parse(String(event.data));if(m.id){const p=pending.get(m.id);if(p){clearTimeout(p.t);pending.delete(m.id);if(m.error)p.reject(Error(m.error.message));else p.resolve(m.result);}}else if(m.method==='Page.javascriptDialogOpening'){cmd('Page.handleJavaScriptDialog',{accept:true}).catch(e=>errors.push(e.message));}else if(m.method==='Runtime.exceptionThrown'){const d=m.params.exceptionDetails;errors.push(d.exception?.description||d.text);}else if(m.method==='Network.responseReceived'&&m.params.response.url.startsWith(origin)&&m.params.response.status>=400){missing.push(m.params.response.url+' '+m.params.response.status);}else if(m.method==='Network.requestWillBeSent'){const u=m.params.request.url;if(/^https?:/.test(u)&&!u.startsWith(origin+'/'))external.push(u);}});
- await cmd('Page.enable');await cmd('Runtime.enable');await cmd('Network.enable');await cmd('Page.setDownloadBehavior',{behavior:'allow',downloadPath:downloads});
+ socket.addEventListener('message',event=>{const m=JSON.parse(String(event.data));if(m.id){const p=pending.get(m.id);if(p){clearTimeout(p.t);pending.delete(m.id);if(m.error)p.reject(Error(m.error.message));else p.resolve(m.result);}}else if(m.method==='Page.javascriptDialogOpening'){cmd('Page.handleJavaScriptDialog',{accept:acceptDialog}).catch(e=>errors.push(e.message));}else if(m.method==='Runtime.exceptionThrown'){const d=m.params.exceptionDetails;errors.push(d.exception?.description||d.text);}else if(m.method==='Network.responseReceived'&&m.params.response.url.startsWith(origin)&&m.params.response.status>=400){missing.push(m.params.response.url+' '+m.params.response.status);}else if(m.method==='Network.requestWillBeSent'){const u=m.params.request.url;if(/^https?:/.test(u)&&!u.startsWith(origin+'/'))external.push(u);}});
+ await cmd('Page.enable');await cmd('DOM.enable');await cmd('Runtime.enable');await cmd('Network.enable');await cmd('Page.setDownloadBehavior',{behavior:'allow',downloadPath:downloads});
  async function evaluate(expression){const r=await cmd('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true,userGesture:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);return r.result?.value;}
  async function nav(file){const url=origin+'/'+file;await cmd('Page.navigate',{url});await until(()=>evaluate('document.readyState==="complete"&&location.href==='+JSON.stringify(url)),'load '+file);await sleep(100);}
  const click=id=>evaluate('document.getElementById('+JSON.stringify(id)+').click()');
  const set=(id,value,event='change')=>evaluate('(()=>{const e=document.getElementById('+JSON.stringify(id)+');if(!e)throw Error("Missing control");e.value='+JSON.stringify(String(value))+';e.dispatchEvent(new Event('+JSON.stringify(event)+',{bubbles:true}));return e.value;})()');
  const text=id=>evaluate('document.getElementById('+JSON.stringify(id)+').textContent');
  async function getDownload(file,action){const dest=path.join(downloads,file);if(fs.existsSync(dest))fs.unlinkSync(dest);await action();await until(()=>fs.existsSync(dest)&&fs.statSync(dest).size>0,'download '+file);return fs.readFileSync(dest,'utf8');}
+ async function chooseFile(id,filename){
+  const {root:doc}=await cmd('DOM.getDocument',{depth:0});
+  const {nodeId}=await cmd('DOM.querySelector',{nodeId:doc.nodeId,selector:'#'+id});
+  assert(nodeId,'Missing file input '+id);
+  await cmd('DOM.setFileInputFiles',{nodeId,files:[filename]});
+  assert(await evaluate('document.getElementById('+JSON.stringify(id)+').files.length===1'),'File input did not receive a local file');
+ }
+ async function key(name,code){await cmd('Input.dispatchKeyEvent',{type:'rawKeyDown',key:name,code:name,windowsVirtualKeyCode:code,nativeVirtualKeyCode:code});await cmd('Input.dispatchKeyEvent',{type:'keyUp',key:name,code:name,windowsVirtualKeyCode:code,nativeVirtualKeyCode:code});}
  const pages=['index.html','landscape.html','history.html','requirements.html','unit-profiles.html','design-workbench.html','evidence-guide.html','evidence-note.html','curriculum-map.html','rotation-feasibility.html','degree-design.html','project-review.html'];
  for(const width of [1280,390]){
   await cmd('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:false});
@@ -79,6 +87,47 @@ async function run(){
  await until(()=>evaluate('document.getElementById("project-title").value==="Fictional integrated project"'),'project restore');
  assert((await text('project-findings')).includes('5 of 5 attached'));
  await click('project-mapping-remove');assert((await text('project-findings')).includes('4 of 5 attached'));
+ // Actual local files via Chromium's file input, not just pasted JSON.
+ await chooseFile('project-mapping-file',path.join(downloads,'curriculum-atlas-map.json'));
+ await evaluate('document.getElementById("project-mapping-load").focus()');
+ await key('Enter',13);
+ await until(()=>evaluate('document.getElementById("project-mapping-status").textContent.includes("Attached")'),'attach map file');
+ assert((await text('project-findings')).includes('5 of 5 attached'));
+ assert.equal(await evaluate('document.activeElement.id'),'project-mapping-load','Keyboard focus after attachment');
+ const invalidFile=path.join(temp,'invalid-map.json');fs.writeFileSync(invalidFile,'{"version":999}');
+ await chooseFile('project-mapping-file',invalidFile);await click('project-mapping-load');
+ await until(()=>evaluate('document.getElementById("project-mapping-message").textContent.includes("Existing attachment unchanged")'),'invalid file handling');
+ const savedMap=JSON.parse(await getDownload('atlas-project-mapping.json',()=>click('project-mapping-save')));assert.deepEqual(savedMap,mapped);
+ await evaluate('document.getElementById("project-restore-file").closest("details").open=true');
+ await chooseFile('project-restore-file',path.join(downloads,'atlas-project-review.json'));
+ await set('project-title','Keep my current title','input');
+ acceptDialog=false;
+ await click('project-restore');
+ await until(()=>evaluate('document.getElementById("project-message").textContent.includes("Restore cancelled")'),'cancel restore');
+ assert.equal(await evaluate('document.getElementById("project-title").value'),'Keep my current title');
+ acceptDialog=true;
+ await click('project-restore');
+ await until(()=>evaluate('document.getElementById("project-title").value==="Fictional integrated project"'),'restore selected file');
+ assert((await text('project-findings')).includes('5 of 5 attached'));
+ // Accessible control names distinguish attachment groups; check keyboard skip link and removal.
+ const ax=await cmd('Accessibility.getFullAXTree');
+ const names=ax.nodes.filter(n=>!n.ignored&&n.role?.value==='button').map(n=>n.name?.value);
+ assert(names.some(n=>n==='Attach / replace: Curriculum map'));
+ assert(names.some(n=>n==='Save attached record: Curriculum map'));
+ assert(names.some(n=>n==='Remove attachment: Curriculum map'));
+ await evaluate('document.getElementById("project-mapping-remove").focus()');await key('Enter',13);
+ assert.equal(await evaluate('document.activeElement.id'),'project-mapping-load','Focus after removing attachment');
+ assert((await text('project-findings')).includes('4 of 5 attached'));
+ await nav('project-review.html');await key('Tab',9);
+ assert(await evaluate('document.activeElement.classList.contains("skip-link")'),'First focus is skip link');
+ await key('Enter',13);
+ assert.equal(await evaluate('document.activeElement.id'),'main-content','Skip link focuses main');
+ await cmd('Emulation.setDeviceMetricsOverride',{width:320,height:900,deviceScaleFactor:1,mobile:false});
+ await nav('project-review.html');
+ const narrow=await evaluate('({width:innerWidth,scroll:document.documentElement.scrollWidth})');
+ assert(narrow.scroll<=narrow.width+3,'Project review narrow-width overflow: '+narrow.scroll);
+ await cmd('Emulation.setDeviceMetricsOverride',{width:1280,height:900,deviceScaleFactor:1,mobile:false});
+ console.log('RELEASE CHECK: actual local file selection, invalid file preservation, cancel/restore, accessible attachment names, keyboard focus and 320px project reflow passed.');
  await nav('index.html');await cmd('Input.dispatchKeyEvent',{type:'rawKeyDown',key:'Tab',code:'Tab',windowsVirtualKeyCode:9,nativeVirtualKeyCode:9});await cmd('Input.dispatchKeyEvent',{type:'keyUp',key:'Tab',code:'Tab',windowsVirtualKeyCode:9,nativeVirtualKeyCode:9});assert(await evaluate('document.activeElement!==document.body&&document.activeElement!==document.documentElement'),'No first keyboard focus target');
  assert.deepEqual(errors,[],'Browser JavaScript exceptions');assert.deepEqual(missing,[],'Missing local HTTP resources');assert.deepEqual(external,[],'Unexpected page-initiated external requests');
  console.log('BROWSER PASS: 12 pages at desktop and 390px; navigation/back, first keyboard focus, comparison save/restore, context handoffs, learning artifact, evidence, focused session, working brief and integrated project bundle downloads/restore; no runtime exceptions, missing local HTTP resources or external requests.');

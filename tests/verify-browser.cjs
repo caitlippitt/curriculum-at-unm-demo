@@ -45,7 +45,7 @@ async function run(){
  }
  async function focus(id){await cmd('Page.bringToFront');const detail=await evaluate('(()=>{const e=document.getElementById('+JSON.stringify(id)+');return {disabled:e.disabled,display:getComputedStyle(e).display,visibility:getComputedStyle(e).visibility,rects:e.getClientRects().length,focus:document.activeElement.id};})()');console.log('RELEASE: focus target',id,detail);assert(!detail.disabled&&detail.rects>0,'Focus target disabled or hidden: '+id);const {root:doc}=await cmd('DOM.getDocument',{depth:0});const {nodeId}=await cmd('DOM.querySelector',{nodeId:doc.nodeId,selector:'#'+id});assert(nodeId,'Missing focus target '+id);try{await cmd('DOM.focus',{nodeId});}catch(e){throw Error('Focus failed for '+id+': '+e.message+' '+JSON.stringify(detail));}await until(()=>evaluate('document.activeElement.id==='+JSON.stringify(id)),'focus '+id);}
  async function key(name,code){const base={key:name,code:name,windowsVirtualKeyCode:code,nativeVirtualKeyCode:code};await cmd('Input.dispatchKeyEvent',name==='Enter'?{...base,type:'keyDown',text:'\r',unmodifiedText:'\r'}:{...base,type:'rawKeyDown'});await cmd('Input.dispatchKeyEvent',{...base,type:'keyUp'});}
- const pages=['index.html','landscape.html','history.html','requirements.html','unit-profiles.html','design-workbench.html','evidence-guide.html','evidence-note.html','curriculum-map.html','rotation-feasibility.html','degree-design.html','project-review.html','faculty-pilot.html'];
+ const pages=['index.html','landscape.html','history.html','requirements.html','unit-profiles.html','design-workbench.html','evidence-guide.html','evidence-note.html','curriculum-map.html','rotation-feasibility.html','degree-design.html','project-review.html','faculty-pilot.html','start-here.html'];
  for(const width of [1280,390]){
   await cmd('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:false});
   for(const file of pages){await nav(file);assert(await evaluate('Boolean(document.querySelector("h1")?.textContent.trim()&&document.getElementById("main-content"))'),file+' missing heading/main');assert(await evaluate('(()=>{const m=document.getElementById("main-content");return !!m.getClientRects().length&&getComputedStyle(m).visibility!=="hidden"&&m.getBoundingClientRect().height>0;})()'),file+' main content is hidden at '+width+'px');const metrics=await evaluate('({width:innerWidth,scroll:document.documentElement.scrollWidth})');if(metrics.scroll>metrics.width+3)overflow.push(file+' at '+width+' px: '+metrics.scroll);const labels=await evaluate('[...document.querySelectorAll("label[for]")].filter(x=>!document.getElementById(x.htmlFor)).map(x=>x.htmlFor)');assert.deepEqual(labels,[],file+' orphan form label');}
@@ -154,10 +154,64 @@ async function run(){
   }
  }
  console.log('PILOT CHECK: both fictional downloads, file restoration, and combined findings passed.');
+
+ // Editable records are saved, validated, and reopened locally in the original source tools.
+ await nav('design-workbench.html');
+ await set('design-unit','Fictional curriculum team','input');await set('design-scope','Illustrative program redesign','input');
+ await set('stage-diagnose-status','Decision documented');
+ await set('stage-diagnose-evidence','Evidence line one\nEvidence line two','input');
+ await set('stage-diagnose-decision','Retain an editable decision','input');
+ await set('session-outcome','A fictional learning outcome','input');await set('session-date','2027-03-01','input');
+ const w=JSON.parse(await getDownload('atlas-design-workbench.json',()=>click('design-record-save')));
+ assert.equal(w.records.diagnose.status,'Decision documented');assert.equal(w.session.date,'2027-03-01');
+ await nav('design-workbench.html');
+ await evaluate('document.getElementById("design-record-file").closest("details").open=true');
+ await chooseFile('design-record-file',path.join(downloads,'atlas-design-workbench.json'));await click('design-record-restore');
+ await until(()=>evaluate('document.getElementById("design-unit").value==="Fictional curriculum team"'),'workbench restore');
+ assert.equal(await evaluate('document.getElementById("stage-diagnose-evidence").value'),'Evidence line one\nEvidence line two');
+ assert.equal(await evaluate('document.getElementById("session-date").value'),'2027-03-01');
+ assert.equal(await evaluate('document.getElementById("stage-diagnose-status").value'),'Decision documented');
+ await set('design-record-text','{"version":999}','input');await click('design-record-restore');
+ await until(()=>evaluate('document.getElementById("design-record-message").textContent.includes("Not restored")'),'reject invalid workbench');
+ assert.equal(await evaluate('document.getElementById("design-unit").value'),'Fictional curriculum team');
+ await nav('evidence-note.html');await set('evidence-question','Fictional evidence question','input');await set('evidence-source','Fictional evidence source','input');await set('evidence-finding','Retain the observed finding','input');
+ const e=JSON.parse(await getDownload('atlas-evidence-note.json',()=>click('evidence-record-save')));
+ await nav('evidence-note.html');await evaluate('document.getElementById("evidence-record-file").closest("details").open=true');
+ await chooseFile('evidence-record-file',path.join(downloads,'atlas-evidence-note.json'));await click('evidence-record-restore');
+ await until(()=>evaluate('document.getElementById("evidence-question").value==="Fictional evidence question"'),'evidence restore');
+ assert.equal(await evaluate('document.getElementById("evidence-finding").value'),'Retain the observed finding');
+ await nav('project-review.html');
+ await evaluate('document.getElementById("project-restore-file").closest("details").open=true');
+ await chooseFile('project-restore-file',path.join(downloads,'pilot-aligned.json'));await click('project-restore');
+ await until(()=>evaluate('document.getElementById("project-title").value.includes("aligned")'),'restore project for typed records');
+ for(const [k,filename] of [['workbench','atlas-design-workbench.json'],['evidence','atlas-evidence-note.json']]){
+  await chooseFile('project-'+k+'-file',path.join(downloads,filename));await click('project-'+k+'-load');
+  await until(()=>evaluate('document.getElementById("project-'+k+'-status").textContent.includes("editable JSON")'),'attach typed '+k);
+ }
+ await click('project-preview');const typedBrief=await evaluate('document.getElementById("project-output").value');
+ for(const v of ['Retain an editable decision','Evidence line two','Fictional evidence source','Retain the observed finding'])assert(typedBrief.includes(v),v);
+ const bundle=JSON.parse(await getDownload('atlas-project-review.json',()=>click('project-save')));
+ assert.equal(bundle.version,2);assert.deepEqual(bundle.artifacts.workbench,w);assert.deepEqual(bundle.artifacts.evidence,e);
+ assert.equal(Object.values(bundle.artifacts).filter(Boolean).length,5);
+ await nav('project-review.html');
+ await evaluate('document.getElementById("project-restore-file").closest("details").open=true');await chooseFile('project-restore-file',path.join(downloads,'atlas-project-review.json'));await click('project-restore');
+ await until(()=>evaluate('document.getElementById("project-workbench-status").textContent.includes("editable JSON")'),'restore full editable project');
+ const returnedWork=JSON.parse(await getDownload('atlas-project-workbench.json',()=>click('project-workbench-save')));
+ const returnedEvidence=JSON.parse(await getDownload('atlas-project-evidence.json',()=>click('project-evidence-save')));
+ assert.deepEqual(returnedWork,w);assert.deepEqual(returnedEvidence,e);
+ await nav('design-workbench.html');await evaluate('document.getElementById("design-record-file").closest("details").open=true');await chooseFile('design-record-file',path.join(downloads,'atlas-project-workbench.json'));await click('design-record-restore');
+ await until(()=>evaluate('document.getElementById("stage-diagnose-decision").value==="Retain an editable decision"'),'reopen retrieved workbench');
+ await set('stage-diagnose-decision','Revised faculty decision','input');
+ const revised=JSON.parse(await getDownload('atlas-design-workbench.json',()=>click('design-record-save')));
+ assert.equal(revised.records.diagnose.decision,'Revised faculty decision');
+ await nav('evidence-note.html');await evaluate('document.getElementById("evidence-record-file").closest("details").open=true');await chooseFile('evidence-record-file',path.join(downloads,'atlas-project-evidence.json'));await click('evidence-record-restore');
+ await until(()=>evaluate('document.getElementById("evidence-source").value==="Fictional evidence source"'),'reopen retrieved evidence');
+ console.log('FULL WORKFLOW CHECK: all five editable artifacts, local restore and revision, combined brief, project round trip and invalid-record protection passed.');
+
  console.log('RELEASE CHECK: actual local file selection, invalid file preservation, cancel/restore, accessible attachment names, keyboard focus and 320px project reflow passed.');
  await nav('index.html');await cmd('Input.dispatchKeyEvent',{type:'rawKeyDown',key:'Tab',code:'Tab',windowsVirtualKeyCode:9,nativeVirtualKeyCode:9});await cmd('Input.dispatchKeyEvent',{type:'keyUp',key:'Tab',code:'Tab',windowsVirtualKeyCode:9,nativeVirtualKeyCode:9});assert(await evaluate('document.activeElement!==document.body&&document.activeElement!==document.documentElement'),'No first keyboard focus target');
  assert.deepEqual(errors,[],'Browser JavaScript exceptions');assert.deepEqual(missing,[],'Missing local HTTP resources');assert.deepEqual(external,[],'Unexpected page-initiated external requests');
- console.log('BROWSER PASS: 13 pages at desktop and 390px; navigation/back, first keyboard focus, comparison save/restore, context handoffs, learning artifact, evidence, focused session, working brief and integrated project bundle downloads/restore; no runtime exceptions, missing local HTTP resources or external requests.');
+ console.log('BROWSER PASS: 14 pages at desktop and 390px; navigation/back, first keyboard focus, comparison save/restore, context handoffs, learning artifact, evidence, focused session, working brief and integrated project bundle downloads/restore; no runtime exceptions, missing local HTTP resources or external requests.');
  console.log(overflow.length?'BROWSER LAYOUT REVIEW: '+overflow.join('; '):'BROWSER LAYOUT: no initial whole-page overflow at tested widths.');
 }
 run().catch(e=>{console.error(e);process.exitCode=1;}).finally(async()=>{try{socket?.close();}catch{}if(child&&!child.killed)child.kill('SIGKILL');server.close();await sleep(100);try{fs.rmSync(temp,{recursive:true,force:true});}catch{}});

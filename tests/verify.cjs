@@ -68,3 +68,21 @@ const workbenchHtml=fs.readFileSync(root+'/design-workbench.html','utf8');
 assert(workbenchHtml.indexOf('src="design-model.js"')<workbenchHtml.indexOf('src="design-workbench.js"'));
 assert(html.split('href="design-workbench.html"').length>=3);
 console.log('Design workbench model, local export and navigation passed.');
+
+/* Action-oriented resources, route integrity, and evidence worksheet. */
+const atlasRoutes=require(root+'/atlas-navigation.js');
+for(const view of atlasRoutes.views){assert.equal(atlasRoutes.fromHash(atlasRoutes.hash(view)),view);assert(ids.includes('hub-'+view));}
+assert.equal(atlasRoutes.fromHash('#main-content'),null);
+assert.equal(atlasRoutes.parent('navigator'),'reviewers');
+assert(app.includes("window.addEventListener('hashchange',applyRoute)")&&app.includes("window.addEventListener('popstate',applyRoute)"));
+assert(html.includes('id="atlas-breadcrumb"')&&html.indexOf('src="atlas-navigation.js"')<html.indexOf('src="catalog-app.js"'));
+const atlasEvidence=require(root+'/evidence-model.js');
+assert.equal(atlasEvidence.groups.length,7);assert.equal(atlasEvidence.fields.length,15);assert.equal(atlasEvidence.completeness({}).total,8);
+assert.equal(atlasEvidence.completeness({uncertainty:'Unknown'}).documented,0);
+assert(atlasEvidence.note({evaluation:'Reassess after implementation'}).includes('Reassess after implementation'));
+assert.equal(fs.readFileSync(root+'/EVIDENCE_NOTE_TEMPLATE.txt','utf8').trimEnd(),atlasEvidence.note({}).trimEnd());
+const atlasTaskPages={'evidence-guide.html':'Use CEDAR to Inform Curricular Planning &amp; Review','evidence-note.html':'Document the Evidence and Rationale for Curricular Change','design-workbench.html':'Guide Your Department Through Curricular Redesign','unit-profiles.html':"Explore Your Department's Curriculum &amp; Academic Offerings",'requirements.html':'Explore Shared Course Requirements Across Academic Programs','history.html':"Examine How UNM's Curriculum Has Evolved"};
+for(const [path,title] of Object.entries(atlasTaskPages)){const page=fs.readFileSync(root+'/'+path,'utf8');assert(page.includes('<h1>'+title+'</h1>'),path);}
+assert(html.includes('Identify the Appropriate Curricular Approval Process')&&html.includes('Develop Effective Curricular Proposals in Kuali'));
+assert(fs.readFileSync(root+'/unit-profiles.html','utf8').includes('<h2>Identify Programs &amp; Courses Affected by Curricular Changes</h2>'));
+console.log('Atlas task titles, evidence worksheet and route checks passed.');

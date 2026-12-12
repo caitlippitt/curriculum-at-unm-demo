@@ -433,3 +433,5 @@ console.log('Persistent baseline/proposal comparison and explicit change review 
 
 // Run a real browser smoke test when a compatible installed browser is available.
 require('node:child_process').execFileSync(process.execPath,[root+'/tests/verify-browser.cjs'],{cwd:root,stdio:'inherit',timeout:180000});
+
+require('./verify-program-directory.cjs');

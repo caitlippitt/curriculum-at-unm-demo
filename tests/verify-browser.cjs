@@ -53,8 +53,8 @@ async function run(){
  await cmd('Emulation.setDeviceMetricsOverride',{width:1280,height:900,deviceScaleFactor:1,mobile:false});
  await nav('index.html');await set('homeCampus','');
  assert.equal(await evaluate('document.querySelectorAll("#homeSummary .atlas-overview-row").length'),12);
- assert(await evaluate('(()=>{const records=window.CurriculumCatalog.records;return [...document.querySelectorAll("#homeSummary .atlas-overview-row")].every(b=>Number(b.querySelector("strong").textContent)===records.filter(r=>r[b.dataset.homeKey]===b.dataset.homeValue).length);})()'));
- for(const [campus,kind,field] of [['Valencia','unit','publicUnit'],['Taos','level','publicLevel']]){
+ assert(await evaluate('(()=>{const records=window.AtlasProgramDirectory;return [...document.querySelectorAll("#homeSummary .atlas-overview-row")].every(b=>Number(b.querySelector("strong").textContent)===records.filter(r=>r[b.dataset.homeKey]===b.dataset.homeValue).length);})()'));
+ for(const [campus,kind,field] of [['UNM-Valencia','unit','publicUnit'],['UNM-Taos','level','publicLevel']]){
   await nav('index.html');await set('homeCampus',campus);
   const selector='#homeSummary [data-home-key="'+kind+'"]';
   const choice=await evaluate('document.querySelector('+JSON.stringify(selector)+').dataset.homeValue');
@@ -65,12 +65,21 @@ async function run(){
   assert.equal(await evaluate('document.getElementById('+JSON.stringify(field)+').value'),choice);
   assert.equal(await evaluate('Number(document.querySelector("#publicStats .public-stat strong").textContent.replace(/,/g,""))'),count);
  }
- await nav('index.html');await set('homeCampus','Albuquerque');await set('hubSearch','Geography','input');await click('hubSearchGo');
+ await nav('index.html');await set('homeCampus','Main + North Campus');await set('hubSearch','Geography','input');await click('hubSearchGo');
  await until(()=>evaluate('location.hash==="#view=workspace"'),'dashboard search');
  assert.equal(await evaluate('document.getElementById("publicQ").value'),'Geography');
- assert.equal(await evaluate('document.getElementById("publicCampus").value'),'Albuquerque');
+ assert.equal(await evaluate('document.getElementById("publicCampus").value'),'Main + North Campus');
  assert(await evaluate('document.querySelectorAll("#publicResults .public-record").length>0'));
- console.log('DASHBOARD CHECK: directory source counts, campus filters, chart drill-down and search passed.');
+ await set('publicLevel','Undergraduate degrees');
+ const geo=await evaluate('window.AtlasProgramDirectory.find(r=>r.id==="868266ab8d980aa6")');
+ assert(geo&&geo.direct&&geo.catalog==='https://catalog.unm.edu/#/programs/rJxaQlQci5');
+ assert(await evaluate('[...document.getElementById("publicProgram").options].some(o=>o.value==="868266ab8d980aa6")'),'BS Geography available in scoped selector');
+ assert.equal(await set('publicProgram',geo.id),geo.id);
+ assert.equal(await evaluate('document.getElementById("publicProgramOpen").getAttribute("href")'),'workspace/#program='+geo.id);
+ assert.equal(await evaluate('document.getElementById("publicProgramCatalog").getAttribute("href")'),geo.catalog);
+ assert(await evaluate('!document.querySelector("[data-compare],#compareView")'),'Comparison must not be a directory action');
+ assert(await evaluate('[...document.querySelectorAll("#publicResults .public-record h3 a")].some(a=>a.getAttribute("href")==="https://catalog.unm.edu/#/programs/rJxaQlQci5")'),'Program name links directly to published requirements');
+ console.log('DASHBOARD CHECK: source counts, campus filters, chart drill-down, program dropdown and requirements-first links passed.');
  await nav('index.html#view=plan');assert(await evaluate('document.documentElement.dataset.reviewReady==="true"&&getComputedStyle(document.getElementById("hub-plan")).display!=="none"'));
  await evaluate('document.querySelector(\'#hub-nav [data-hub="collaboration"]\').click()');await until(()=>evaluate('location.hash==="#view=collaboration"'),'direct route');await evaluate('history.back()');await until(()=>evaluate('location.hash==="#view=plan"'),'browser back route');
  await nav('degree-design.html');await click('degree-example');await until(()=>evaluate('document.getElementById("degree-program").value==="Fictional degree design"'),'example load');

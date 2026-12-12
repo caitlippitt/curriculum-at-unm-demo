@@ -51,6 +51,26 @@ async function run(){
   for(const file of pages){await nav(file);assert(await evaluate('Boolean(document.querySelector("h1")?.textContent.trim()&&document.getElementById("main-content"))'),file+' missing heading/main');assert(await evaluate('(()=>{const m=document.getElementById("main-content");return !!m.getClientRects().length&&getComputedStyle(m).visibility!=="hidden"&&m.getBoundingClientRect().height>0;})()'),file+' main content is hidden at '+width+'px');const metrics=await evaluate('({width:innerWidth,scroll:document.documentElement.scrollWidth})');if(metrics.scroll>metrics.width+3)overflow.push(file+' at '+width+' px: '+metrics.scroll);const labels=await evaluate('[...document.querySelectorAll("label[for]")].filter(x=>!document.getElementById(x.htmlFor)).map(x=>x.htmlFor)');assert.deepEqual(labels,[],file+' orphan form label');}
  }
  await cmd('Emulation.setDeviceMetricsOverride',{width:1280,height:900,deviceScaleFactor:1,mobile:false});
+ await nav('index.html');await set('homeCampus','');
+ assert.equal(await evaluate('document.querySelectorAll("#homeSummary .atlas-overview-row").length'),12);
+ assert(await evaluate('(()=>{const records=window.CurriculumCatalog.records;return [...document.querySelectorAll("#homeSummary .atlas-overview-row")].every(b=>Number(b.querySelector("strong").textContent)===records.filter(r=>r[b.dataset.homeKey]===b.dataset.homeValue).length);})()'));
+ for(const [campus,kind,field] of [['Valencia','unit','publicUnit'],['Taos','level','publicLevel']]){
+  await nav('index.html');await set('homeCampus',campus);
+  const selector='#homeSummary [data-home-key="'+kind+'"]';
+  const choice=await evaluate('document.querySelector('+JSON.stringify(selector)+').dataset.homeValue');
+  const count=await evaluate('Number(document.querySelector('+JSON.stringify(selector+' strong')+').textContent)');
+  await evaluate('document.querySelector('+JSON.stringify(selector)+').click()');
+  await until(()=>evaluate('location.hash==="#view=workspace"'),'dashboard drill-down '+kind);
+  assert.equal(await evaluate('document.getElementById("publicCampus").value'),campus);
+  assert.equal(await evaluate('document.getElementById('+JSON.stringify(field)+').value'),choice);
+  assert.equal(await evaluate('Number(document.querySelector("#publicStats .public-stat strong").textContent.replace(/,/g,""))'),count);
+ }
+ await nav('index.html');await set('homeCampus','Albuquerque');await set('hubSearch','Geography','input');await click('hubSearchGo');
+ await until(()=>evaluate('location.hash==="#view=workspace"'),'dashboard search');
+ assert.equal(await evaluate('document.getElementById("publicQ").value'),'Geography');
+ assert.equal(await evaluate('document.getElementById("publicCampus").value'),'Albuquerque');
+ assert(await evaluate('document.querySelectorAll("#publicResults .public-record").length>0'));
+ console.log('DASHBOARD CHECK: directory source counts, campus filters, chart drill-down and search passed.');
  await nav('index.html#view=plan');assert(await evaluate('document.documentElement.dataset.reviewReady==="true"&&getComputedStyle(document.getElementById("hub-plan")).display!=="none"'));
  await evaluate('document.querySelector(\'#hub-nav [data-hub="collaboration"]\').click()');await until(()=>evaluate('location.hash==="#view=collaboration"'),'direct route');await evaluate('history.back()');await until(()=>evaluate('location.hash==="#view=plan"'),'browser back route');
  await nav('degree-design.html');await click('degree-example');await until(()=>evaluate('document.getElementById("degree-program").value==="Fictional degree design"'),'example load');

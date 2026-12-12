@@ -14,7 +14,7 @@ const stages=[
     "output": "A concise problem statement, a source-linked evidence summary, and an agreed faculty discussion plan.",
     "resources": [
       [
-        "Explore public unit profiles",
+        "Academic-unit profiles",
         "unit-profiles.html"
       ],
       [
@@ -89,7 +89,7 @@ const stages=[
     "output": "A draft requirement structure, a prerequisite map, and sample first-time and transfer student pathways. Verify credit and policy constraints against current institutional sources.",
     "resources": [
       [
-        "Design Degree Requirements & Evaluate Student Pathways",
+        "Degree design & pathways",
         "degree-design.html"
       ],
       [
@@ -118,7 +118,7 @@ const stages=[
     "output": "A course rotation and capacity check with alternate scenarios, resource assumptions, and unresolved risks.",
     "resources": [
       [
-        "Evaluate Course Rotation & Instructional Feasibility",
+        "Course rotation & resources",
         "rotation-feasibility.html"
       ],
       [
@@ -160,7 +160,7 @@ const stages=[
     "output": "An affected-unit and consultation record, including issues raised, responses, and actions to resolve outstanding dependencies.",
     "resources": [
       [
-        "Course-change evidence lookup",
+        "Course change impact",
         "unit-profiles.html#courseImpact"
       ],
       [

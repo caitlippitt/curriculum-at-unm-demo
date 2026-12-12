@@ -73,6 +73,12 @@ async function run(){
  console.log('DASHBOARD CHECK: directory source counts, campus filters, chart drill-down and search passed.');
  await nav('index.html#view=plan');assert(await evaluate('document.documentElement.dataset.reviewReady==="true"&&getComputedStyle(document.getElementById("hub-plan")).display!=="none"'));
  await evaluate('document.querySelector(\'#hub-nav [data-hub="collaboration"]\').click()');await until(()=>evaluate('location.hash==="#view=collaboration"'),'direct route');await evaluate('history.back()');await until(()=>evaluate('location.hash==="#view=plan"'),'browser back route');
+ await nav('unit-profiles.html');assert.equal(await evaluate('document.getElementById("connection-edition").value'),'2026');assert((await text('connection-coverage')).includes('42 distinct program records'));
+ assert(await evaluate('document.querySelectorAll("#connection-bars details").length>0'));
+ await evaluate('document.querySelector("#connection-bars summary").click()');assert(await evaluate('document.querySelector("#connection-bars details").open&&document.querySelector("#connection-bars details a").href.startsWith("https://")'));
+ await set('connection-edition','2025');assert((await text('connection-bars')).includes('not captured'));assert.equal(await evaluate('document.querySelectorAll("#connection-bars details").length'),0);
+ await set('connection-edition','2022');await set('connection-unit','Earth & Planetary Sciences');assert((await text('connection-bars')).includes('Chemistry & Chemical Biology'));
+ await set('connection-edition','2026');await set('connection-unit','Geography & Environmental Studies');assert((await text('connection-bars')).includes('unknown, not absent'));
  await nav('degree-design.html');await click('degree-example');await until(()=>evaluate('document.getElementById("degree-program").value==="Fictional degree design"'),'example load');
  await click('degree-baseline');await set('c3-credits',4);assert((await text('degree-changes')).includes('EX 210'));
  const comparison=JSON.parse(await getDownload('atlas-degree-comparison.json',()=>click('degree-save-comparison')));assert.equal(comparison.baseline.courses[2].credits,3);assert.equal(comparison.proposal.courses[2].credits,4);

@@ -180,3 +180,5 @@ html[data-atlas-hub="true"] .atlas-contours{color:#fff;opacity:.20}
 html[data-atlas-hub="true"] .atlas-header{border-bottom:4px solid var(--atlas-gold)}
 .err{color:var(--cherry)}
 @media(max-width:470px){.atlas-overview-row{font-size:13px}}
+
+.public-program-picker{margin:20px 0;padding:16px;border:1px solid #d9dadd;border-radius:8px;background:#fff;display:grid;gap:10px}.public-program-picker label{display:block;font-weight:600;min-width:0}.public-program-picker select{display:block;width:100%;max-width:100%;min-width:0;min-height:44px;margin-top:5px}.public-degree-action{display:inline-block;background:#00565e;color:#fff!important;padding:10px 14px;border-radius:5px;font-weight:600;text-decoration:none}.public-degree-action[hidden],#publicProgramCatalog[hidden]{display:none}.public-degree-action:focus-visible{outline:3px solid #007a86;outline-offset:3px}.public-record h3 a{color:#00565e}.public-filters label{min-width:0}.public-filters select{max-width:100%}

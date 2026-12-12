@@ -1,0 +1,23 @@
+
+/* Shared Atlas presentation, aligned to the reconciled local review. */
+:root{--atlas-deep:#00565e;--atlas-teal:#007a86;--atlas-gold:#d6a461;--atlas-paper:#f7f6f2;--atlas-pale:#eaf3f3;--atlas-line:#d8dfdc;--atlas-font:system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif}
+body{background:var(--atlas-paper);font:16px/1.5 var(--atlas-font);color:#25252a}
+.atlas-unified-header{background:var(--atlas-deep);color:#fff;border:0;border-bottom:5px solid var(--atlas-gold);position:relative;overflow:hidden;padding:26px 28px 24px}
+.atlas-unified-header:after{content:'';position:absolute;width:550px;height:380px;right:-110px;top:-145px;border-radius:43% 57% 61% 39%;background:repeating-radial-gradient(ellipse at 45% 52%,transparent 0,transparent 15px,#ffffff16 16px,#ffffff16 17px);pointer-events:none}
+.atlas-unified-inner{max-width:1210px;margin:auto;position:relative;z-index:1}
+.atlas-unified-header .atlas-unified-eyebrow{font-size:12px;line-height:1.5;text-transform:uppercase;letter-spacing:.12em;font-weight:650;color:#fff}
+.atlas-unified-header h1,.atlas-unified-title{font-size:clamp(28px,4vw,43px);font-weight:690;letter-spacing:-.035em;margin:5px 0;line-height:1.12;color:#fff}
+.atlas-unified-title a{color:#fff;text-decoration:none}.atlas-unified-title a:hover{color:#fff;text-decoration:underline}
+.atlas-unified-header p{max-width:800px;margin:8px 0 0;font-size:17px;color:#fff}
+body>nav.atlas-context-nav,body>nav#hub-nav{box-sizing:border-box;background:#fff;border-bottom:1px solid var(--atlas-line);padding:0 max(16px,calc((100vw - 1208px)/2));margin:0;gap:0;display:flex;flex-wrap:wrap}
+body>nav.atlas-context-nav a,body>nav#hub-nav button{border:0;border-radius:0;background:transparent;min-height:44px;padding:12px 15px;border-bottom:3px solid transparent;text-decoration:none;font-size:14px;font-weight:650;color:var(--atlas-deep)}
+body>nav.atlas-context-nav a:hover,body>nav#hub-nav button:hover{background:var(--atlas-pale);border-bottom-color:var(--atlas-teal)}
+body>nav#hub-nav button[aria-current=page],body>nav.atlas-context-nav a[aria-current=page]{background:var(--atlas-pale);border-bottom-color:var(--atlas-teal)}
+main{max-width:1240px;margin:auto;padding:24px 20px 48px}
+.atlas-page-heading{margin:0 0 18px}.atlas-page-heading h1{font-size:clamp(24px,3vw,32px);line-height:1.2;letter-spacing:-.025em;color:var(--atlas-deep);margin:0 0 5px}.atlas-page-heading p{color:#5d6666;margin:0}
+.atlas-topic-links{display:flex;gap:8px 20px;flex-wrap:wrap;margin:15px 0}
+.atlas-evidence-compact .atlas-tools{display:block}.atlas-evidence-compact .atlas-evidence-card{display:grid;grid-template-columns:minmax(180px,1fr) minmax(200px,1.15fr) minmax(150px,.85fr);gap:12px;padding:13px 0;border:0;border-bottom:1px solid var(--atlas-line);border-radius:0;align-items:start}
+.atlas-evidence-compact .atlas-evidence-card:last-child{border:0}.atlas-evidence-compact .atlas-evidence-card h3{margin:0;font-size:15px;line-height:1.4}.atlas-evidence-compact .atlas-evidence-card p{margin:0;font-size:14px;line-height:1.5}
+.atlas-note-core .evidence-field{margin:16px 0}.atlas-note-extra{border-top:1px solid var(--atlas-line);padding:12px 0;margin:12px 0}.atlas-note-extra summary{font-weight:600;color:var(--atlas-deep);cursor:pointer}
+.atlas-plain-review ul{padding-left:20px;line-height:1.6}.atlas-plain-review h3{margin-top:14px}.atlas-plain-review{border-bottom:1px solid var(--atlas-line);padding-bottom:12px}
+@media(max-width:760px){.atlas-unified-header{padding:22px 18px}.atlas-unified-header p{font-size:15px}main{padding:14px 12px 30px}.atlas-evidence-compact .atlas-evidence-card{display:block}.atlas-evidence-compact .atlas-evidence-card p{margin:5px 0}body>nav.atlas-context-nav a,body>nav#hub-nav button{padding:10px 9px;font-size:13px}body>nav#hub-nav:not(.mobile-open){display:none}}

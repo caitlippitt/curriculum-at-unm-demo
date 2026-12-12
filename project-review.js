@@ -8,16 +8,16 @@ const label=(txt,id)=>{const n=el('label',txt,'design-stage-label');n.htmlFor=id
 function meta(){state.title=$('project-title').value;state.notes=$('project-notes').value;}
 function invalidate(){ $('project-output').value='';}
 function showMessage(s){$('project-message').textContent=s;}
-function info(k){const a=state.artifacts[k];return a?(typeof a==='string'?'Attached; readable note (not editable worksheet state).':'Attached; editable JSON working record. ')+ 'Source supplied by user.':'Not attached.';}
+function info(k){const a=state.artifacts[k];return a?(typeof a==='string'?'Attached; readable note (not editable worksheet state).':'Attached; editable JSON working record. ')+ '':'Not attached.';}
 function update(){
  meta();invalidate();const q=M.review(state),host=$('project-findings');host.replaceChildren();
  const stats=el('div',null,'project-stat');
  const card=(heading,body)=>{const c=el('div');c.append(el('strong',heading),el('span',body));stats.append(c);};
- card('Artifacts',M.fields.filter(([k])=>state.artifacts[k]).length+' of '+M.fields.length+' attached');
+ card('Saved records',M.fields.filter(([k])=>state.artifacts[k]).length+' of '+M.fields.length+' attached');
  card('Degree design',q.degree?q.degree.total.known+' known unique credits; '+q.degree.conflicts+' modeled conflicts; '+q.degree.reviews+' review items':'Not attached');
  card('Learning alignment',q.mapping?q.mapping.length+' outcomes; '+q.mapping.reduce((n,o)=>n+o.evidence.length,0)+' candidate course/outcome artifacts':'Not attached');
  card('Rotation',q.rotation?q.rotation.conflicts+' modeled conflicts; '+q.rotation.reviews+' review items':'Not attached');
- host.append(stats,el('h3','Reconciliation and open questions'));
+ host.append(stats,el('h3','Questions to discuss'));
  if(q.issues.length){const list=el('ul',null,'project-findings');for(const i of q.issues)list.append(el('li',i.area+': '+i.message));host.append(list);}
  else host.append(el('p','No differences flagged by these limited checks. Verify all source assumptions and requirements independently.'));
  if(q.mapping?.length){const details=el('details',null,'project-summary');details.append(el('summary','Review candidate assessment evidence'));const ul=el('ul',null,'project-findings');for(const o of q.mapping){const li=el('li',(o.label||'Unnamed outcome')+' — '+(o.statement||'No statement')+'; required I/R/D '+[o.required.I,o.required.R,o.required.D].join('/')+'.');const nested=el('ul');for(const e of o.evidence)nested.append(el('li',e.course+' · '+e.role+' · '+e.artifact));if(!o.evidence.length)nested.append(el('li','No demonstration artifact entered.'));li.append(nested);ul.append(li);}details.append(ul);host.append(details);}
@@ -28,7 +28,7 @@ function update(){
 async function readFile(file,limit){if(file.size>limit*4)throw Error('File exceeds the local size limit.');const value=await file.text();if(value.length>limit)throw Error('File exceeds the local size limit.');return value;}
 for(const [k,title,type,href] of M.fields){
  const isMixed=type==='mixed';
- const panel=el('div',null,'project-attachment'),heading=el('h3',title),link=el('a','Open source tool in a new tab');link.href=href;link.target='_blank';link.rel='noopener noreferrer';const status=el('p','Not attached.','muted');status.id='project-'+k+'-status';heading.id='project-'+k+'-heading';panel.setAttribute('role','group');panel.setAttribute('aria-labelledby',heading.id);link.setAttribute('aria-label','Open source tool in a new tab: '+title);
+ const panel=el('div',null,'project-attachment'),heading=el('h3',title),link=el('a','Open planning tool');link.href=href;link.target='_blank';link.rel='noopener noreferrer';const status=el('p','Not attached.','muted');status.id='project-'+k+'-status';heading.id='project-'+k+'-heading';panel.setAttribute('role','group');panel.setAttribute('aria-labelledby',heading.id);link.setAttribute('aria-label','Open source tool in a new tab: '+title);
  const file=el('input');file.id='project-'+k+'-file';file.type='file';file.setAttribute('aria-describedby',status.id);file.accept=isMixed?'.json,.md,.txt,application/json,text/plain,text/markdown':'.json,application/json';
  const details=el('details'),summary=el('summary','Or paste saved contents'),paste=el('textarea',null,'project-input');paste.id='project-'+k+'-paste';paste.rows=4;paste.maxLength=type==='json'?M.maxJson:M.maxText;details.append(summary);const format=el('select');format.id='project-'+k+'-format';if(isMixed){for(const [v,t] of [['auto','Detect JSON or text'],['json','Editable JSON working copy'],['text','Readable text or Markdown']]){const option=el('option',t);option.value=v;format.append(option);}details.append(label('Pasted record format',format.id),format);}details.append(label('Saved '+(isMixed?'JSON or text':'JSON')+' contents',paste.id),paste);
  const buttons=el('div',null,'design-actions'),load=el('button','Attach / replace'),remove=el('button','Remove attachment');load.id='project-'+k+'-load';remove.id='project-'+k+'-remove';load.type=remove.type='button';const msg=el('p');msg.id='project-'+k+'-message';msg.setAttribute('role','status');const save=el('button','Save attached record');save.type='button';save.id='project-'+k+'-save';for(const [button,name] of [[load,'Attach / replace'],[remove,'Remove attachment'],[save,'Save attached record']])button.setAttribute('aria-label',name+': '+title);buttons.append(load,remove,save);

@@ -1,0 +1,2 @@
+/* Shared presentation copy for all public companion pages. */
+(function(){'use strict';const brand={"eyebrow":"Understand our collective curriculum.","title":"Curriculum Atlas at UNM","intro":"Explore connections across academic units and support informed, intentional, and collaborative curricular design, development, and review."};for(const node of document.querySelectorAll('[data-atlas-brand]')){const key=node.dataset.atlasBrand;if(Object.hasOwn(brand,key))node.textContent=brand[key];}})();

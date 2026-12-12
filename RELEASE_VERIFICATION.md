@@ -54,6 +54,21 @@ Rechecked the remaining 17 historical pilot records against their linked 2022–
 
 The audit does not certify catalog completeness, advising eligibility, current offerings or the other 433 directory listings outside the Geography directory spot check. Historical requirement scopes differ; interpret shared-course counts accordingly.
 
+## Current catalog projection consistency (December 12, 2026)
+
+The current public directory and the 2026–2027 historical projection were compared at commit `c7c890e5f4b5c6b053986537861bb4050ced1660`. All 978 entries match by campus, whitespace-normalized published title, concentration parent and record type; Main + North Campus program/parent catalog identifiers also match. The comparison preserves multiplicity rather than collapsing duplicate labels. The results are:
+
+| Campus | Program records | Concentrations | Directory entries |
+| --- | ---: | ---: | ---: |
+| Main + North Campus | 461 | 369 | 830 |
+| UNM-Gallup | 40 | 0 | 40 |
+| UNM-Los Alamos | 27 | 5 | 32 |
+| UNM-Taos | 32 | 4 | 36 |
+| UNM-Valencia | 40 | 0 | 40 |
+| Total | 600 | 378 | 978 |
+
+The latest pre-change [public checks](https://github.com/caitlippitt/curriculum-at-unm-demo/actions/runs/49026952000) and [Pages deployment](https://github.com/caitlippitt/curriculum-at-unm-demo/actions/runs/49026951145) passed for this commit, including the public deep-link fallback. This cross-projection comparison checks the consistency of two public representations of the same inventory; it is not an independent source audit, verification of individual course requirements, or validation of a private archive. The older 439-record spot check above remains a separate legacy scope.
+
 ## License and provenance
 
 The CEDAR MIT notice in [ACKNOWLEDGMENTS.md](ACKNOWLEDGMENTS.md) matches upstream LICENSE (Git blob fc8a083180aafedb08a8ff180bf5a2ccfe4373b3). This is not a complete code-provenance audit. Atlas's original project license remains a separate owner decision; a software license does not authorize distribution of protected data.

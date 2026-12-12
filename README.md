@@ -34,12 +34,11 @@ Resources & Evidence and About & Acknowledgments connect these pathways to CEDAR
 
 ## Data scope
 
-- Reviewed December 10, 2026. Source names and URLs are stored with the data in catalog-data.js and displayed for each listing.
-- 439 source listings across 5 campus groups. These are listings, not an authoritative count of distinct credentials or active programs. They include published award variants, concentration options, minors, certificates and directory listings with an unspecified award.
-- The 2026–2027 admissions application provides undergraduate major names, not all exact degree variants. The A&S program directory and Fine Arts and Geography pages supply additional details. The Graduate Studies directory supplies graduate awards, and campus websites provide branch program listings. Los Alamos coverage is partial and derived from individual program pages; its full program finder was not available as readable text. Not all campus, college, certificate, minor or concentration options have been reconciled against the current catalog.
-- The official UNM Catalog and Degree Roadmaps remain authoritative. Unknown information is not invented; no live or inferred Kuali proposal status, headcount, comprehensive current course-level requirements, historical activation dates, CIP code or redundancy classification is supplied.
-- All source material reproduced in the dataset is factual identifiers and labels rather than institutional program descriptions. No original institutional exports, student records, unpublished proposals or confidential working-group materials are included.
-- The planning and field-example pages retain explicitly illustrative educational examples; dates and workflow information link to official sources. File imports have been removed from this public version.
+- The current public program directory uses the 2026–2027 catalog inventory (source date December 9, 2026): 600 published program/credential records and 378 embedded concentration records, or 978 directory entries in total. The 600 include 163 undergraduate degrees, 143 graduate/professional degrees and education specialist records, 125 minors, 122 certificates, 45 shared-credit/dual-degree pathways and two university-wide requirement records. These are catalog observations, not an institutional count of active credentials or admissions availability.
+- All five published campus catalogs are included by default. Main + North Campus has 461 program records and 369 concentrations; Gallup has 40 and zero, Los Alamos 27 and five, Taos 32 and four, and Valencia 40 and zero, respectively. Campus filters narrow the directory. The 2026–2027 directory and historical inventory agree on all 978 campus, title and parent identities, including the Main + North Campus catalog identifiers.
+- `program-directory-data.js` supplies the current directory; `catalog-data.js` retains the earlier 439 source-listing pilot for legacy source-linked tools. These are different datasets and must not be combined or treated as equivalent counts. Course-level inventories remain reconstructed and provisional; see [historical methodology](HISTORY.md).
+- The public directory includes published titles, awards, recorded academic affiliations and source links. Main + North Campus entries link to their published program or parent catalog pages; branch records link to their campus catalogs. The full editable workspace requires the user's existing local archive or saved workspace. No private requirement text, raw institutional exports, unpublished proposals or personal working records are included in the public release.
+- The official UNM Catalog and Degree Roadmaps remain authoritative. Planning examples are illustrative. Local planning records may be imported or exported by supported tools; they do not submit proposals or change institutional records.
 
 ## Development
 
@@ -51,7 +50,7 @@ The design and implementation strategy of Fred Gibbs and the CEDAR project contr
 
 ## Historical curriculum
 
-See [historical methodology](HISTORY.md) and `history.html`. The central catalog summary pilot compares 2021–2022 and 2022–2023; later snapshots are explicitly not extracted. Its counts must not be mixed with the current directory's different scope.
+See [historical methodology](HISTORY.md) and `history.html` for the reconciled program and concentration inventories for 2023–2024 through 2026–2027 across five campus catalogs. Course counts are provisional. The earlier central-summary comparison (2021–2022 and 2022–2023) remains at `history-summary.html`; its narrower counts must not be mixed with the later inventory.
 
 ## Curriculum landscape
 

@@ -1,1 +1,11 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');const sb={window:{}};vm.runInNewContext(fs.readFileSync('program-directory-data.js','utf8'),sb);const r=sb.window.AtlasProgramDirectory;assert.equal(r.length,978);assert.equal(new Set(r.map(x=>x.id)).size,978);assert.equal(r.filter(x=>x.level==='Concentrations').length,378);assert.equal(r.filter(x=>x.level==='Minors').length,125);assert.equal(new Set(r.map(x=>x.campus)).size,5);for(const x of r){assert(/^[a-f0-9]{16}$/.test(x.id));assert.deepEqual(Object.keys(x).sort(),['award','campus','catalog','department','direct','id','level','name','parent','unit'].sort());assert(new URL(x.catalog).hostname.endsWith('.unm.edu'));}const bs=r.find(x=>x.id==='868266ab8d980aa6');assert.equal(bs.catalog,'https://catalog.unm.edu/#/programs/rJxaQlQci5');assert.equal(bs.level,'Undergraduate degrees');const app=fs.readFileSync('catalog-app.js','utf8'),html=fs.readFileSync('index.html','utf8');assert(!app.includes('data-compare=')&&!html.includes('id="compareView"'));assert(html.includes('id="publicProgram"'));console.log('Published program directory, catalog link, coverage and direct navigation checks passed.');
+
+/* Guard against silent drift between the current directory and historical projection. */
+vm.runInNewContext(fs.readFileSync('history-inventory-data.js','utf8'),sb);
+const inventory=sb.window.AtlasHistoricalInventory;
+const latest=inventory.years['2026'].listings.map(i=>inventory.rows[i]);
+const normalize=s=>String(s||'').replace(/\s+/g,' ').trim();
+const publicKey=x=>JSON.stringify([x.campus,normalize(x.name),normalize(x.parent),x.level==='Concentrations',x.campus==='Main + North Campus'?new URL(x.catalog).hash.replace(/^#\/programs\//,''):'']);
+const historyKey=x=>JSON.stringify([inventory.campuses[x[0]],normalize(x[2]),normalize(x[3]),inventory.categories[x[1]]==='Concentration',inventory.campuses[x[0]]==='Main + North Campus'?x[4]:'']);
+assert.deepEqual(Array.from(r,publicKey).sort(),Array.from(latest,historyKey).sort(),'Current directory and latest historical inventory must have identical published listing multisets');
+console.log('Current directory and latest historical inventory agree on all published listing identities and Main + North Campus catalog identifiers.');

@@ -27,5 +27,11 @@ function groupCounts(rows,field){const m=new Map();for(const r of rows)m.set(r[f
 function topicRows(rows,topic){return rows.filter(r=>classify(r.name).some(t=>t.id===topic));}
 function topicSummary(rows){return TOPICS.map(t=>({...t,count:topicRows(rows,t.id).length}));}
 function compare(a,b){const x=new Map(topicSummary(a).map(t=>[t.id,t.count])),y=new Map(topicSummary(b).map(t=>[t.id,t.count]));const names=new Set(a.map(r=>norm(r.name)));const sharedTitles=[...new Set(b.map(r=>norm(r.name)).filter(n=>names.has(n)))].sort();return {sharedTopics:TOPICS.map(t=>({...t,a:x.get(t.id),b:y.get(t.id)})).filter(t=>t.a>0&&t.b>0),sharedTitles};}
-const api={TOPICS,norm,classify,entityKey,filterRows,entities,groupCounts,topicRows,topicSummary,compare};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.CurriculumLandscape=api;
+// Denominator is every published listing in the unit's selected scope, including unmatched titles.
+function compareTopicComposition(a,b,{includeAll=false}={}){
+ const left=topicSummary(a),right=topicSummary(b);
+ return left.map((t,i)=>({id:t.id,label:t.label,a:t.count,b:right[i].count,totalA:a.length,totalB:b.length,shareA:a.length?t.count/a.length:null,shareB:b.length?right[i].count/b.length:null}))
+  .filter(t=>includeAll?t.a>0||t.b>0:t.a>0&&t.b>0);
+}
+const api={TOPICS,norm,classify,entityKey,filterRows,entities,groupCounts,topicRows,topicSummary,compare,compareTopicComposition};if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.CurriculumLandscape=api;
 })(typeof window==='undefined'?globalThis:window);

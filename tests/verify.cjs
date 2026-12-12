@@ -90,10 +90,10 @@ assert.equal(atlasEvidence.groups.length,7);assert.equal(atlasEvidence.fields.le
 assert.equal(atlasEvidence.completeness({uncertainty:'Unknown'}).documented,0);
 assert(atlasEvidence.note({evaluation:'Reassess after implementation'}).includes('Reassess after implementation'));
 assert.equal(fs.readFileSync(root+'/EVIDENCE_NOTE_TEMPLATE.txt','utf8').trimEnd(),atlasEvidence.note({}).trimEnd());
-const atlasTaskPages={'evidence-guide.html':'Use CEDAR to Inform Curricular Planning &amp; Review','evidence-note.html':'Document the Evidence and Rationale for Curricular Change','design-workbench.html':'Guide Your Department Through Curricular Redesign','unit-profiles.html':"Explore Your Department's Curriculum &amp; Academic Offerings",'requirements.html':'Explore Shared Course Requirements Across Academic Programs','history.html':"Examine How UNM's Curriculum Has Evolved"};
+const atlasTaskPages={"evidence-guide.html":"Evidence guide","evidence-note.html":"Evidence &amp; decisions","design-workbench.html":"Faculty design workbench","unit-profiles.html":"Academic-unit profiles","requirements.html":"Shared course requirements","history.html":"Curriculum over time","landscape.html":"Curricular landscape","curriculum-map.html":"Curriculum mapping","rotation-feasibility.html":"Course rotation &amp; resources","degree-design.html":"Degree design &amp; pathways","project-review.html":"Curricular review brief","faculty-pilot.html":"Practice with Atlas","start-here.html":"Using Atlas"};
 for(const [path,title] of Object.entries(atlasTaskPages)){const page=fs.readFileSync(root+'/'+path,'utf8');assert(page.includes('<h1>'+title+'</h1>'),path);}
-assert(html.includes('Identify the Appropriate Curricular Approval Process')&&html.includes('Develop Effective Curricular Proposals in Kuali'));
-assert(fs.readFileSync(root+'/unit-profiles.html','utf8').includes('<h2>Identify Programs &amp; Courses Affected by Curricular Changes</h2>'));
+assert(html.includes('Approval process')&&html.includes('Proposal examples'));
+assert(fs.readFileSync(root+'/unit-profiles.html','utf8').includes('<h2>Course change impact</h2>'));
 console.log('Atlas task titles, evidence worksheet and route checks passed.');
 
 /* Faculty-authored curriculum mapping: role-sensitive coverage and safe export. */
@@ -416,6 +416,19 @@ console.log('Persistent baseline/proposal comparison and explicit change review 
   for(const [,href] of content.matchAll(/(?:href|src)="((?!https?:|#|mailto:)[^"#]+)(?:#[^"]*)?"/g))assert(fs.existsSync(root+'/'+href),'Missing local resource '+page+': '+href);
  }
  console.log('Full worksheet round trip passed: typed workbench/evidence records, legacy note compatibility, validation and consistent navigation.');
+}
+
+/* Curriculum-first dashboard retains data, navigation and all four work areas. */
+{
+ const home=html.slice(html.indexOf('id="hub-home"'),html.indexOf('id="hub-explore"'));
+ assert(home.includes('id="homeCampus"')&&home.includes('id="homeSummary"'));
+ assert(app.includes('By academic area')&&app.includes('By program & credential type'));
+ assert(!home.includes('atlas-card-marker')&&!home.includes('Faculty preview')&&!home.includes('Use CEDAR to understand'));
+ assert(home.indexOf('id="homeSummary"')<home.indexOf('class="atlas-home-pathways"'));
+ assert.deepEqual([...home.matchAll(/<h4><button type="button" data-hub="([^"]+)"/g)].map(m=>m[1]),['explore','plan','collaboration','reviewers']);
+ for(const path of ['design-workbench.html','degree-design.html','curriculum-map.html','rotation-feasibility.html','project-review.html','unit-profiles.html','requirements.html','landscape.html','history.html'])assert(home.includes('href="'+path+'"')||home.includes('href="'+path+'#'),path+' missing from dashboard');
+ assert.deepEqual([...nav.matchAll(/<button[^>]*>([^<]+)<\/button>/g)].map(m=>m[1]),['Home','Explore','Design','Collaborate','Review','Resources','About']);
+ console.log('Curriculum-first dashboard, shorter titles and four work areas passed.');
 }
 
 // Run a real browser smoke test when a compatible installed browser is available.

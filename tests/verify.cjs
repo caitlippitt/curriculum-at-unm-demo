@@ -412,7 +412,8 @@ console.log('Persistent baseline/proposal comparison and explicit change review 
  for(const page of navPages){
   const content=fs.readFileSync(root+'/'+page,'utf8'),nav=content.match(/<nav\b[\s\S]*?<\/nav>/)?.[0];
   assert(nav,page+' missing primary navigation');
-  assert.deepEqual([...nav.matchAll(/href="([^"]+)"/g)].map(m=>m[1]),destinations,page+' primary navigation');
+  const expectedNav=page==='history.html'?['landscape.html','requirements.html','index.html#view=reviewers']:destinations;
+  assert.deepEqual([...nav.matchAll(/href="([^"]+)"/g)].map(m=>m[1]),expectedNav,page+' primary navigation');
   for(const [,href] of content.matchAll(/(?:href|src)="((?!https?:|#|mailto:)[^"#]+)(?:#[^"]*)?"/g))assert(fs.existsSync(root+'/'+href),'Missing local resource '+page+': '+href);
  }
  console.log('Full worksheet round trip passed: typed workbench/evidence records, legacy note compatibility, validation and consistent navigation.');

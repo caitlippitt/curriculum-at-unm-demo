@@ -15,7 +15,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function until(fn,label,ms=15000){const end=Date.now()+ms;let last;while(Date.now()<end){try{const x=await fn();if(x)return x;}catch(e){last=e;}await sleep(100);}throw Error('Timed out: '+label+(last?' ('+last.message+')':''));}
 const temp=fs.mkdtempSync(path.join(os.tmpdir(),'atlas-browser-')),downloads=path.join(temp,'downloads'),profile=path.join(temp,'profile');fs.mkdirSync(downloads);
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json','.md':'text/plain; charset=utf-8','.txt':'text/plain; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp'};
-const server=http.createServer((req,res)=>{try{const url=new URL(req.url,'http://127.0.0.1'),p=path.resolve(root,'.'+decodeURIComponent(url.pathname==='/'?'/index.html':url.pathname));if(url.pathname==='/favicon.ico'){res.writeHead(204);res.end();return;}if(!p.startsWith(root+path.sep)||!fs.statSync(p).isFile())throw Error('Missing');res.writeHead(200,{'Content-Type':mime[path.extname(p)]||'application/octet-stream','Cache-Control':'no-store'});res.end(fs.readFileSync(p));}catch{res.writeHead(404);res.end('Not found');}});
+const server=http.createServer((req,res)=>{try{const url=new URL(req.url,'http://127.0.0.1');let p=path.resolve(root,'.'+decodeURIComponent(url.pathname==='/'?'/index.html':url.pathname));if(p.startsWith(root+path.sep)&&fs.existsSync(p)&&fs.statSync(p).isDirectory())p=path.join(p,'index.html');if(url.pathname==='/favicon.ico'){res.writeHead(204);res.end();return;}if(!p.startsWith(root+path.sep)||!fs.statSync(p).isFile())throw Error('Missing');res.writeHead(200,{'Content-Type':mime[path.extname(p)]||'application/octet-stream','Cache-Control':'no-store'});res.end(fs.readFileSync(p));}catch{res.writeHead(404);res.end('Not found');}});
 let child,socket;
 async function run(){
  await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;
@@ -80,6 +80,29 @@ async function run(){
  assert(await evaluate('!document.querySelector("[data-compare],#compareView")'),'Comparison must not be a directory action');
  assert(await evaluate('[...document.querySelectorAll("#publicResults .public-record h3 a")].some(a=>a.getAttribute("href")==="https://catalog.unm.edu/#/programs/rJxaQlQci5")'),'Program name links directly to published requirements');
  console.log('DASHBOARD CHECK: source counts, campus filters, chart drill-down, program dropdown and requirements-first links passed.');
+ // Test the actual same-document navigation from the public directory iframe, not just link attributes.
+ await nav('workspace/');
+ await until(()=>evaluate('document.getElementById("frame").contentDocument?.documentElement.dataset.reviewReady==="true"'),'workspace public directory ready');
+ await evaluate('document.getElementById("frame").contentWindow.location.hash="#view=workspace"');
+ await until(()=>evaluate('!document.getElementById("frame").contentDocument.getElementById("hub-workspace").classList.contains("hidden")'),'iframe directory visible');
+ const programClick=id=>evaluate('(()=>{const d=document.getElementById("frame").contentDocument,s=d.getElementById("publicProgram");s.value='+JSON.stringify(id)+';s.dispatchEvent(new Event("change",{bubbles:true}));d.getElementById("publicProgramOpen").click();})()');
+ await programClick('868266ab8d980aa6');
+ await until(()=>evaluate('location.hash==="#program=868266ab8d980aa6"&&!document.getElementById("selected-program").hidden'),'workspace same-document program navigation');
+ assert.equal(await text('selected-title'),'Bachelor of Science in Geography');
+ assert.equal(await evaluate('document.getElementById("selected-catalog").href'),'https://catalog.unm.edu/#/programs/rJxaQlQci5');
+ assert(await evaluate('document.getElementById("frame").hidden'),'Selected public profile must replace the directory');
+ await click('selected-back');
+ await until(()=>evaluate('document.getElementById("selected-program").hidden&&!document.getElementById("frame").hidden'),'return to public directory');
+ await programClick('868266ab8d980aa6');
+ await until(()=>evaluate('!document.getElementById("selected-program").hidden'),'repeat program selection');
+ await nav('workspace/#program=868266ab8d980aa6');
+ await until(()=>evaluate('!document.getElementById("selected-program").hidden&&document.getElementById("selected-title").textContent==="Bachelor of Science in Geography"'),'fresh direct program link');
+ // A sandboxed Blob inherits the workspace shell's CSP: verify the approved bridge actually executes.
+ const bridgeSource=fs.readFileSync(root+'/workspace/bridge.js','utf8');
+ const bridgeFixture='<!doctype html><html data-workspace-route="index.html" data-workspace-channel="routing-fixture"><body><script>'+bridgeSource+'</script></body></html>';
+ await evaluate('(()=>{window.routingFixtureReady=false;window.addEventListener("message",e=>{if(e.source===document.getElementById("frame").contentWindow&&e.origin==="null"&&e.data?.atlasWorkspace==="routing-fixture"&&e.data.type==="ready")window.routingFixtureReady=true;});const frame=document.getElementById("frame");frame.setAttribute("sandbox","allow-scripts");frame.src=URL.createObjectURL(new Blob(['+JSON.stringify(bridgeFixture)+'],{type:"text/html"}));})()');
+ await until(()=>evaluate('window.routingFixtureReady===true'),'approved bridge executes inside inherited CSP');
+ console.log('WORKSPACE CHECK: same-document program selection, repeat click, direct link and inherited script authorization passed.');
  await nav('index.html#view=plan');assert(await evaluate('document.documentElement.dataset.reviewReady==="true"&&getComputedStyle(document.getElementById("hub-plan")).display!=="none"'));
  await evaluate('document.querySelector(\'#hub-nav [data-hub="collaboration"]\').click()');await until(()=>evaluate('location.hash==="#view=collaboration"'),'direct route');await evaluate('history.back()');await until(()=>evaluate('location.hash==="#view=plan"'),'browser back route');
  await nav('degree-design.html');await click('degree-example');await until(()=>evaluate('document.getElementById("degree-program").value==="Fictional degree design"'),'example load');

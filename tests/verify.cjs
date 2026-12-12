@@ -432,6 +432,8 @@ console.log('Persistent baseline/proposal comparison and explicit change review 
  console.log('Curriculum-first dashboard, shorter titles and four work areas passed.');
 }
 
+require('./verify-workspace-routing.cjs');
+
 // Run a real browser smoke test when a compatible installed browser is available.
 require('node:child_process').execFileSync(process.execPath,[root+'/tests/verify-browser.cjs'],{cwd:root,stdio:'inherit',timeout:180000});
 

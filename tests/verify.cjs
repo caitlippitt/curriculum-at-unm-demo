@@ -431,5 +431,24 @@ console.log('Persistent baseline/proposal comparison and explicit change review 
  console.log('Curriculum-first dashboard, shorter titles and four work areas passed.');
 }
 
+// Curricular connections: year isolation, deduplicated codes and missing coverage.
+{
+ const M=require(root+'/connections-model.js'),s={window:{}};
+ for(const p of ['requirements-data.js','connections-2026-data.js','connections-drafts-2026-data.js'])vm.runInNewContext(fs.readFileSync(root+'/'+p,'utf8'),s);
+ const {CurriculumRequirements:H,AtlasCurrentConnections:E,AtlasDraftConnections:D}=s.window;
+ const now=M.records(2026,H,E,D),old=M.records(2022,H,E,D);
+ assert.equal(now.length,42);assert.equal(new Set(now.map(p=>p.department).filter(Boolean)).size,19);
+ assert(now.every(p=>p.year===2026));assert.equal(now.filter(p=>p.id==='cs-bs-2026').length,1);
+ assert.equal(now.find(p=>p.id==='cs-bs-2026').kind,'compiled draft');
+ assert.equal(old.length,21);assert.deepEqual(M.records(2025,H,E,D),[]);assert.deepEqual(M.records(2024,H,E,D),[]);assert.deepEqual(M.records(2023,H,E,D),[]);
+ const eps=M.connections(old,'Earth & Planetary Sciences');
+ assert.equal(eps.links[0].department,'Chemistry & Chemical Biology');assert.equal(eps.links[0].shared.length,4);
+ const cs=M.connections(now,'Computer Science');assert(cs.links.length>0);assert(cs.links.every(l=>l.shared.length===new Set(l.shared).size&&l.own.length&&l.programs.length));
+ assert.equal(M.connections(now,'Geography & Environmental Studies').own.length,0);
+ const fake=M.connections([{department:'A',codes:['X','X']},{department:'B',codes:['X','X']},{department:null,codes:['X']}],'A');assert.equal(fake.links.length,1);assert.equal(fake.links[0].shared.length,1);
+ for(const p of now)for(const ref of p.refs)assert(/^https:\/\/catalog\.unm\.edu\//.test(ref.source)&&ref.evidenceId&&ref.retrieved);
+ console.log('Curricular connection year isolation, source provenance, deduplication and unknown coverage passed.');
+}
+
 // Run a real browser smoke test when a compatible installed browser is available.
 require('node:child_process').execFileSync(process.execPath,[root+'/tests/verify-browser.cjs'],{cwd:root,stdio:'inherit',timeout:180000});

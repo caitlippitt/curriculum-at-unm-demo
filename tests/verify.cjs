@@ -440,7 +440,7 @@ console.log('Persistent baseline/proposal comparison and explicit change review 
  assert.equal(now.length,42);assert.equal(new Set(now.map(p=>p.department).filter(Boolean)).size,19);
  assert(now.every(p=>p.year===2026));assert.equal(now.filter(p=>p.id==='cs-bs-2026').length,1);
  assert.equal(now.find(p=>p.id==='cs-bs-2026').kind,'compiled draft');
- assert.equal(old.length,21);assert.deepEqual(M.records(2025,H,E,D),[]);assert.deepEqual(M.records(2024,H,E,D),[]);assert.deepEqual(M.records(2023,H,E,D),[]);
+ assert.equal(old.length,21);for(const y of [2025,2024,2023])assert.equal(M.records(y,H,E,D).length,0);
  const eps=M.connections(old,'Earth & Planetary Sciences');
  assert.equal(eps.links[0].department,'Chemistry & Chemical Biology');assert.equal(eps.links[0].shared.length,4);
  const cs=M.connections(now,'Computer Science');assert(cs.links.length>0);assert(cs.links.every(l=>l.shared.length===new Set(l.shared).size&&l.own.length&&l.programs.length));

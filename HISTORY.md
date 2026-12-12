@@ -1,3 +1,7 @@
+# Historical inventory update
+
+The main `history.html` page now covers the reconciled published program and embedded concentration listings for 2023–2024 through 2026–2027, across the five published campus catalogs. The course counts are provisional aggregates of the reconstructed course inventory; the exact published course indexes have not been reconciled. Full reconstructed course record browsing remains in the editable workspace. The earlier central-summary comparison is retained at `history-summary.html`. Missing coverage is not zero. The projection is generated with `scripts/build-history-inventory.py` using the maintained source archive and validated by `tests/verify-historical-inventory.cjs`.
+
 # Curriculum Over Time: pilot methodology
 
 ## Source scope

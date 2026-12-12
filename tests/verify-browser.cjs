@@ -71,6 +71,12 @@ async function run(){
  assert.equal(await evaluate('document.getElementById("publicCampus").value'),'Albuquerque');
  assert(await evaluate('document.querySelectorAll("#publicResults .public-record").length>0'));
  console.log('DASHBOARD CHECK: directory source counts, campus filters, chart drill-down and search passed.');
+ await nav('landscape.html');await set('mode','department');await set('comparisonMeasure','share');await set('comparisonCoverage','all');
+ assert((await text('comparison')).includes('0–100%'));assert(await evaluate('document.querySelectorAll("#comparison .land-compare-bar small").length>0&&[...document.querySelectorAll("#comparison .land-compare-bar small")].every(e=>e.textContent.includes(" of "))'));
+ assert(await evaluate('[...document.querySelectorAll("#comparison .land-compare-bar i")].every(e=>parseFloat(e.style.width)>=0&&parseFloat(e.style.width)<=100)'));
+ await set('comparisonMeasure','count');assert((await text('comparison')).includes('matching listings; the same scale'));
+ await click('reset');assert.equal(await evaluate('document.getElementById("comparisonMeasure").value'),'count');assert.equal(await evaluate('document.getElementById("comparisonCoverage").value'),'shared');
+ console.log('LANDSCAPE CHECK: normalized shares, denominator labels, common count scale, and reset passed.');
  await nav('index.html#view=plan');assert(await evaluate('document.documentElement.dataset.reviewReady==="true"&&getComputedStyle(document.getElementById("hub-plan")).display!=="none"'));
  await evaluate('document.querySelector(\'#hub-nav [data-hub="collaboration"]\').click()');await until(()=>evaluate('location.hash==="#view=collaboration"'),'direct route');await evaluate('history.back()');await until(()=>evaluate('location.hash==="#view=plan"'),'browser back route');
  await nav('degree-design.html');await click('degree-example');await until(()=>evaluate('document.getElementById("degree-program").value==="Fictional degree design"'),'example load');

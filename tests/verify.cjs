@@ -84,7 +84,7 @@ for(const view of atlasRoutes.views){assert.equal(atlasRoutes.fromHash(atlasRout
 assert.equal(atlasRoutes.fromHash('#main-content'),null);
 assert.equal(atlasRoutes.parent('navigator'),'reviewers');
 assert(app.includes("window.addEventListener('hashchange',applyRoute)")&&app.includes("window.addEventListener('popstate',applyRoute)"));
-assert(html.includes('id="atlas-breadcrumb"')&&html.indexOf('src="atlas-navigation.js"')<html.indexOf('src="catalog-app.js?v=20261212-5"'));
+assert(html.includes('id="atlas-breadcrumb"')&&html.indexOf('src="atlas-navigation.js"')<html.indexOf('src="catalog-app.js?v=20261212-6"'));
 const atlasEvidence=require(root+'/evidence-model.js');
 assert.equal(atlasEvidence.groups.length,7);assert.equal(atlasEvidence.fields.length,15);assert.equal(atlasEvidence.completeness({}).total,8);
 assert.equal(atlasEvidence.completeness({uncertainty:'Unknown'}).documented,0);
@@ -435,6 +435,7 @@ console.log('Persistent baseline/proposal comparison and explicit change review 
 require('./verify-workspace-routing.cjs');
 
 // Run a real browser smoke test when a compatible installed browser is available.
+require('./verify-visuals.cjs');
 require('node:child_process').execFileSync(process.execPath,[root+'/tests/verify-browser.cjs'],{cwd:root,stdio:'inherit',timeout:180000});
 
 require('./verify-program-directory.cjs');

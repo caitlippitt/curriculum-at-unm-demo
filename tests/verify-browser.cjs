@@ -52,6 +52,29 @@ async function run(){
  }
  await cmd('Emulation.setDeviceMetricsOverride',{width:1280,height:900,deviceScaleFactor:1,mobile:false});
  await nav('index.html');await set('homeCampus','');
+ assert.equal(await evaluate('document.querySelectorAll("#av-treemap-panel .av-tile").length'),5);
+ assert.equal(await evaluate('Array.from(document.querySelectorAll("#av-treemap-panel .av-tile")).reduce((n,b)=>n+Number(b.dataset.avCount),0)'),598);
+ assert.equal(await evaluate('Array.from(document.querySelectorAll("#av-campus-panel .av-stack button")).reduce((n,b)=>n+Number(b.dataset.avCount),0)'),598);
+ assert(await evaluate('document.querySelector("#av-trend-panel svg")&&document.querySelector("#av-path-panel .av-path-root")&&document.querySelector("#av-connections-panel .av-matrix")'));
+ await evaluate('document.querySelector("[data-av-action=tree][data-av-value=unit]").click()');
+ assert.equal(await evaluate('Array.from(document.querySelectorAll("#av-treemap-panel .av-tile")).reduce((n,b)=>n+Number(b.dataset.avCount),0)'),598);
+ await evaluate('document.querySelector("[data-av-action=tree][data-av-value=level]").click()');
+ await evaluate('document.querySelector("[data-av-action=campus-mode][data-av-value=percent]").click()');
+ assert(await evaluate('Array.from(document.querySelectorAll(".av-stack")).every(s=>Math.abs(Array.from(s.children).reduce((n,b)=>n+parseFloat(b.style.width),0)-100)<.001)'));
+ await evaluate('document.querySelector("[data-av-action=campus-mode][data-av-value=count]").click()');
+ await evaluate('document.querySelector("[data-av-action=path][data-av-value=dual]").click()');
+ assert.equal(await evaluate('document.querySelectorAll("#av-path-panel .av-path-list li").length'),18);
+ await evaluate('document.querySelector("[data-av-action=path][data-av-value=shared]").click()');
+ assert.equal(await evaluate('document.querySelectorAll("#av-path-panel .av-path-list li").length'),27);
+ assert(await evaluate('Array.from(document.querySelectorAll(".av-heat-cell")).some(b=>Number(b.dataset.avCount)>0)'));
+ await evaluate('Array.from(document.querySelectorAll(".av-heat-cell")).find(b=>Number(b.dataset.avCount)>0).click()');
+ assert(await evaluate('document.querySelectorAll(".av-reference-lists a").length>0'));
+ await evaluate('document.querySelector("#av-treemap-panel .av-tile[data-home-value=\"Undergraduate degrees\"]").click()');
+ await until(()=>evaluate('location.hash==="#view=workspace"'),'treemap opens exact degree subset');
+ assert.equal(await evaluate('Number(document.querySelector("#publicStats .public-stat strong").textContent.replace(/,/g,""))'),163);
+ await nav('index.html');await set('homeCampus','UNM-Los Alamos');
+ assert.equal(await evaluate('Array.from(document.querySelectorAll("#av-treemap-panel .av-tile")).reduce((n,b)=>n+Number(b.dataset.avCount),0)'),27);
+ await nav('index.html');await set('homeCampus','');
  assert.equal(await evaluate('document.querySelectorAll("#homeSummary .atlas-overview-row").length'),11);
  assert(await evaluate('(()=>{const records=window.AtlasProgramDirectory.filter(window.AtlasProgramHierarchy.isOffering);return [...document.querySelectorAll("#homeSummary .atlas-overview-row")].every(b=>Number(b.querySelector("strong").textContent)===records.filter(r=>r[b.dataset.homeKey]===b.dataset.homeValue).length);})()'));
  for(const [campus,kind,field] of [['UNM-Valencia','unit','publicUnit'],['UNM-Taos','level','publicLevel']]){

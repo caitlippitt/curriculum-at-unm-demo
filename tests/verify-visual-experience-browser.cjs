@@ -296,6 +296,11 @@ async function run(){
  assert.equal(await browser(s=>document.querySelector(s)?.dataset.offeringState,offeringCell(plannedCourse,2)),'unknown','A blank offering count remains unknown');
  assert.equal(await browser(s=>document.querySelector(s)?.dataset.studentPlacement,offeringCell(plannedCourse,0)),'true','The visual distinguishes the student placement from course offerings');
  const poolCell=t=>'#rotation-visual-overview button[data-rotation-pool="'+pool.id+'"][data-rotation-term="'+t+'"]';
+ // The planned/over states above can already be true before the final assignment's animation-frame render.
+ await until(async()=>{
+  const assigned=(await project()).rotation.courses.find(c=>c.id===unknownLoadCourse.id);
+  return assigned?.primaryUnits===null&&assigned.offerings[0].sections===1&&assigned.offerings[0].primary===pool.id&&Number(await browser(s=>document.querySelector(s)?.dataset.unknownLoad,poolCell(0)))>=1;
+ },'the final unknown-workload assignment is saved in the project and visible in the resource summary');
  await until(()=>browser(s=>document.querySelector(s)?.dataset.budgetState==='over',poolCell(0)),'known allocated load exceeds the entered budget');
  assert.equal(await browser(s=>document.querySelector(s)?.dataset.budgetState,poolCell(1)),'unknown','A blank resource budget is not treated as available zero');
  assert(Number(await browser(s=>document.querySelector(s)?.dataset.unknownLoad,poolCell(0)))>=1,'An assigned course with unknown workload remains visibly incomplete beside the known overload');

@@ -69,7 +69,7 @@ async function run(){
  assert(await evaluate('Array.from(document.querySelectorAll(".av-heat-cell")).some(b=>Number(b.dataset.avCount)>0)'));
  await evaluate('Array.from(document.querySelectorAll(".av-heat-cell")).find(b=>Number(b.dataset.avCount)>0).click()');
  assert(await evaluate('document.querySelectorAll(".av-reference-lists a").length>0'));
- await evaluate('document.querySelector("#av-treemap-panel .av-tile[data-home-value=\"Undergraduate degrees\"]").click()');
+ await evaluate('Array.from(document.querySelectorAll("#av-treemap-panel .av-tile")).find(b=>b.dataset.homeValue==="Undergraduate degrees").click()');
  await until(()=>evaluate('location.hash==="#view=workspace"'),'treemap opens exact degree subset');
  assert.equal(await evaluate('Number(document.querySelector("#publicStats .public-stat strong").textContent.replace(/,/g,""))'),163);
  await nav('index.html');await set('homeCampus','UNM-Los Alamos');

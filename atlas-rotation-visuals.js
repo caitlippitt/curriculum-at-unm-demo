@@ -49,7 +49,7 @@
      b.setAttribute('aria-label',row.name+', '+v.terms[c.term].label+': '+(c.state==='unknown'?'offering count unknown':c.sections+' planned '+(c.sections===1?'section':'sections'))+(c.studentPlacement?'; student placement entered':'')+'. Edit planned sections.');td.append(b);tr.append(td);
     }tbody.append(tr);
    }
-   table.append(tbody);scroll.append(table);section.append(scroll);
+   table.append(tbody);scroll.append(table);section.append(el('p',v.terms.length+' planning '+(v.terms.length===1?'slot':'slots')+'. Scroll horizontally to see any columns beyond the current view.','rv-note'),scroll);
    const notes=[];if(v.unknownOfferings)notes.push(v.unknownOfferings+' offering '+(v.unknownOfferings===1?'count is':'counts are')+' still unknown');if(v.rows.some(r=>r.role==='Other offering'))notes.push('Other offerings contribute to unit workload and are outside the student pathway');
    if(notes.length)section.append(el('p',notes.join('. ')+'.','rv-note'));
    section.append(el('p','Outlines show entered placements, including additional enrollments that may still need repeat-credit review. Prerequisite and credit checks remain in the findings below.','rv-note'));

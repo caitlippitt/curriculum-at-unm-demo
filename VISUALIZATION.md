@@ -8,7 +8,7 @@ The December 2026 visual refresh brings the curricular landscape directly after 
 
 The refresh also adds read-only project visuals to Design and Review. Further visual development adds academic-portfolio composition, course-reference evidence, learning alignment, and rotation/resource summaries. These are presentations of the same published records and saved project used by the surrounding tools. They must not create a separate scenario, change the published baseline or alter authored work when opened.
 
-**Verification status:** the first refresh passed all required hosted checks and was released in [PR 21](https://github.com/caitlippitt/curriculum-at-unm-demo/pull/21). Its [verification evidence](#verification-and-publication) remains recorded below. The further portfolio, course-reference, learning and rotation visuals are awaiting their extended hosted browser gate and screenshot review. The underlying integration is documented separately in [ATLAS_INTEGRATION.md](ATLAS_INTEGRATION.md).
+**Verification status:** the portfolio, course-reference, learning and rotation visuals in [PR 22](https://github.com/caitlippitt/curriculum-at-unm-demo/pull/22) passed the required hosted checks, and their desktop and phone screenshots were reviewed. The first refresh was released in [PR 21](https://github.com/caitlippitt/curriculum-at-unm-demo/pull/21). Both rounds of [verification evidence](#verification-and-publication) remain recorded below. The underlying integration is documented separately in [ATLAS_INTEGRATION.md](ATLAS_INTEGRATION.md).
 
 ## Current source, scope and counting units
 
@@ -87,7 +87,21 @@ These visual summaries complement the existing approval-process navigator. Offic
 
 ## Verification and publication
 
-The further visual-development checks extend the existing browser journey with all-portfolio composition, native academic-area/department navigation, exact course-reference targets, authored learning and rotation evidence, keyboard editor focus, and desktop/phone screenshots. A deliberate single first-load `503` checks the worksheet Retry action and clearing of the stale failure notice while preserving the project. Unknown, zero and positive offering counts, unknown resource budgets, overloads, unrecorded learning relationships, and missing assessment artifacts are tested as distinct states. **Hosted results and screenshot review for this extension are pending; the evidence below verifies PR21 only.**
+### Portfolio, course evidence, learning and rotation visuals (PR 22)
+
+Feature head `0230c4a35bf2ab120d92a1b4a3fff2ec94c46b67` passed [CI run 49164148660](https://github.com/caitlippitt/curriculum-at-unm-demo/actions/runs/49164148660), including all existing gates, the integrated project journey, three new pure visual checks, and the extended visual browser journey. [Screenshot artifact 16697695045](https://github.com/caitlippitt/curriculum-at-unm-demo/actions/runs/49164148660/artifacts/16697695045) contains 18 desktop/phone captures and layout observations.
+
+- [x] All 459 Main + North Campus parent offerings appear in their 29 exact academic-area affiliations. The five credential segments reconcile to every displayed total, and native portfolio → department → parent navigation preserves the project.
+- [x] Actual portfolio bars appear in the opening viewport at 1280 × 900 and 390 × 844. The first phone pass exposed a below-the-fold chart; the corrected layout retains the scope, scale, legend and counts while moving repeated prose below the bars. Desktop totals no longer wrap.
+- [x] The Geography B.S. course-reference explorer shows all nine matching parent offerings across credential types. Selecting GEOG 381L shows six other offerings. Native links open the exact published requirements, retain concentration provenance and preserve the approved disciplinary Collaborate view.
+- [x] Faculty-authored learning stages, role filters, unmapped relationships and missing/recorded assessment artifacts remain distinct. Keyboard actions focus the exact stage and artifact editors while retaining their native tab order.
+- [x] Unknown, zero and positive offering counts, student placements, unknown budgets, known overload and unknown assigned workload remain distinct in rotation visuals. Course-term and pool-term actions focus their exact native editors. A visible horizontal-scroll cue supplements the offering table's accessible region label.
+- [x] A deliberate single first-load `503` exposes Retry, preserves the project, loads successfully on retry and clears the stale failure notice. Other failed resources still fail the gate.
+- [x] The earlier Design/Review, source preservation, reload, actual Geography starter and complete portable-backup checks remain active and pass. Checked views have no whole-page horizontal overflow, runtime exceptions, unexpected missing resources or external data requests.
+
+Screenshots were reviewed for source labels, complete numeric totals, course-reference evidence, learning roles and artifacts, and rotation states on desktop and phone. Authored learning and rotation examples are confined to the temporary CI browser profile; no example data is written into the live user's project. These are not a full screen-reader or cross-browser audit.
+
+### First visual refresh (PR 21)
 
 Feature head `7e957b056b636699336d8e216f59138cecd77b9b` passed [CI run 49155763541](https://github.com/caitlippitt/curriculum-at-unm-demo/actions/runs/49155763541). The run includes the existing model, source, legacy and browser gates, the integrated project journey, the new visual semantic checks, and `tests/verify-visual-experience-browser.cjs`. [Screenshot artifact 16693433312](https://github.com/caitlippitt/curriculum-at-unm-demo/actions/runs/49155763541/artifacts/16693433312) contains the reviewed desktop/phone views and layout observations.
 

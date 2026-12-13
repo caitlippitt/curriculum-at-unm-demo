@@ -8,7 +8,7 @@ The December 2026 visual refresh brings the curricular landscape directly after 
 
 The refresh also adds read-only project visuals to Design and Review. These are presentations of the same saved project used by the surrounding tools. They must not create a separate scenario, change the published baseline or alter authored work when opened.
 
-**Refresh validation status:** implementation and behavior checks are pending. The acceptance items below are requirements for this refresh, not a claim that it has been published or verified. The previously released integration is documented separately in [ATLAS_INTEGRATION.md](ATLAS_INTEGRATION.md).
+**Refresh verification status:** the feature implementation passed all required hosted checks, including the integrated project journey and the new visual model/browser checks. [Verification evidence](#verification-and-publication) is recorded below. Merge and publication are tracked in [PR 21](https://github.com/caitlippitt/curriculum-at-unm-demo/pull/21) and the repository's Pages deployment history. The underlying integration is documented separately in [ATLAS_INTEGRATION.md](ATLAS_INTEGRATION.md).
 
 ## Current source, scope and counting units
 
@@ -61,6 +61,8 @@ Title-topic exploration is a different evidence layer. The dictionary in `landsc
 
 The Design pathway uses the active draft's recorded courses, credits and term placements. Prior credit, unplaced entries and unused options must remain distinguishable from courses assigned to a term. Unknown credit values remain unknown. Course order, prerequisite edges and offering schedules must not be inferred where the project has no supporting rule. Opening the visual does not automatically sequence courses or convert optional catalog references into requirements. Exact editable records and tabular findings remain available beside the visual.
 
+A published starting draft containing only unselected candidates first shows those candidates and the separately labeled degree-credit minimum. It does not display a fabricated pathway. The actual Geography B.S. starter was checked with all ten named candidates immediately available, the 120-credit minimum clearly distinguished from selected credits, and no assumed term placements. Selecting an entry opens its existing editor.
+
 The Review comparison presents the retained baseline and current draft with their source labels and the changes supported by the existing comparison model. If no baseline is available, show that absence rather than fabricate a before state. The recorded-work journey indicates which project records contain work and where to continue. It does not indicate institutional approval, proposal submission or academic readiness, and it must not imply that filling a field completes a review stage.
 
 These visual summaries complement the existing approval-process navigator. Official Kuali and committee procedures retain their authority. Project persistence, imports and source separation continue to follow [ATLAS_INTEGRATION.md](ATLAS_INTEGRATION.md), [DEGREE_DESIGN.md](DEGREE_DESIGN.md) and [PROJECT_REVIEW.md](PROJECT_REVIEW.md).
@@ -74,15 +76,15 @@ These visual summaries complement the existing approval-process navigator. Offic
 - Reflow controls and labels on phones. A dense matrix may use a labeled, keyboard-accessible scroll region, but it must not cause the whole page to overflow. Do not make essential evidence available only on hover.
 - Keep visual selections within the native Atlas workflow. Exploration must preserve the active project's source, edits and save state. Empty or incomplete evidence receives an explicit message, not fabricated relationships or a zero-valued claim.
 
-## Refresh acceptance
+## Verification and publication
 
-The refresh remains pending until the following checks are recorded by the release owner:
+Feature head `7e957b056b636699336d8e216f59138cecd77b9b` passed [CI run 49155763541](https://github.com/caitlippitt/curriculum-at-unm-demo/actions/runs/49155763541). The run includes the existing model, source, legacy and browser gates, the integrated project journey, the new visual semantic checks, and `tests/verify-visual-experience-browser.cjs`. [Screenshot artifact 16693433312](https://github.com/caitlippitt/curriculum-at-unm-demo/actions/runs/49155763541/artifacts/16693433312) contains the reviewed desktop/phone views and layout observations.
 
-- The landscape is visible prominently on Home and every retained visual loads with the agreed current source and four-edition history.
-- Filters, tile drill-down, connection selection and supporting links open the intended native view with the correct program context.
-- Design and Review visuals reflect actual project edits, baseline changes, imports and empty states without mutating those records.
-- Reload and saved-project restoration retain the source baseline and authored work; viewing a chart does not interfere with saving or keyboard editing.
-- Desktop and phone layouts have readable labels, operable keyboard controls, accessible textual evidence and no whole-page horizontal overflow.
-- Required automated checks and direct review of the published visual presentation pass. A local browser skip is not browser verification.
+- [x] The opening Home viewport shows the curricular map at 1280 × 900 and 390 × 844, and all five data modules load.
+- [x] Native Enter activation opens a map tile's filtered directory and the program preview's connected view. Supporting visual links retain the same document and project.
+- [x] Design and Review reflect actual authored field edits, unknown credits, prior credit, unplaced selections and unused candidates. Opening a course card focuses its existing editor without changing the project.
+- [x] The retained baseline remains unchanged through visual navigation and reload. Review's labels reflect recorded notes, without implying approval.
+- [x] Starting the actual Geography B.S. project preserves the preceding project in a complete downloaded backup, shows all ten source candidates, labels the 120-credit minimum, and invents no term placements.
+- [x] Desktop and phone captures include Home, Design, Review and the actual Geography starter. The checked views have no whole-page horizontal overflow, runtime exceptions, missing local resources or unexpected external requests.
 
-Document the verified release and any material limitations here when those checks are complete. Do not infer student participation, degree equivalency, redundancy, viability or institutional approval from these visuals.
+These are hosted real-browser results. A local browser skip is not browser verification, and the checks are not a full screen-reader or cross-browser audit. Do not infer student participation, degree equivalency, redundancy, viability or institutional approval from these visuals.

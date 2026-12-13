@@ -1,6 +1,6 @@
 'use strict';
 (function(){
-const H=window.AtlasProgramHierarchy.build(window.AtlasProgramDirectory),D={records:H.parents,retrieved:"2026-12-09"},M=window.CurriculumLandscape,$=id=>document.getElementById(id);
+const H=window.AtlasProgramHierarchy.build(window.AtlasProgramDirectory),D={records:H.parents,retrieved:"2026-12-09"},M=window.CurriculumLandscape,$=id=>document.getElementById((document.documentElement.dataset.atlasHub==='true'?'land-':'')+id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uniq=(a,k)=>[...new Set(a.map(r=>r[k]).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
 let scoped=[],active=[],units=[],mode='group',evidence=null;

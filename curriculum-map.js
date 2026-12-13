@@ -1,11 +1,13 @@
 (function(){'use strict';
-const M=window.AtlasCurriculumMap,$=id=>document.getElementById(id);
-let state=M.empty();let cellControls=[],courseHeadings=[],outcomeHeadings=[];
+const embedded=document.documentElement.dataset.atlasHub==='true',root=embedded?document.getElementById('hub-mapping'):document;
+if(!root||root.dataset?.atlasMappingBound)return;if(embedded)root.dataset.atlasMappingBound='true';
+const M=window.AtlasCurriculumMap,dynamicId=id=>embedded?'map-'+id:id,$=id=>embedded?(root.querySelector('[id="'+id+'"]')||root.querySelector('[id="'+dynamicId(id)+'"]')):document.getElementById(id);
+let state=M.empty(),projectBinding=null;let cellControls=[],courseHeadings=[],outcomeHeadings=[];
 function el(tag,text,cls){const n=document.createElement(tag);if(text!==undefined&&text!==null)n.textContent=text;if(cls)n.className=cls;return n;}
 function label(text,id){const n=el('label',text);n.htmlFor=id;return n;}
 function button(text,action){const b=el('button',text);b.type='button';b.addEventListener('click',action);return b;}
-function field(id,title,value,max,multiline,change){const wrap=el('div',null,'map-field'),input=el(multiline?'textarea':'input');input.id=id;input.value=value;input.maxLength=max;if(multiline)input.rows=3;else input.type='text';input.addEventListener('input',()=>change(input.value));wrap.append(label(title,id),input);return wrap;}
-function select(id,title,values,value,change){const wrap=el('div',null,'map-field'),s=el('select');s.id=id;for(const v of values){const o=el('option',v);o.value=v;s.append(o);}s.value=value;s.addEventListener('change',()=>change(s.value));wrap.append(label(title,id),s);return wrap;}
+function field(id,title,value,max,multiline,change){const wrap=el('div',null,'map-field'),input=el(multiline?'textarea':'input');input.id=dynamicId(id);input.value=value;input.maxLength=max;if(multiline)input.rows=3;else input.type='text';input.addEventListener('input',()=>change(input.value));wrap.append(label(title,input.id),input);return wrap;}
+function select(id,title,values,value,change){const wrap=el('div',null,'map-field'),s=el('select');s.id=dynamicId(id);for(const v of values){const o=el('option',v);o.value=v;s.append(o);}s.value=value;s.addEventListener('change',()=>change(s.value));wrap.append(label(title,s.id),s);return wrap;}
 const courseName=c=>[c.code.trim(),c.title.trim()].filter(Boolean).join(' · ')||'Unnamed course '+c.id.slice(1);
 const outcomeName=o=>o.label.trim()||'Unnamed outcome '+o.id.slice(1);
 function status(message){$('map-status').textContent=message;}
@@ -68,7 +70,8 @@ $('map-add-outcome').addEventListener('click',()=>{const o=M.addOutcome(state);r
 function download(data,type,name){try{const url=URL.createObjectURL(new Blob([data],{type})),a=el('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);status('Download requested. Check your downloads before leaving.');}catch(e){status('Download unavailable in this browser. Keep the page open and try another browser.');}}
 $('map-save').addEventListener('click',()=>{try{download(JSON.stringify(M.validate(state),null,2)+'\n','application/json;charset=utf-8','curriculum-atlas-map.json');}catch(e){status(e.message);}});
 $('map-csv').addEventListener('click',()=>{if(!state.courses.length||!state.outcomes.length){status('Add courses and outcomes before exporting a matrix.');return;}try{download(M.csv(state),'text/csv;charset=utf-8','curriculum-atlas-learning-map.csv');}catch(e){status(e.message);}});
-$('map-restore').addEventListener('click',()=>{try{const raw=$('map-restore-text').value;if(raw.length>1000000)throw Error('The saved map exceeds the restore size limit.');const next=M.validate(JSON.parse(raw));if((state.courses.length||state.outcomes.length||state.unit||state.program||state.edition)&&!window.confirm('Replace the current working map? Save a copy first if you need it.'))return;state=next;syncMeta();renderAll();$('map-restore-text').value='';status('Working map restored.');}catch(e){status('Map was not restored: '+e.message+' Current entries are unchanged.');}});
+$('map-restore').addEventListener('click',()=>{try{const raw=$('map-restore-text').value;if(raw.length>1000000)throw Error('The saved map exceeds the restore size limit.');const next=M.validate(JSON.parse(raw));if((state.courses.length||state.outcomes.length||state.unit||state.program||state.edition)&&!window.confirm('Replace the current working map? Save a copy first if you need it.'))return;state=next;syncMeta();renderAll();$('map-restore-text').value='';projectBinding?.flush();status('Working map restored.');}catch(e){status('Map was not restored: '+e.message+' Current entries are unchanged.');}});
 $('map-print').addEventListener('click',()=>window.print());
 syncMeta();renderAll();
+if(embedded&&window.AtlasProject&&window.AtlasToolProject)projectBinding=window.AtlasToolProject.bind({root,keys:['mapping'],read:()=>({mapping:M.validate(state)}),apply:records=>{state=records.mapping?M.validate(records.mapping):M.empty();syncMeta();renderAll();$('map-restore-text').value='';status('');},onError:error=>status('This map change could not be saved to the project: '+error.message)});
 })();

@@ -1,7 +1,7 @@
 /* Curriculum Atlas: locally authored learning alignment maps, not institutional records. */
 (function(root,factory){'use strict';const api=factory(typeof module==='object'&&module.exports?require('./degree-design-model.js'):root.AtlasDegreeDesign);if(typeof module==='object'&&module.exports)module.exports=api;else root.AtlasCurriculumMap=api;})(typeof window==='object'?window:globalThis,function(D){
 'use strict';
-const MAX_COURSES=30,MAX_OUTCOMES=12;
+const MAX_COURSES=200,MAX_OUTCOMES=12;
 const roles=['Required','Choice or elective','Undecided'],stages=['','I','R','D'];
 const stageNames={'':'Not mapped',I:'Introduce',R:'Reinforce',D:'Demonstrate'};
 const empty=()=>({version:2,degreeContext:null,unit:'',program:'',edition:'',courses:[],outcomes:[],cells:{}});

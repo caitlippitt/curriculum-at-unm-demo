@@ -503,6 +503,10 @@ console.log('Persistent baseline/proposal comparison and explicit change review 
 }
 
 require('./verify-workspace-routing.cjs');
+require('./verify-project-store.cjs');
+require('./verify-catalog-integration.cjs');
+require('./verify-planning-integration.cjs');
+require('./verify-degree-identity.cjs');
 
 // Run a real browser smoke test when a compatible installed browser is available.
 require('./verify-visuals.cjs');

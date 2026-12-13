@@ -5,17 +5,18 @@ const el=(tag,txt)=>{const n=document.createElement(tag);if(txt!==undefined)n.te
 const val=v=>v===null?'Unknown':v;
 const table=(caption,headers,rows)=>{const wrap=el('div');wrap.className='rotation-scroll';const t=el('table');t.className='rotation-table';t.append(el('caption',caption));const h=el('thead'),hr=el('tr');for(const x of headers){const th=el('th',x);th.scope='col';hr.append(th);}h.append(hr);t.append(h);const b=el('tbody');for(const row of rows){const tr=el('tr');row.forEach((x,i)=>{const n=el(i?'td':'th',x??'');if(!i)n.scope='row';tr.append(n);});b.append(tr);}t.append(b);wrap.append(t);return wrap;};
 function render(host,raw,local,kind){
+ const embedded=document.documentElement.dataset.atlasHub==='true';
  host.replaceChildren();
- if(!raw){host.append(el('p','No source degree snapshot attached. This is a standalone working scenario.'));return;}
+ if(!raw){host.append(el('p',embedded?'This project has no degree context for this view yet. Begin a draft in Design to connect its selected courses.':'No source degree snapshot attached. This is a standalone working scenario.'));return;}
  try{
   const s=D.validate(raw),a=D.analyze(s),ts=D.terms(s),placement=c=>c.placement==='Term'?ts[c.term].label:c.placement;
   const context=[s.unit,s.program,s.edition,s.route].filter(Boolean).join(' · ')||'Untitled source degree';
-  host.append(el('p',context),el('p','Read-only source snapshot. Edits in this tool do not change the degree design. Review and reconcile the source before using these findings for a proposal.'));
+  host.append(el('p',context),el('p',embedded?'Degree context from this project. Selected courses refresh from Design when this view opens. Review mapping judgments and rotation assumptions as the degree draft changes.':'Read-only source snapshot. Edits in this tool do not change the degree design. Review and reconcile the source before using these findings for a proposal.'));
   const selected=s.courses.filter(c=>c.placement!=='Not selected'),blocks=selected.filter(c=>c.kind==='Credit block'),named=selected.filter(c=>c.kind==='Course');
   host.append(el('p','Source known planned/selected credits: '+a.total.known+'; provisional selected blocks: '+blocks.length+' ('+blocks.reduce((n,c)=>n+(c.credits??0),0)+' known credits, '+blocks.filter(c=>c.credits===null).length+' unknown values). Source conflicts: '+a.conflicts+'; review items: '+a.reviews+'. These figures do not certify a degree.'));
   const normalize=c=>String(c??'').trim().toUpperCase().replace(/\s+/g,' ');
   const source=new Set(named.map(c=>normalize(c.code))),active=new Set(local.courses.filter(c=>kind!=='rotation'||c.role!=='Other offering').map(c=>normalize(c.code))),missing=[...source].filter(c=>!active.has(c)),added=[...active].filter(c=>!source.has(c));
-  if(missing.length||added.length)host.append(el('p','Course-list differences from source snapshot: '+(missing.length?'missing: '+missing.join(', ')+'. ':'')+(added.length?'additional: '+added.map(c=>c||'(unnamed)').join(', ')+'.':'')+' Reconcile deliberately; changes are not synchronized automatically.'));
+  if(missing.length||added.length)host.append(el('p','Course-list differences from '+(embedded?'the attached degree draft':'source snapshot')+': '+(missing.length?'missing: '+missing.join(', ')+'. ':'')+(added.length?'additional: '+added.map(c=>c||'(unnamed)').join(', ')+'.':'')+(embedded?' Review these differences in Design before using the findings.':' Reconcile deliberately; changes are not synchronized automatically.')));
   else host.append(el('p','Current named-course identities match the selected source list. Requirement coverage, course roles, credits and timing still require review.'));
   if(kind==='rotation'&&JSON.stringify(D.terms(s).map(t=>t.label))!==JSON.stringify(root.AtlasRotation.terms(local).map(t=>t.label)))host.append(el('p','Planning slot labels differ from the source; check placements and resource assumptions.'));
   if(blocks.length)host.append(table('Unresolved selected requirement categories (not treated as named courses)',['Requirement','Source placement','Planned credits','Notes'],blocks.map(c=>[c.title||c.id,placement(c),val(c.credits),c.notes])));

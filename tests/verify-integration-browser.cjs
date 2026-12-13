@@ -1,0 +1,191 @@
+/* A real-browser faculty project journey through the native Atlas shell. */
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),http=require('node:http'),assert=require('node:assert/strict');
+const {spawn}=require('node:child_process');
+const root=path.resolve(__dirname,'..');
+const chrome=[process.env.ATLAS_CHROME,'/usr/bin/google-chrome','/usr/bin/google-chrome-stable','/usr/bin/chromium','/usr/bin/chromium-browser'].filter(Boolean).find(p=>fs.existsSync(p));
+if(!chrome||typeof WebSocket!=='function'||typeof fetch!=='function'){
+ const why=!chrome?'Chromium/Chrome not available':'Node runtime lacks WebSocket/fetch';
+ if(process.env.ATLAS_REQUIRE_BROWSER==='1')throw Error('Integrated browser gate required: '+why);
+ console.log('INTEGRATED BROWSER CHECK NOT RUN: '+why+'. Store/model checks do not verify browser integration.');
+ process.exit(0);
+}
+const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+async function until(fn,label,ms=20000){
+ const end=Date.now()+ms;let last;
+ while(Date.now()<end){try{const result=await fn();if(result)return result;}catch(error){last=error;}await sleep(80);}
+ throw Error('Timed out: '+label+(last?' ('+last.message+')':''));
+}
+const temp=fs.mkdtempSync(path.join(os.tmpdir(),'atlas-integration-browser-'));
+const profile=path.join(temp,'profile'),downloads=path.join(temp,'downloads');fs.mkdirSync(downloads);
+const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json','.md':'text/plain; charset=utf-8','.txt':'text/plain; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp'};
+const server=http.createServer((req,res)=>{
+ try{
+  const url=new URL(req.url,'http://127.0.0.1');if(url.pathname==='/favicon.ico'){res.writeHead(204);res.end();return;}
+  let file=path.resolve(root,'.'+decodeURIComponent(url.pathname==='/'?'/index.html':url.pathname));
+  if(!file.startsWith(root+path.sep))throw Error('Outside public root');
+  if(fs.statSync(file).isDirectory())file=path.join(file,'index.html');if(!fs.statSync(file).isFile())throw Error('Missing');
+  res.writeHead(200,{'Content-Type':mime[path.extname(file)]||'application/octet-stream','Cache-Control':'no-store'});res.end(fs.readFileSync(file));
+ }catch{res.writeHead(404);res.end('Not found');}
+});
+let child,socket,stderr='',runDiagnostics;
+async function run(){
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));const origin='http://127.0.0.1:'+server.address().port;
+ child=spawn(chrome,['--headless=new','--no-sandbox','--disable-dev-shm-usage','--disable-background-networking','--disable-default-apps','--no-first-run','--no-default-browser-check','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'],{stdio:['ignore','ignore','pipe']});
+ child.stderr.on('data',chunk=>stderr=(stderr+chunk.toString()).slice(-6000));let spawnError;child.on('error',error=>spawnError=error);
+ const portFile=path.join(profile,'DevToolsActivePort');
+ const port=await until(()=>{if(spawnError)throw spawnError;if(child.exitCode!==null)throw Error('Chromium exited: '+stderr);if(!fs.existsSync(portFile))return null;return Number(fs.readFileSync(portFile,'utf8').split('\n')[0]);},'Chromium debugging port');
+ const target=await until(async()=>{const targets=await(await fetch('http://127.0.0.1:'+port+'/json/list')).json();return targets.find(t=>t.type==='page');},'page target');
+ socket=new WebSocket(target.webSocketDebuggerUrl);await new Promise((resolve,reject)=>{socket.addEventListener('open',resolve,{once:true});socket.addEventListener('error',reject,{once:true});});
+ let serial=0;const pending=new Map(),errors=[],missing=[],external=[];runDiagnostics={errors,missing,external};
+ function cmd(method,params={}){
+  return new Promise((resolve,reject)=>{const id=++serial,timer=setTimeout(()=>{pending.delete(id);reject(Error('CDP timeout: '+method));},20000);pending.set(id,{resolve,reject,timer});socket.send(JSON.stringify({id,method,params}));});
+ }
+ socket.addEventListener('message',event=>{
+  const message=JSON.parse(String(event.data));
+  if(message.id){const request=pending.get(message.id);if(request){clearTimeout(request.timer);pending.delete(message.id);if(message.error)request.reject(Error(message.error.message));else request.resolve(message.result);}}
+  else if(message.method==='Page.javascriptDialogOpening')cmd('Page.handleJavaScriptDialog',{accept:true}).catch(error=>errors.push(error.message));
+  else if(message.method==='Runtime.exceptionThrown'){const detail=message.params.exceptionDetails;errors.push(detail.exception?.description||detail.text);}
+  else if(message.method==='Network.responseReceived'&&message.params.response.url.startsWith(origin)&&message.params.response.status>=400)missing.push(message.params.response.url+' '+message.params.response.status);
+  else if(message.method==='Network.requestWillBeSent'){const url=message.params.request.url;if(/^https?:/.test(url)&&!url.startsWith(origin+'/'))external.push(url);}
+ });
+ for(const method of ['Page.enable','DOM.enable','Runtime.enable','Network.enable'])await cmd(method);
+ await cmd('Page.bringToFront');await cmd('Emulation.setFocusEmulationEnabled',{enabled:true});
+ await cmd('Emulation.setDeviceMetricsOverride',{width:1280,height:960,deviceScaleFactor:1,mobile:false});
+ await cmd('Page.setDownloadBehavior',{behavior:'allow',downloadPath:downloads});
+ async function evaluate(expression){const response=await cmd('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true,userGesture:true});if(response.exceptionDetails)throw Error(response.exceptionDetails.exception?.description||response.exceptionDetails.text);return response.result?.value;}
+ const browser=(fn,...args)=>evaluate('('+fn.toString()+')(...'+JSON.stringify(args)+')');
+ const project=()=>evaluate('window.AtlasProject.get()');
+ const visible=id=>browser(key=>{const node=document.getElementById(key);return !!node&&node.checkVisibility({checkVisibilityCSS:true,checkOpacity:true});},id);
+ async function reveal(id){
+  return browser(key=>{const node=document.getElementById(key);if(!node)throw Error('Missing control '+key);const ancestors=[];for(let p=node.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')ancestors.unshift(p);for(const d of ancestors)d.open=true;node.scrollIntoView({block:'center'});if(!node.checkVisibility({checkVisibilityCSS:true,checkOpacity:true}))throw Error('Control is not visible: '+key);if(node.disabled)throw Error('Control is disabled: '+key);return true;},id);
+ }
+ async function click(id){await reveal(id);return browser(key=>document.getElementById(key).click(),id);}
+ async function set(id,value,event='input'){
+  await reveal(id);return browser((key,next,type)=>{const node=document.getElementById(key);node.value=String(next);if(node.value!==String(next))throw Error('Control rejected value: '+key);node.dispatchEvent(new Event(type,{bubbles:true}));return node.value;},id,value,event);
+ }
+ async function ready(){await until(()=>evaluate('document.readyState==="complete"&&document.documentElement.dataset.atlasHub==="true"&&window.AtlasShell?.ready===true&&!!window.AtlasProject'),'native Atlas shell ready',30000);}
+ async function main(view){
+  await browser(name=>{const button=document.querySelector('#hub-nav button[data-hub="'+name+'"]');if(!button)throw Error('Missing primary navigation '+name);button.click();},view);
+  await until(()=>visible('hub-'+view),'visible primary view '+view);
+ }
+ async function route(view,params={}){
+  await browser((name,options)=>window.AtlasShell.route(name,options),view,params);
+  await until(()=>visible('hub-'+view),'visible native view '+view);
+ }
+ async function saved(){
+  await until(()=>evaluate('window.AtlasProject.status().state==="saved"&&!window.AtlasProject.status().dirty'),'project autosaved');
+  const label=await browser(()=>document.getElementById('ap-save-state')?.textContent||'');
+  assert(/saved/i.test(label)&&!/not saved|unsaved/i.test(label),'Project status visibly reports the successful save');
+ }
+ async function selectFile(id,file){
+  await reveal(id);const {root:document}=await cmd('DOM.getDocument',{depth:0});
+  const {nodeId}=await cmd('DOM.querySelector',{nodeId:document.nodeId,selector:'#'+id});assert(nodeId,'Missing import file input');
+  await cmd('DOM.setFileInputFiles',{nodeId,files:[file]});assert.equal(await browser(key=>document.getElementById(key).files.length,id),1);
+ }
+ async function download(file,action){
+  const dest=path.join(downloads,file);if(fs.existsSync(dest))fs.unlinkSync(dest);await action();
+  await until(()=>fs.existsSync(dest)&&fs.statSync(dest).size>0&&!fs.existsSync(dest+'.crdownload'),'complete project download');return JSON.parse(fs.readFileSync(dest,'utf8'));
+ }
+ const bs='868266ab8d980aa6';
+ await cmd('Page.navigate',{url:origin+'/index.html?program='+bs+'#view=program'});await ready();
+ await until(()=>visible('catalog-start'),'native published program start action');
+ await until(()=>browser(()=>!document.getElementById('catalog-start').disabled&&document.getElementById('catalog-body').textContent.trim().length>40),'published requirements loaded and available for design');
+ assert(await visible('hub-program'),'Requirements are rendered in the hub');
+ assert.equal(await evaluate('document.querySelectorAll("iframe").length'),0,'Native hub has no nested Atlas iframe');
+ const documentEpoch=await evaluate('performance.timeOrigin');
+ await click('catalog-start');
+ await until(()=>evaluate('window.AtlasProject.get().programId==='+JSON.stringify(bs)+'&&!!window.AtlasProject.get().degree&&!!window.AtlasProject.get().baseline'),'catalog curriculum becomes an editable project',30000);
+ await until(()=>visible('degree-program'),'Design editor opened');
+ const started=await project();assert.equal(started.catalogEdition,'2026–2027');assert.equal(started.programId,bs);
+ assert(started.sourceSnapshot&&Object.keys(started.sourceBasis).length,'Published source provenance accompanies the baseline');
+ const originalBaseline=started.baseline,sourceSnapshot=started.sourceSnapshot,sourceBasis=started.sourceBasis;
+ const candidate=started.degree.courses.find(course=>course.kind==='Course'&&course.code);
+ assert(candidate,'Catalog conversion retains an editable named course');
+ const credit=candidate.credits===4?5:4,draftName='Geography integrated browser draft';
+ await set('ap-title','One connected faculty project');await set('degree-program',draftName);
+ await set(candidate.id+'-placement','Unplaced','change');await set(candidate.id+'-credits',credit,'change');
+ await until(async()=>{const p=await project(),c=p.degree?.courses.find(row=>row.id===candidate.id);return p.degree?.program===draftName&&c?.placement==='Unplaced'&&c.credits===credit;},'degree edits reach the shared project');
+ const editedDegree=(await project()).degree;assert.deepEqual((await project()).baseline,originalBaseline,'Draft edits leave the catalog baseline unchanged');
+
+ // Select an actual connection and inspect its requirements without replacing this document or project.
+ await main('collaboration');await until(()=>visible('pcProgram'),'connection selector mounted');
+ await set('pcProgram',bs,'change');
+ const related=await browser(()=>document.querySelector('#pcMap button[data-pc-program]')?.dataset.pcProgram);
+ assert(related&&related!==bs,'The current program has an actual related program');
+ await browser(id=>document.querySelector('#pcMap button[data-pc-program="'+id+'"]').click(),related);
+ await until(()=>browser(id=>document.querySelector('#pcMap button[aria-pressed="true"]')?.dataset.pcProgram===id,related),'actual related program selected');
+ await until(async()=>{const p=await project();return p.selectedConnection.programId===bs&&p.selectedConnection.relatedId===related;},'connection selection joins the same saved project');
+ await click('pcRequirements');
+ await until(()=>visible('hub-program'),'related requirements stay in the native shell');
+ await until(()=>browser(id=>new URL(location.href).searchParams.get('program')===id,related),'native related program URL');
+ assert.equal(await evaluate('performance.timeOrigin'),documentEpoch,'Requirements navigation does not reload the document');
+ assert.equal(await evaluate('document.querySelectorAll("iframe").length'),0,'Related requirements do not open a nested workspace');
+ assert.equal((await project()).id,started.id);assert.equal((await project()).programId,bs,'Reading related requirements does not replace the active project');
+ assert.deepEqual((await project()).degree,editedDegree);assert.deepEqual((await project()).baseline,originalBaseline);
+ await main('plan');assert.equal(await browser(()=>document.getElementById('degree-program').value),draftName);
+
+ // Review notes, learning evidence and rotation assumptions are records in that same project.
+ await main('reviewers');
+ const review={change:'Revise the field-course pathway.',rationale:'Make the progression visible.',consultations:'Discuss the shared course with its academic unit.',decisions:'Confirm the proposed credit value.',nextSteps:'Bring the draft to the faculty meeting.'};
+ for(const [key,value] of Object.entries(review))await set('review-'+key,value);
+ await until(async()=>{const p=await project();return Object.entries(review).every(([key,value])=>p.review[key]===value);},'review notes saved with the curriculum');
+ await route('mapping');await until(()=>visible('map-add-outcome'),'learning map loaded');
+ await until(async()=>!!(await project()).mapping,'learning map attached to the project');
+ assert.deepEqual((await project()).mapping.degreeContext,editedDegree,'Learning map starts from the active draft');
+ if(!(await project()).mapping.courses.length){await click('map-add-course');await until(async()=>!!(await project()).mapping.courses.length,'learning-map course added');}
+ let mapping=(await project()).mapping;const mapCourse=mapping.courses.find(course=>course.code===candidate.code)||mapping.courses[0];
+ if(!mapCourse.code)await set('map-'+mapCourse.id+'-code',candidate.code);
+ await click('map-add-outcome');await until(async()=>((await project()).mapping?.outcomes.length||0)>mapping.outcomes.length,'learning outcome added');
+ const outcome=(await project()).mapping.outcomes.at(-1);
+ await set('map-'+outcome.id+'-label','Field inquiry');await set('map-'+outcome.id+'-statement','Interpret field observations using appropriate geographic methods.');
+ await set('map-stage-'+mapCourse.id+'-'+outcome.id,'D','change');
+ const artifact='Annotated field report and map';await set('map-artifact-'+mapCourse.id+'-'+outcome.id,artifact);
+ const cellKey=mapCourse.id+':'+outcome.id;
+ await until(async()=>{const cell=(await project()).mapping?.cells[cellKey];return cell?.stage==='D'&&cell.artifact===artifact;},'learning evidence reaches the shared project');
+ await route('rotation');await until(()=>visible('rot-assumptions'),'rotation planner loaded');
+ await until(async()=>!!(await project()).rotation,'rotation attached to the project');
+ assert.deepEqual((await project()).rotation.degreeContext,editedDegree,'Rotation starts from the same active draft');
+ const assumption='Discuss annual field-course capacity before assigning terms.';await set('rot-assumptions',assumption);
+ await until(async()=>(await project()).rotation?.assumptions===assumption,'rotation assumptions reach the shared project');
+
+ // Historical exploration has an explicit earlier-year selection; it cannot change the current catalog baseline.
+ await route('history');await until(()=>visible('hist-year'),'native history controls loaded');
+ const years=await browser(()=>[...document.getElementById('hist-year').options].map(option=>option.value).sort());
+ assert.deepEqual(years,['2023','2024','2025','2026'],'History offers the four intended catalog editions');
+ await set('hist-year','2023','change');
+ await until(()=>browser(()=>document.getElementById('hist-year').value==='2023'&&document.getElementById('hist-scope').textContent.includes('2023')),'earlier historical edition displayed');
+ const afterHistory=await project();assert.equal(afterHistory.catalogEdition,'2026–2027');
+ assert.deepEqual(afterHistory.baseline,originalBaseline);assert.deepEqual(afterHistory.sourceSnapshot,sourceSnapshot);assert.deepEqual(afterHistory.sourceBasis,sourceBasis);
+ assert.equal(await evaluate('performance.timeOrigin'),documentEpoch,'Design, collaboration, requirements, review, mapping, rotation and history remain in one document');
+ assert.equal(await evaluate('document.querySelectorAll("iframe").length'),0);
+ const duplicates=await browser(()=>{const counts=new Map();for(const node of document.querySelectorAll('[id]'))counts.set(node.id,(counts.get(node.id)||0)+1);return [...counts].filter(([,count])=>count>1).map(([id])=>id);});
+ assert.deepEqual(duplicates,[],'Native tool mounting does not create duplicate control IDs');
+ assert.equal((await(await fetch('http://127.0.0.1:'+port+'/json/list')).json()).filter(t=>t.type==='page').length,1,'Internal work did not open additional windows or tabs');
+
+ // One file and one saved project retain the complete working state across a reload and a fresh project.
+ await main('plan');await saved();const complete=await project();
+ const exported=await download('atlas-project.json',()=>click('ap-export'));assert.deepEqual(exported,complete,'One export contains all project records');
+ await cmd('Page.reload');await until(()=>evaluate('performance.timeOrigin!=='+JSON.stringify(documentEpoch)),'actual browser reload');await ready();
+ await until(async()=>(await project()).id===complete.id,'same project automatically resumes');await saved();
+ assert.deepEqual(await project(),complete,'Reload resumes the complete project without altering its baseline');
+ await main('plan');assert.equal(await browser(()=>document.getElementById('degree-program').value),draftName);
+ assert.equal(await browser(id=>document.getElementById(id).value,candidate.id+'-credits'),String(credit));
+ await main('reviewers');for(const [key,value] of Object.entries(review))assert.equal(await browser(id=>document.getElementById(id).value,'review-'+key),value);
+ await route('mapping');await until(()=>visible('map-stage-'+mapCourse.id+'-'+outcome.id),'saved learning map hydrated');
+ assert.equal(await browser(id=>document.getElementById(id).value,'map-stage-'+mapCourse.id+'-'+outcome.id),'D');
+ assert.equal(await browser(id=>document.getElementById(id).value,'map-artifact-'+mapCourse.id+'-'+outcome.id),artifact);
+ await route('rotation');await until(()=>visible('rot-assumptions'),'saved rotation hydrated');assert.equal(await browser(()=>document.getElementById('rot-assumptions').value),assumption);
+ assert.deepEqual(await project(),complete,'Reopening native tools does not replace saved records');
+ await click('ap-new');await until(async()=>{const p=await project();return p.id!==complete.id&&p.degree===null&&p.programId==='';},'explicit new project');
+ await selectFile('ap-import-file',path.join(downloads,'atlas-project.json'));await click('ap-import');
+ await until(async()=>(await project()).id===complete.id,'imported project identity restored');await saved();
+ assert.deepEqual(await project(),complete,'One file restores degree, baseline, source, connections, review, map and rotation together');
+ await main('plan');assert.equal(await browser(()=>document.getElementById('degree-program').value),draftName);
+ await main('reviewers');assert.equal(await browser(()=>document.getElementById('review-consultations').value),review.consultations);
+ assert.deepEqual(errors,[],'Browser runtime exceptions');assert.deepEqual(missing,[],'Missing local resources');assert.deepEqual(external,[],'Unexpected page-initiated external requests');
+ console.log('INTEGRATED BROWSER PASS: current catalog → editable draft → related program requirements → review → learning evidence → rotation → historical comparison; one document, no iframe/extra tab, unchanged source baseline, autosave/reload, and whole-project export/new/import.');
+}
+run().catch(error=>{console.error(error);if(runDiagnostics)console.error('Atlas browser diagnostics: '+JSON.stringify(runDiagnostics));if(stderr)console.error('Chromium diagnostics: '+stderr);process.exitCode=1;}).finally(async()=>{
+ try{socket?.close();}catch{}if(child&&!child.killed)child.kill('SIGKILL');server.close();await sleep(100);try{fs.rmSync(temp,{recursive:true,force:true});}catch{}
+});

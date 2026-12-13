@@ -8,10 +8,10 @@
   const map=get('pcMap'),select=get('pcProgram');let focusId=model.defaultId,selectedId='',connections=[];
   const label=p=>p.name.replace(/^(Bachelor of (?:Science|Arts)(?: in)?|Master of (?:Science|Arts)(?: in)?|Doctor of Philosophy(?: in)?)\s+/,'');
   const award=p=>({'Bachelor of Science':'B.S.','Bachelor of Arts':'B.A.'}[p.award]||p.award||p.level);
-  const requirements=id=>'workspace/?v=20261213-connections-1#program='+encodeURIComponent(id);
+  const requirements=id=>'?program='+encodeURIComponent(id)+'#view=program';
   for(const p of model.programs){const option=document.createElement('option');option.value=p.id;option.textContent=p.name+' · '+p.campus;select.append(option);}
   function routeUrl(focus,selected){const url=new URL(window.location.href);url.searchParams.set('connectionsFor',focus);if(selected)url.searchParams.set('connection',selected);else url.searchParams.delete('connection');url.hash='view=collaboration';return url;}
-  function writeRoute(){const url=routeUrl(focusId,selectedId);if(url.href!==window.location.href)window.history.pushState(null,'',url);}
+  function writeRoute(){const url=routeUrl(focusId,selectedId);if(url.href!==window.location.href)window.history.pushState(null,'',url);window.dispatchEvent(new CustomEvent('atlas:connection',{detail:{programId:focusId,relatedId:selectedId}}));}
   function draw(){
     const svg=map.querySelector('svg'),center=map.querySelector('.pc-focus');if(!svg||!center)return;
     const box=map.getBoundingClientRect(),f=center.getBoundingClientRect(),w=box.width,h=box.height;if(!w||!h)return;

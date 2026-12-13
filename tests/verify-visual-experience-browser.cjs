@@ -103,6 +103,19 @@ async function run(){
  captureFailure=()=>screenshot('failure.png');
  inspectFailure=()=>browser(()=>{const n=document.activeElement;return {url:location.href,focused:{tag:n?.tagName,id:n?.id,className:n?.className,text:(n?.textContent||'').trim().slice(0,240)},visibleViews:[...document.querySelectorAll('.hub-view')].filter(v=>v.checkVisibility({checkVisibilityCSS:true,checkOpacity:true})).map(v=>v.id),scrollY};});
  async function geometry(){return browser(()=>{const n=document.querySelector('#homePortfolio .av-portfolio-rows'),r=n?.getBoundingClientRect();return {width:innerWidth,height:innerHeight,scrollY,documentWidth:document.documentElement.scrollWidth,graphic:r?{top:r.top,bottom:r.bottom,width:r.width,height:r.height,visible:n.checkVisibility({checkVisibilityCSS:true,checkOpacity:true})}:null};});}
+ async function credentialGeometry(){return browser(()=>{
+  const chart=document.querySelector('#av-treemap-panel .av-credential-treemap'),box=n=>{const r=n.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height};};
+  if(!chart)throw Error('The credential treemap is unavailable');
+  const tiles=[...chart.querySelectorAll('button[data-home-key="level"]')].map(tile=>{
+   const words=[];
+   for(const label of [...tile.children].filter(n=>['STRONG','SPAN','SMALL'].includes(n.tagName)&&n.checkVisibility({checkVisibilityCSS:true,checkOpacity:true}))){
+    const walker=document.createTreeWalker(label,NodeFilter.SHOW_TEXT);let node;
+    while(node=walker.nextNode())for(const match of node.textContent.matchAll(/\S+/g)){const range=document.createRange();range.setStart(node,match.index);range.setEnd(node,match.index+match[0].length);words.push({text:match[0],rects:[...range.getClientRects()].filter(r=>r.width&&r.height).map(r=>({left:r.left,right:r.right,top:r.top,bottom:r.bottom}))});}
+   }
+   return {category:tile.dataset.homeValue,count:Number(tile.dataset.avCount),bounds:box(tile),words};
+  });
+  return {width:innerWidth,chart:box(chart),tiles};
+ });}
  async function noOverflow(label){const dims=await browser(()=>({content:document.documentElement.scrollWidth,viewport:innerWidth}));assert(dims.content<=dims.viewport+2,label+' has no whole-page horizontal overflow: '+JSON.stringify(dims));}
  const essential=p=>({id:p.id,programId:p.programId,concentrationId:p.concentrationId,catalogEdition:p.catalogEdition,degree:p.degree,baseline:p.baseline,sourceBasis:p.sourceBasis,sourceSnapshot:p.sourceSnapshot});
 
@@ -157,6 +170,30 @@ async function run(){
  stage('Keyboard navigation from a map tile');
  await click('#av-treemap-panel [data-av-action="tree"][data-av-value="level"]',true);
  await until(()=>browser(()=>document.querySelectorAll('#av-treemap-panel .av-tile[data-home-key="level"]').length===5),'the alternate credential treemap retains all five categories');
+ // The uploaded phone reference exposed a word split that whole-page overflow checks cannot detect.
+ stage('Readable proportional credential tiles at desktop and two phone widths');
+ observations.credentialLayouts={};
+ for(const [width,height,mobile,name] of [[1280,900,false,'desktop'],[390,844,true,'390'],[320,740,true,'320']]){
+  await viewport(width,height,mobile);await stable();await screenshot('home-credentials-'+name+'.png','#av-treemap-panel');
+  const geometry=await credentialGeometry();observations.credentialLayouts[name]=geometry;
+  assert.equal(geometry.tiles.length,5,'All credential tiles remain available at '+width+'px');
+  const total=geometry.tiles.reduce((n,t)=>n+t.count,0),area=geometry.tiles.reduce((n,t)=>n+t.bounds.width*t.bounds.height,0);
+  assert.equal(total,459,'The responsive credential display retains the current scope at '+width+'px');
+  for(const tile of geometry.tiles){
+   assert(tile.bounds.width>0&&tile.bounds.height>0,'Each credential has a visible rectangle at '+width+'px');
+   assert(Math.abs(tile.bounds.width*tile.bounds.height/area-tile.count/total)<.002,'Rendered tile area stays proportional for '+tile.category+' at '+width+'px');
+   assert(tile.bounds.left>=geometry.chart.left-1&&tile.bounds.right<=geometry.chart.right+1&&tile.bounds.top>=geometry.chart.top-1&&tile.bounds.bottom<=geometry.chart.bottom+1,'The '+tile.category+' tile remains inside its chart at '+width+'px');
+   for(const word of tile.words){
+    assert(word.rects.length>0,'Visible tile text has a rendered rectangle: '+word.text);
+    assert(Math.max(...word.rects.map(r=>r.top))-Math.min(...word.rects.map(r=>r.top))<=1.5,'The word '+JSON.stringify(word.text)+' is not split across lines in '+tile.category+' at '+width+'px');
+    assert(word.rects.every(r=>r.left>=tile.bounds.left-1&&r.right<=tile.bounds.right+1&&r.top>=tile.bounds.top-1&&r.bottom<=tile.bounds.bottom+1),'The complete word '+JSON.stringify(word.text)+' fits inside '+tile.category+' at '+width+'px');
+   }
+  }
+  const certificate=geometry.tiles.find(t=>t.category==='Certificates');assert(certificate.words.some(w=>w.text==='Certificates'),'The full Certificates label remains visible at '+width+'px');
+  await noOverflow('Credential treemap at '+width+'px');
+ }
+ await viewport(1280,900);
+ stage('Keyboard navigation from a credential tile');
  const tile=await browser(()=>{const b=document.querySelector('#av-treemap-panel .av-tile[data-home-key="level"]');return {key:b.dataset.homeKey,value:b.dataset.homeValue};});
  await click('#av-treemap-panel .av-tile[data-home-key="level"]',true);await until(()=>visible('hub-workspace'),'treemap opens the directory');
  assert.equal(await browser(()=>document.getElementById('publicLevel').value),tile.value,'The directory carries the selected credential category');
@@ -353,6 +390,49 @@ async function run(){
  assert.deepEqual(essential(await project()),protectedProject,'Reading related requirements does not replace the draft');
  await main('home');await click('#homeConnectionRequirements');await until(()=>visible('hub-program'),'homepage published requirements action');
  assert.deepEqual(essential(await project()),protectedProject,'Homepage requirement preview preserves the project');
+
+ // The phone reference showed columns 1–4 without an obvious route to columns 5–6.
+ stage('Discoverable mobile matrix scrolling, complete labels and exact pair selection');
+ await main('home');await viewport(390,844,true);await reveal('#av-matrix-scroll');await stable();
+ const beforeMatrix=await project();
+ await until(()=>browser(()=>{const region=document.getElementById('av-matrix-scroll'),hint=document.getElementById('av-matrix-scroll-hint');return region&&region.scrollWidth>region.clientWidth&&hint?.checkVisibility({checkVisibilityCSS:true,checkOpacity:true});}),'the overflowing matrix exposes a visible horizontal-scroll cue');
+ const matrixBefore=await browser(()=>{
+  const region=document.getElementById('av-matrix-scroll'),table=region.querySelector('table'),box=n=>{const r=n.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height};};
+  const columns=[...table.querySelectorAll('thead th[data-av-column]')].map(th=>({area:th.dataset.avColumn,index:th.dataset.avIndex,label:th.getAttribute('aria-label')}));
+  const rows=[...table.querySelectorAll('tbody tr')].map(tr=>({label:tr.querySelector('th').getAttribute('aria-label'),title:tr.querySelector('th').title,position:getComputedStyle(tr.querySelector('th')).position,cells:[...tr.querySelectorAll('td')].map(td=>{const b=td.querySelector('.av-heat-cell');return b?{first:b.dataset.avFirst,second:b.dataset.avSecond,label:b.getAttribute('aria-label')}:null;})}));
+  const last=table.querySelector('tbody tr:first-child td:last-child .av-heat-cell');
+  return {region:box(region),scrollLeft:region.scrollLeft,scrollWidth:region.scrollWidth,clientWidth:region.clientWidth,columns,rows,key:document.querySelector('.av-matrix-key')?.textContent||'',hint:document.getElementById('av-matrix-scroll-hint').textContent,target:{first:last.dataset.avFirst,second:last.dataset.avSecond,count:Number(last.dataset.avCount)},lastCell:box(last)};
+ });
+ observations.matrix35Colors=await browser(()=>[...document.querySelectorAll('#av-matrix-scroll .av-heat-cell[data-av-count="35"]')].map(n=>({first:n.dataset.avFirst,second:n.dataset.avSecond,color:getComputedStyle(n).color,backgroundColor:getComputedStyle(n).backgroundColor,heat:getComputedStyle(n).getPropertyValue('--heat')})));
+ observations.matrixMobile={before:matrixBefore};
+ await screenshot('home-matrix-mobile.png','#av-connections-panel');
+ assert.equal(matrixBefore.columns.length,6,'All six academic areas have a column header');
+ assert.equal(matrixBefore.rows.length,6,'All six academic areas retain their row labels');
+ assert(/scroll.*horizontally/i.test(matrixBefore.hint),'The phone cue states how to reach the hidden columns');
+ for(const [i,column] of matrixBefore.columns.entries()){
+  assert.equal(column.index,String(i+1),'Each numeric column retains its corresponding area index');
+  assert.equal(column.label,(i+1)+'. '+column.area,'The column exposes its full academic-area name');
+  assert(matrixBefore.key.includes(column.area),'The numbered legend includes '+column.area);
+  assert.equal(matrixBefore.rows[i].label,column.label,'Row and column numbering identify the same full academic area');
+  assert.equal(matrixBefore.rows[i].title,column.area,'The row retains the full affiliation label');
+  assert.equal(matrixBefore.rows[i].position,'sticky','Row labels remain anchored while columns scroll');
+  for(const [j,cell] of matrixBefore.rows[i].cells.entries())if(cell){assert.equal(cell.first,column.area);assert.equal(cell.second,matrixBefore.columns[j].area);assert(cell.label.includes(cell.first)&&cell.label.includes(cell.second),'A matrix cell exposes both complete area labels');}
+ }
+ assert(matrixBefore.lastCell.right>matrixBefore.region.right,'The final column initially lies beyond the phone viewport');
+ const wheel=await browser(()=>{const r=document.getElementById('av-matrix-scroll').getBoundingClientRect();return {x:r.right-20,y:Math.max(1,Math.min(innerHeight-2,r.top+Math.min(100,r.height/2)))};});
+ observations.lastAction={type:'native horizontal wheel',selector:'#av-matrix-scroll'};
+ await cmd('Input.dispatchMouseEvent',{type:'mouseWheel',x:wheel.x,y:wheel.y,deltaX:1200,deltaY:0});
+ await until(()=>browser(()=>{const region=document.getElementById('av-matrix-scroll'),cell=region.querySelector('tbody tr:first-child td:last-child .av-heat-cell'),r=region.getBoundingClientRect(),c=cell.getBoundingClientRect();return region.scrollLeft>0&&c.right<=r.right+1&&c.left>=r.left;}),'native horizontal scrolling reveals the last matrix column');
+ observations.matrixMobile.after=await browser(()=>{const region=document.getElementById('av-matrix-scroll'),r=region.getBoundingClientRect(),row=region.querySelector('tbody tr:first-child th').getBoundingClientRect(),cell=region.querySelector('tbody tr:first-child td:last-child .av-heat-cell').getBoundingClientRect();return {scrollLeft:region.scrollLeft,region:{left:r.left,right:r.right},row:{left:row.left,right:row.right},lastCell:{left:cell.left,right:cell.right}};});
+ const scrolled=observations.matrixMobile.after;
+ assert(scrolled.row.left>=scrolled.region.left-1&&scrolled.row.left<=scrolled.region.left+8,'The row label remains visible after scrolling');
+ assert(scrolled.lastCell.left>=scrolled.row.right-1,'The final column is not obscured by the anchored row label');
+ await screenshot('home-matrix-mobile-scrolled.png','#av-connections-panel');await noOverflow('Scrolled phone matrix');
+ await click('#av-matrix-scroll tbody tr:first-child td:last-child .av-heat-cell',true);
+ await until(()=>browser(target=>document.getElementById('av-first-area').value===target.first&&document.getElementById('av-second-area').value===target.second&&Number(document.querySelector('#av-connections-panel .av-pair-metric strong').textContent)===target.count,matrixBefore.target),'keyboard activation of the final column selects the exact area pair and count');
+ assert.deepEqual(await project(),beforeMatrix,'Matrix scrolling and pair selection preserve the complete authored project');
+ assert.equal(await evaluate('performance.timeOrigin'),epoch,'Matrix exploration retains the same native document');
+ await viewport(1280,900);
  for(const [selector,view] of [['#av-trend-panel a[href*="history"]','history'],['#av-path-panel .av-path-list a','program'],['.atlas-overview-footer a[href*="landscape"]','landscape'],['.atlas-academic-unit-home a','profiles'],['#av-connections-panel a.av-link','profiles']]){
   await main('home');await click(selector);await until(()=>visible('hub-'+view),'visual link opens '+view);assert.deepEqual(essential(await project()),protectedProject,'Exploring '+view+' preserves authored work');
  }

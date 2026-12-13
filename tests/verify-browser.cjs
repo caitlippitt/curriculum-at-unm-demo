@@ -66,9 +66,24 @@ async function run(){
  await set('course','GEOG 381L','input');assert((await text('impact')).includes('Evidence for GEOG 381L'));
  await set('up-campus','UNM-Gallup');assert((await text('up-profile-heading')).includes('UNM-Gallup'));assert.equal(await evaluate('Number(document.querySelector("#up-metrics strong").textContent)'),40);
  assert((await text('up-coverage')).includes('0 of 40'));assert.equal(await evaluate('document.getElementById("up-kind").value'),'campus');
+ assert(await evaluate('Boolean(document.querySelector("#up-history svg"))'),'Branch campus inventory history remains available');
+ await set('up-kind','group');assert((await text('up-history')).includes('Historical matching is unavailable'));
+ assert(await evaluate('!document.querySelector("#up-history svg")'),'Missing catalog IDs must not be plotted as zero history');
  await cmd('Emulation.setDeviceMetricsOverride',{width:390,height:900,deviceScaleFactor:1,mobile:false});assert(await evaluate('document.documentElement.scrollWidth<=innerWidth+3'),'Branch campus profile reflows on mobile');
  await cmd('Emulation.setDeviceMetricsOverride',{width:1280,height:900,deviceScaleFactor:1,mobile:false});
- console.log('UNIT PROFILE CHECK: current counts, filters, concentration search, matrix evidence, peer evidence, historical lookup and branch-campus mobile layout passed.');
+ // Open a program from a profile inside the public workspace, without nesting another workspace.
+ await nav('workspace/?v=20261212-4');
+ await until(()=>evaluate('document.getElementById("frame").contentDocument?.documentElement.dataset.reviewReady==="true"'),'workspace home ready for profile navigation');
+ await evaluate('document.getElementById("frame").contentDocument.querySelector(".atlas-academic-unit-home a").click()');
+ await until(()=>evaluate('document.getElementById("frame").contentDocument?.getElementById("up-profile-heading")?.textContent.includes("Geography & Environmental Studies")'),'academic-unit profile in workspace frame');
+ assert(await evaluate('Array.from(document.getElementById("frame").contentDocument.querySelectorAll("a[href*=\\"#program=\\"]")).every(a=>a.target==="_top")'),'Profile program and concentration links use the top workspace');
+ await evaluate('document.getElementById("frame").contentDocument.querySelector("#up-programs a[href$=\\"#program=868266ab8d980aa6\\"]").click()');
+ await until(()=>evaluate('location.hash==="#program=868266ab8d980aa6"&&!document.getElementById("selected-program").hidden'),'profile opens program in top workspace');
+ await until(()=>evaluate('document.getElementById("selected-requirements").dataset.state==="ready"'),'profile-linked program requirements load');
+ assert.equal(await text('selected-title'),'Bachelor of Science in Geography');
+ assert(await evaluate('Boolean(document.getElementById("frame").contentDocument.getElementById("up-profile-heading"))&&!document.getElementById("frame").contentDocument.getElementById("selected-program")'),'Original profile frame remains without a nested workspace');
+ await click('selected-back');assert(await evaluate('!document.getElementById("frame").hidden'),'Returning from requirements restores the profile');
+ console.log('UNIT PROFILE CHECK: current counts, filters, concentration search, exact evidence, missing-history state, branch-campus mobile layout and top-workspace program navigation passed.');
  await nav('index.html');await set('homeCampus','');
  assert.equal(await evaluate('document.querySelectorAll("#av-treemap-panel .av-tile").length'),5);
  assert.equal(await evaluate('Array.from(document.querySelectorAll("#av-treemap-panel .av-tile")).reduce((n,b)=>n+Number(b.dataset.avCount),0)'),598);

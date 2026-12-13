@@ -22,9 +22,9 @@ function ruleTree(rows){
   const ul=node('ul',undefined,'requirement-list');
   for(const {row,children} of items){
    const li=node('li',undefined,'requirement-'+row[1]);
-   if(row[1]==='course'){li.append(node('span',row[2],'requirement-course-code'));if(row[3])li.append(node('span',row[3]+' cr','requirement-course-credit'));}
+   if(row[1]==='course'){li.append(node('span',row[2],'requirement-course-code'));if(row[3])li.append(node('span',row[3]+(Number(row[3])===1?' credit':' credits'),'requirement-course-credit'));}
    else if(row[1]==='rule')li.append(node('span',row[2],'requirement-rule-label'));
-   else li.append(node('span','Additional condition or course-type detail: see official catalog.','requirement-omission'));
+   else li.append(node('span','Additional details in the official catalog.','requirement-omission'));
    if(children.length)li.append(build(children));ul.append(li);
   }return ul;
  }return build(tree);
@@ -34,16 +34,14 @@ async function render(program,target){
  try{
   const d=await shard(program.id[0]);if(token!==serial)return;const item=d.records[program.id];if(!item)throw Error('No matching published program record.');
   const result=document.createDocumentFragment();
-  result.append(node('p','2026–2027 catalog · structured summary from the December 9, 2026 snapshot. Catalog identities were matched to dated catalog-facing fields; verify all rules in the official catalog.','requirement-scope'));
   if(item.credits.length){const dl=node('dl',undefined,'requirement-credit-grid');for(const [label,value] of item.credits){const group=node('div');group.append(node('dt',label),node('dd',value));dl.append(group);}result.append(dl);}
   const catalog=root.AtlasProgramDirectory||[];
   if(item.parent){const parent=catalog.find(x=>x.id===item.parent);if(parent){const p=node('p','Parent program: ');p.append(programLink(parent));result.append(p);}}
   else if(catalog.filter(x=>x.campus===program.campus&&x.name===program.name&&!x.parent).length===1){const children=catalog.filter(x=>x.campus===program.campus&&x.parent===program.name);if(children.length){const section=node('section',undefined,'requirement-section');section.append(node('h4','Concentrations'));const list=node('ul',undefined,'requirement-list');for(const child of children){const li=node('li');li.append(programLink(child));list.append(li);}section.append(list);result.append(section);}}
   const hasStructured=item.groups.some(g=>g[1].some(r=>r[1]!=='note'));
-  if(!hasStructured)result.append(node('p','Detailed structured course rules are not available in this public record. This does not mean the program has no requirements. Use the official catalog link below.','requirement-notice'));
+  if(!hasStructured)result.append(node('p','Detailed requirements are not available here. Please consult the official catalog.','requirement-notice'));
   for(const [label,rows] of item.groups){if(!rows.length)continue;const section=node('section',undefined,'requirement-section');section.append(node('h4',label),ruleTree(rows));result.append(section);}
-  if(item.unresolved)result.append(node('p','Some course references in the source record require confirmation.','requirement-notice'));
-  result.append(node('p','This public summary retains named course codes, reported credits and recognized selection rules. It does not reproduce free-text descriptions, admission criteria or every exception and elective condition. Course references are not necessarily required for every student.','requirement-scope'));
+  if(item.unresolved)result.append(node('p','Confirm these course references in the official catalog.','requirement-notice'));
   target.replaceChildren(result);target.dataset.state='ready';
  }catch(e){if(token!==serial)return;const retry=node('button','Retry loading');retry.type='button';retry.addEventListener('click',()=>render(program,target));target.replaceChildren(node('p','The structured requirements could not be loaded. Use the official catalog link below or retry.','requirement-notice'),retry);target.dataset.state='error';}
  finally{if(token===serial)target.setAttribute('aria-busy','false');}

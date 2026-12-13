@@ -22,5 +22,7 @@ for(const prefix of '0123456789abcdef'){
 assert.equal(seen.size,978);assert.equal(namedCourses,11550);assert.equal(ruleCount,7613);
 const geo=JSON.parse(fs.readFileSync('workspace/public-requirements/8.json','utf8')).records['868266ab8d980aa6'];
 assert(geo.credits.some(r=>r[0]==='Degree hours'&&r[1]==='120'));assert(geo.credits.some(r=>r[0]==='Minimum major hours'&&r[1]==='34'));assert(geo.groups.some(g=>g[1].some(r=>r[2]==='GEOG 1115')));
-assert(html.includes('public-requirements.js?v=1')&&html.includes('id="selected-requirements"'));assert(js.includes('AtlasPublicRequirements.render'));
+assert(html.includes('public-requirements.js?v=2')&&html.includes('id="selected-requirements"'));assert(js.includes('AtlasPublicRequirements.render'));
 console.log('All 978 public requirement records, structured rule groups, and Geography credit summary validated.');
+
+const publicViewer=fs.readFileSync('workspace/public-requirements.js','utf8'),visualViewer=fs.readFileSync('workspace/visual-app.js','utf8');assert(!publicViewer.includes("+' cr'")&&!visualViewer.includes("+' cr'"));assert(!publicViewer.includes('structured summary from the December'));assert(fs.readFileSync('index.html','utf8').includes('About program requirements'));

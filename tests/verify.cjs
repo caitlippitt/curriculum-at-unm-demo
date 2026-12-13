@@ -13,7 +13,7 @@ assert(html.includes('Fred Gibbs'));assert(html.includes('Content-Security-Polic
 console.log('Public source, disclosure and DOM checks passed: '+d.records.length+' published listings.');
 
 // Atlas navigation, reachable views and attribution
-assert(html.includes('Curriculum Atlas at UNM')&&html.includes('Mapping connections, pathways and possibilities.'));
+assert(html.includes('Curriculum Atlas at UNM')&&html.includes('Mapping pathways, connections, and possibilities.'));
 const nav=html.match(/<nav id="hub-nav"[\s\S]*?<\/nav>/)[0];
 assert.deepEqual([...nav.matchAll(/data-hub="([^"]+)"/g)].map(m=>m[1]),['home','explore','plan','collaboration','reviewers','resources','sources']);
 for(const [,view] of html.matchAll(/data-hub="([^"]+)"/g)){assert(ids.includes('hub-'+view),'Missing hub: '+view);assert(ids.includes('hub-'+view+'-heading'),'Missing heading: '+view);}

@@ -13,12 +13,13 @@ function selectionPanel(force=false,fragment=location.hash){
  if(!show)return;
  $('selected-title').textContent=r.name;$('selected-meta').textContent=[r.campus,r.unit,r.department,r.award,r.parent?'Parent: '+r.parent:''].filter(Boolean).join(' · ');
  $('selected-catalog').href=r.catalog;$('selected-catalog').textContent=r.direct?(r.parent?'Open official parent catalog entry':'Open official catalog requirements'):'Open official campus catalog';
- $('selected-help').textContent=force?'The private profile could not load. The public structured summary and official catalog remain available.':'Read the official catalog for the complete requirements. To view expanded local fields and edit content, open your existing Atlas archive or saved workspace.';
+ $('selected-help').hidden=!force;
+ $('selected-help').textContent=force?'The private profile could not load. The public requirements and official catalog remain available.':'';
  if(window.AtlasPublicRequirements)window.AtlasPublicRequirements.render(r,$('selected-requirements'));else $('selected-requirements').textContent='The requirements viewer could not load. Use the official catalog link below.';
 }
 function routeProgram(){
  const next=programForHash(location.hash)?location.hash:'';pendingProgram=next;
- if(!privateMode){selectionPanel();message(next?'Program selected. Open the catalog or your full Atlas workspace.':'Choose a program, or open your Atlas archive.');if(next)$('selected-title').focus({preventScroll:true});return;}
+ if(!privateMode){selectionPanel();message(next?'Program requirements':'Choose a program, or open your Atlas archive.');if(next)$('selected-title').focus({preventScroll:true});return;}
  flushProgramRoute();
 }
 function flushProgramRoute(){
@@ -95,4 +96,4 @@ $('public').onclick=()=>task(async()=>{if(privateMode&&!confirm('Close the priva
 $('lock').onclick=()=>task(async()=>{if(vaultKey){await capture();await persist();}else if(!confirm('Close this private session? Unsaved changes will be lost.'))return;showPublic();message('Private workspace closed.');});
 $('forget').onclick=()=>task(async()=>{if(!confirm('Remove the encrypted workspace from this browser? Your original ZIP is not deleted.'))return;await dbOp('readwrite',s=>s.delete('current'));vaultKey=vaultSalt=null;$('unlock').hidden=true;message('Saved encrypted workspace removed from this browser.');});
 $('selected-back').onclick=()=>{if(privateMode){if(confirm('Return to the public directory? Unsaved workspace edits will be lost.'))showPublic();return;}clearProgramRoute();selectionPanel();message('Choose a program, or open your Atlas archive.');};
-controls();selectionPanel();if(pendingProgram)message('Program selected. Open the catalog or your full Atlas workspace.');dbOp('readonly',s=>s.get('current')).then(r=>{$('unlock').hidden=!r;}).catch(()=>{if(!pendingProgram)message('Browser storage is unavailable; open the archive for this session.');});
+controls();selectionPanel();if(pendingProgram)message('Program requirements');dbOp('readonly',s=>s.get('current')).then(r=>{$('unlock').hidden=!r;}).catch(()=>{if(!pendingProgram)message('Browser storage is unavailable; open the archive for this session.');});

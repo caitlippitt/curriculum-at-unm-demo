@@ -94,6 +94,8 @@ async function run(){
  await until(()=>evaluate('document.getElementById("selected-requirements").dataset.state==="ready"'),'public requirements load');
  const publicGeo=await text('selected-requirements');assert(publicGeo.includes('GEOG 1115')&&publicGeo.includes('GEOG 381')&&publicGeo.includes('Degree hours')&&publicGeo.includes('120')&&publicGeo.includes('Minimum major hours')&&publicGeo.includes('34'),'actual program courses and credit summary render');
  assert(await evaluate('document.querySelector("#selected-requirements .requirement-list .requirement-list")!==null'),'nested selection rules visible');
+ assert(publicGeo.includes('3 credits')&&publicGeo.includes('1 credit')&&!publicGeo.includes('snapshot')&&!publicGeo.includes('catalog-facing fields'),'Readable credits and uncluttered profile');
+ assert(await evaluate('document.getElementById("selected-help").hidden'),'No archive instructions on normal public profiles');
 
  await click('selected-back');
  await until(()=>evaluate('document.getElementById("selected-program").hidden&&!document.getElementById("frame").hidden'),'return to public directory');
@@ -106,7 +108,7 @@ async function run(){
  const branchProgram=await evaluate('window.AtlasProgramDirectory.find(r=>r.campus==="UNM-Gallup"&&r.level==="Undergraduate degrees").id');
  await evaluate('location.hash="#program="+ '+JSON.stringify(branchProgram));
  await until(()=>evaluate('document.getElementById("selected-requirements").dataset.state==="ready"&&document.getElementById("selected-requirements").dataset.program==='+JSON.stringify(branchProgram)),'branch program requirements');
- assert((await text('selected-requirements')).includes('2026–2027 catalog'));
+ assert(await evaluate('document.querySelector("#selected-program .catalog-year").textContent.includes("2026–2027 catalog")'));
 
  // A sandboxed Blob inherits the workspace shell's CSP: verify the approved bridge actually executes.
  const bridgeSource=fs.readFileSync(root+'/workspace/bridge.js','utf8');

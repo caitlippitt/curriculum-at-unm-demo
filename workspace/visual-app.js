@@ -102,7 +102,7 @@ function fieldValues(e,k){return (e?.fields?.[k]||[]).filter(x=>safeField(x.valu
 function courseFromRule(code,title,credits){const candidates=requirementCourses.get(normalizedCourseCode(code))||[];const exact=candidates.filter(c=>String(c[2]).trim()===title&&String(c[6]).trim()===credits);const group=exact.length?exact:candidates.filter(c=>String(c[2]).trim()===title);if(group.length&&M.uniq(group.map(c=>JSON.stringify([c[2],c[3],c[6]]))).length===1)return group[0];return null;}
 function renderRuleLine(line,origin){
  const m=line.match(/^([A-Z][A-Z0-9&./ -]*?\d{3,4}[A-Z]*\*{0,2})\s+-\s+(.+?)\s+\(([^()]+)\)$/);
- if(m){const [,code,title,credits]=m,c=courseFromRule(code,title,credits),display=c?c[1]:code.replace(/([A-Z])(?=\d)/,'$1 ');return E('div',{class:'req-course'},c?button(display,()=>{returnToProgram=origin;openRecord(c);},'linkbtn',{'aria-label':`${display}: ${title}`}):txt('span',display,'req-code'),txt('span',title,'req-title'),txt('span',credits+' cr','req-credits'));}
+ if(m){const [,code,title,credits]=m,c=courseFromRule(code,title,credits),display=c?c[1]:code.replace(/([A-Z])(?=\d)/,'$1 ');return E('div',{class:'req-course'},c?button(display,()=>{returnToProgram=origin;openRecord(c);},'linkbtn',{'aria-label':`${display}: ${title}`}):txt('span',display,'req-code'),txt('span',title,'req-title'),txt('span',credits+(Number(credits)===1?' credit':' credits'),'req-credits'));}
  const total=/^(?:Grand Total Credits:|\d+(?:\s*[-–]\s*\d+)?\s+Total Credits\b)/i.test(line),operator=/^(?:Complete\b|Earn(?:ed)?\b|Choose\b|Select\b|Take\b)/i.test(line);
  return txt('div',line,total?'req-total':operator?'req-operator':'req-text');
 }

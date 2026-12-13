@@ -84,7 +84,7 @@ for(const view of atlasRoutes.views){assert.equal(atlasRoutes.fromHash(atlasRout
 assert.equal(atlasRoutes.fromHash('#main-content'),null);
 assert.equal(atlasRoutes.parent('navigator'),'reviewers');
 assert(app.includes("window.addEventListener('hashchange',applyRoute)")&&app.includes("window.addEventListener('popstate',applyRoute)"));
-assert(html.includes('id="atlas-breadcrumb"')&&html.indexOf('src="atlas-navigation.js"')<html.indexOf('src="catalog-app.js?v=20261212-4"'));
+assert(html.includes('id="atlas-breadcrumb"')&&html.indexOf('src="atlas-navigation.js"')<html.indexOf('src="catalog-app.js?v=20261212-5"'));
 const atlasEvidence=require(root+'/evidence-model.js');
 assert.equal(atlasEvidence.groups.length,7);assert.equal(atlasEvidence.fields.length,15);assert.equal(atlasEvidence.completeness({}).total,8);
 assert.equal(atlasEvidence.completeness({uncertainty:'Unknown'}).documented,0);
@@ -425,7 +425,7 @@ console.log('Persistent baseline/proposal comparison and explicit change review 
  assert(home.includes('id="homeCampus"')&&home.includes('id="homeSummary"'));
  assert(app.includes('By academic area')&&app.includes('By program & credential type'));
  assert(!home.includes('atlas-card-marker')&&!home.includes('Faculty preview')&&!home.includes('Use CEDAR to understand'));
- assert(home.indexOf('id="homeSummary"')<home.indexOf('class="atlas-home-pathways"'));
+ assert(home.indexOf('class="atlas-home-pathways"')<home.indexOf('id="homeSummary"'));
  assert.deepEqual([...home.matchAll(/<h4><button type="button" data-hub="([^"]+)"/g)].map(m=>m[1]),['explore','plan','collaboration','reviewers']);
  for(const path of ['design-workbench.html','degree-design.html','curriculum-map.html','rotation-feasibility.html','project-review.html','unit-profiles.html','requirements.html','landscape.html','history.html'])assert(home.includes('href="'+path+'"')||home.includes('href="'+path+'#'),path+' missing from dashboard');
  assert.deepEqual([...nav.matchAll(/<button[^>]*>([^<]+)<\/button>/g)].map(m=>m[1]),['Home','Explore','Design','Collaborate','Review','Resources','About']);

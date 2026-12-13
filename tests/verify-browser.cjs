@@ -52,8 +52,8 @@ async function run(){
  }
  await cmd('Emulation.setDeviceMetricsOverride',{width:1280,height:900,deviceScaleFactor:1,mobile:false});
  await nav('index.html');await set('homeCampus','');
- assert.equal(await evaluate('document.querySelectorAll("#homeSummary .atlas-overview-row").length'),12);
- assert(await evaluate('(()=>{const records=window.AtlasProgramDirectory;return [...document.querySelectorAll("#homeSummary .atlas-overview-row")].every(b=>Number(b.querySelector("strong").textContent)===records.filter(r=>r[b.dataset.homeKey]===b.dataset.homeValue).length);})()'));
+ assert.equal(await evaluate('document.querySelectorAll("#homeSummary .atlas-overview-row").length'),11);
+ assert(await evaluate('(()=>{const records=window.AtlasProgramDirectory.filter(window.AtlasProgramHierarchy.isOffering);return [...document.querySelectorAll("#homeSummary .atlas-overview-row")].every(b=>Number(b.querySelector("strong").textContent)===records.filter(r=>r[b.dataset.homeKey]===b.dataset.homeValue).length);})()'));
  for(const [campus,kind,field] of [['UNM-Valencia','unit','publicUnit'],['UNM-Taos','level','publicLevel']]){
   await nav('index.html');await set('homeCampus',campus);
   const selector='#homeSummary [data-home-key="'+kind+'"]';
@@ -79,6 +79,10 @@ async function run(){
  assert.equal(await evaluate('document.getElementById("publicProgramCatalog").getAttribute("href")'),geo.catalog);
  assert(await evaluate('!document.querySelector("[data-compare],#compareView")'),'Comparison must not be a directory action');
  assert(await evaluate('[...document.querySelectorAll("#publicResults .public-record h3 a")].some(a=>a.getAttribute("href")==="https://catalog.unm.edu/#/programs/rJxaQlQci5")'),'Program name links directly to published requirements');
+ await nav('index.html');await set('hubSearch','Geographic Information Science','input');await click('hubSearchGo');
+ assert(await evaluate('(()=>{const sel=document.getElementById("publicLevel");return ![...sel.options].some(o=>o.value==="Concentrations"||o.value==="Other catalog records")})()'),'Concentrations and frameworks are not credential categories');
+ assert(await evaluate('(()=>{const rows=window.AtlasProgramDirectory;const h=window.AtlasProgramHierarchy.build(rows);const p=rows.find(r=>r.name==="Master of Science in Geography");return h.filter({q:"Geographic Information Science"}).some(r=>r.id===p.id)&&[...document.querySelectorAll("#publicProgram optgroup")].some(g=>g.label.includes("Master of Science in Geography")&&[...g.options].some(o=>o.textContent.includes("Geographic Information Science")))})()'),'Concentration search leads to parent and nested option');
+ assert(await evaluate('!document.querySelector("#publicLevelBars [data-filter-value=Concentrations]")'),'No peer concentration chart');
  console.log('DASHBOARD CHECK: source counts, campus filters, chart drill-down, program dropdown and requirements-first links passed.');
  // Test the actual same-document navigation from the public directory iframe, not just link attributes.
  await nav('workspace/?v=20261212-4');

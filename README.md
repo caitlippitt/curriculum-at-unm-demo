@@ -32,14 +32,12 @@ Independent faculty-facing workspace for prospective curricular planning, learni
 
 Resources & Evidence and About & Acknowledgments connect these pathways to CEDAR and institutional sources. Historical and incomplete coverage is explicitly labeled. See [ACKNOWLEDGMENTS.md](ACKNOWLEDGMENTS.md) for credit, citation and license notes.
 
-## Data scope
+## Data scope and curricular hierarchy
 
-- Reviewed December 10, 2026. Source names and URLs are stored with the data in catalog-data.js and displayed for each listing.
-- 439 source listings across 5 campus groups. These are listings, not an authoritative count of distinct credentials or active programs. They include published award variants, concentration options, minors, certificates and directory listings with an unspecified award.
-- The 2026–2027 admissions application provides undergraduate major names, not all exact degree variants. The A&S program directory and Fine Arts and Geography pages supply additional details. The Graduate Studies directory supplies graduate awards, and campus websites provide branch program listings. Los Alamos coverage is partial and derived from individual program pages; its full program finder was not available as readable text. Not all campus, college, certificate, minor or concentration options have been reconciled against the current catalog.
-- The official UNM Catalog and Degree Roadmaps remain authoritative. Unknown information is not invented; no live or inferred Kuali proposal status, headcount, comprehensive current course-level requirements, historical activation dates, CIP code or redundancy classification is supplied.
-- All source material reproduced in the dataset is factual identifiers and labels rather than institutional program descriptions. No original institutional exports, student records, unpublished proposals or confidential working-group materials are included.
-- The planning and field-example pages retain explicitly illustrative educational examples; dates and workflow information link to official sources. File imports have been removed from this public version.
+- Current 2026–2027 public catalog inventory: 598 parent program, credential and pathway records (163 undergraduate degrees, 143 graduate/professional and education specialist records, 125 minors, 122 certificates, 45 shared-credit/dual-degree pathways), two university-wide requirement frameworks, and 378 nested concentration records.
+- Concentrations, tracks, specializations and emphases are child records, not independently awarded credentials. The public hierarchy associates every concentration with its unique published parent using campus, title and catalog identity. All 978 underlying identities are retained. Parent-only composition, counts, filters and profiles must never add concentrations or university-wide requirement frameworks to credential totals.
+- Five published campus catalogs are represented. The historic 439-source-listing compilation in catalog-data.js is preserved for legacy evidence and attribution; it is not the current directory. The public catalog includes linked published program requirement fields; no restricted institutional exports, student records, unpublished proposals or personal working records are included.
+- The official University Catalog and Degree Roadmaps retain authority. Published identity counts do not establish active status, enrollment, admission availability or institutional program totals. Course inventories and historical requirement pilots retain their stated source and coverage limits.
 
 ## Development
 
@@ -51,7 +49,7 @@ The design and implementation strategy of Fred Gibbs and the CEDAR project contr
 
 ## Historical curriculum
 
-See [historical methodology](HISTORY.md) and `history.html`. The central catalog summary pilot compares 2021–2022 and 2022–2023; later snapshots are explicitly not extracted. Its counts must not be mixed with the current directory's different scope.
+See [historical methodology](HISTORY.md) and `history.html`. The reconciled public program and concentration inventories cover 2023–2024 through 2026–2027. Course totals are reconstructed and provisional. The earlier central-summary pilot (2021–2022 and 2022–2023) remains separately available with its narrower scope.
 
 ## Curriculum landscape
 

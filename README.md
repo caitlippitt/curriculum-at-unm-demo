@@ -4,7 +4,9 @@
 
 Independent faculty-facing workspace for prospective curricular planning, learning alignment, cross-unit coordination and review. CEDAR remains the preferred resource for existing curriculum interpretation, institutional analytics, mapping maintenance and observed pathways. Atlas supports the decisions and working artifacts that follow those inquiries. See [CEDAR compatibility and product boundaries](CEDAR_COMPATIBILITY.md) for the development scope and evidence contract. Official institutional processes retain their authority. No restricted institutional exports are included.
 
-## Four pathways through the resource
+## Four faculty work areas
+
+The main navigation is Home, Explore, Design, Collaborate and Review. Design opens the degree workspace directly inside Atlas, retaining the draft while moving between these areas. Review opens the approval-process navigator directly. Resources and About are available from the footer. Earlier worksheets remain under Resources for saved-file compatibility; they are optional and are not additional steps for faculty to complete.
 
 1. **Explore UNM's Curricular Landscape**
 
@@ -14,7 +16,7 @@ Independent faculty-facing workspace for prospective curricular planning, learni
 
 2. **Design & Strengthen Your Unit's Curriculum**
 
-   Develop intentional, evidence-informed curricula that support disciplinary learning, meaningful degree pathways and student success.
+   Work on degree requirements and pathways in one workspace, with compact course and requirement summaries and additional settings available when needed.
 
    Curricular mapping · Learning outcomes · Program design · Degree sequencing
 
@@ -26,7 +28,7 @@ Independent faculty-facing workspace for prospective curricular planning, learni
 
 4. **Navigate UNM's Curricular Review Process**
 
-   Understand institutional expectations, develop effective proposals and participate in an informed and transparent curricular review process.
+   Use the approval-process navigator and official Kuali and Registrar guidance.
 
    Proposal development · Review expectations · Approval pathways · Shared governance
 
@@ -42,6 +44,8 @@ Resources & Evidence and About & Acknowledgments connect these pathways to CEDAR
 ## Development
 
 Open index.html via a static local server or GitHub Pages. catalog-data.js stores the versioned source listings; catalog-app.js implements navigation, search, filtering, grouping and comparison; styles.css supplies responsive styling. Run node --check catalog-app.js and node tests/verify.cjs. Public releases are separate from the private development application and do not modify institutional datasets.
+
+The `degree-workspace` fragment is shared between `degree-design.html` and the Design hub in `index.html`; keep these copies identical when changing its markup. Both use the same degree controller and unchanged saved-record schema. The legacy `#view=navigator` route resolves to Review, so existing approval-process links continue to work without a second page.
 
 ## Attribution
 

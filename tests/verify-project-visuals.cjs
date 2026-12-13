@@ -19,6 +19,7 @@ assert.equal(v.analysis.total.known,9,'Unselected candidate credits must be excl
 assert.equal(v.analysis.total.unknown,1,'Unknown credits cannot be represented as zero-known entries only.');
 assert.equal(v.terms[0].known,3);assert.equal(v.terms[0].unknown,1);assert.equal(v.terms[0].entries.length,2);
 assert.equal(v.prior.length,1);assert.equal(v.unplaced.length,1);assert.equal(v.candidates.length,1);
+assert.equal(v.candidateOnly,false);
 assert(v.terms.slice(1).every(t=>!t.entries.length),'A visual must not invent placements.');
 
 const base=D.validate(s);p.baseline=base;p.sourceBasis={records:[{id:'source'}],unresolved:['A choice rule']};
@@ -37,6 +38,15 @@ const duplicate=D.empty();add(duplicate,'TEST 201',4,'Term',0);add(duplicate,'te
 const dup=V.summarize({...project(),degree:duplicate});
 assert.equal(dup.analysis.total.known,0);assert.equal(dup.analysis.excludedDuplicates,2);
 assert(dup.terms[0].entries[0].duplicate&&dup.terms[1].entries[0].duplicate,'Entered duplicate cards need explicit exclusion markers.');
+assert.equal(dup.candidateOnly,false,'Selected duplicate rows must not be presented as an unselected starting point.');
+
+const starter=D.empty();starter.totalMin=120;
+for(let i=0;i<10;i++)add(starter,'TEST '+(400+i),null,'Not selected');
+const starterProject={...project(),degree:starter,baseline:D.validate(starter),sourceBasis:{records:[{id:'catalog'}],unresolved:['Requirement interpretation remains open']}};
+const starterBefore=JSON.stringify(starterProject),starterView=V.summarize(starterProject);
+assert.equal(starterView.candidateOnly,true);assert.equal(starterView.scenario.totalMin,120);assert.equal(starterView.analysis.total.known,0);assert.equal(starterView.candidates.length,10);
+assert(starterView.terms.every(t=>t.entries.length===0),'Catalog candidates must not acquire fictional term placements.');
+assert.equal(JSON.stringify(starterProject),starterBefore,'Candidate presentation cannot select entries or alter the source.');
 
 const repeat=D.empty(),r=add(repeat,'TEST 301',3,'Term',0);r.extraEnrollments=[{term:2,credits:3}];
 const invalid=V.summarize({...project(),degree:repeat});

@@ -76,7 +76,7 @@ html[data-atlas-hub="true"] .atlas-dashboard-home{max-width:none}
 .av-tile{padding:clamp(12px,2.3vw,28px);gap:7px;border-width:3px;border-radius:11px;transition:filter .15s ease}
 .av-tile strong{font-size:clamp(24px,4vw,52px);letter-spacing:-.035em}
 .av-tile span{font-size:clamp(13px,1.8vw,22px);line-height:1.2;font-weight:600;overflow-wrap:normal}
-.av-tile small{font-size:13px;letter-spacing:.02em}
+.av-tile small{font-size:13px;letter-spacing:.02em;color:inherit}
 .av-small-tile{padding:10px;gap:3px}
 .av-small-tile strong{font-size:22px}
 .av-small-tile span{font-size:13px;overflow-wrap:anywhere}
@@ -216,5 +216,23 @@ html[data-atlas-hub="true"] .atlas-dashboard-home{max-width:none}
  .av-treemap-panel .av-modes{margin:9px 0 4px}
  .av-treemap-panel .av-map-caption{margin:4px 0!important;font-size:11px;line-height:1.35}
  .av-treemap-panel .av-treemap{margin-top:5px}
+}
+/* A single compact chart toolbar follows the surrounding landscape heading. */
+.av-treemap-panel{padding:22px}
+.av-map-toolbar{display:flex;justify-content:space-between;align-items:center;gap:18px}
+.av-treemap-panel .av-map-total strong{font-size:48px}
+.av-treemap-panel .av-map-controls{display:block;margin:0;text-align:right}
+.av-treemap-panel .av-modes{justify-content:flex-end;margin:0 0 6px}
+.av-treemap-panel .av-map-caption{margin:0!important;line-height:1.4}
+.av-treemap-panel .av-treemap{margin-top:14px}
+@media(min-width:781px){.av-treemap-panel .av-treemap{aspect-ratio:3.2}}
+@media(max-width:700px){
+ .av-treemap-panel{padding:16px}
+ .av-map-toolbar{display:block}
+ .av-treemap-panel .av-map-total strong{font-size:36px}
+ .av-treemap-panel .av-map-controls{display:block;margin-top:9px;text-align:left}
+ .av-treemap-panel .av-modes{justify-content:flex-start;margin:0 0 6px}
+ .av-treemap-panel .av-map-caption{font-size:11px}
+ .av-treemap-panel .av-treemap{margin-top:8px}
 }
 @media(prefers-reduced-motion:reduce){.av-tile{transition:none}}

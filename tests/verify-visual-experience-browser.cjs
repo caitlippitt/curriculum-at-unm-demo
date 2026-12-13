@@ -17,8 +17,8 @@ async function until(fn,label,ms=20000){
  throw Error('Timed out: '+label+(last?' ('+last.message+')':''));
 }
 const temp=fs.mkdtempSync(path.join(os.tmpdir(),'atlas-visual-browser-'));
-const profile=path.join(temp,'profile'),artifacts=path.join(os.tmpdir(),'atlas-visual-experience');
-fs.mkdirSync(profile,{recursive:true});fs.mkdirSync(artifacts,{recursive:true});
+const profile=path.join(temp,'profile'),downloads=path.join(temp,'downloads'),artifacts=path.join(os.tmpdir(),'atlas-visual-experience');
+fs.mkdirSync(profile,{recursive:true});fs.mkdirSync(downloads);fs.mkdirSync(artifacts,{recursive:true});
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json','.md':'text/plain; charset=utf-8','.txt':'text/plain; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp'};
 const server=http.createServer((req,res)=>{
  try{
@@ -29,8 +29,9 @@ const server=http.createServer((req,res)=>{
   res.writeHead(200,{'Content-Type':mime[path.extname(file)]||'application/octet-stream','Cache-Control':'no-store'});res.end(fs.readFileSync(file));
  }catch{res.writeHead(404);res.end('Not found');}
 });
-let child,socket,stderr='',captureFailure,diagnostics;
+let child,socket,stderr='',captureFailure,inspectFailure,diagnostics;
 const observations={};
+function stage(name){observations.stage=name;console.log('VISUAL:',name);}
 async function run(){
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));const origin='http://127.0.0.1:'+server.address().port;
  let serial=0;const pending=new Map(),errors=[],missing=[],external=[];diagnostics={errors,missing,external};
@@ -56,6 +57,7 @@ async function run(){
  socket.addEventListener('close',()=>{for(const [id,request] of pending){clearTimeout(request.timer);request.reject(Error('Chromium connection closed'));pending.delete(id);}});
  for(const method of ['Page.enable','DOM.enable','Runtime.enable','Network.enable'])await cmd(method);
  await cmd('Page.bringToFront');await cmd('Emulation.setFocusEmulationEnabled',{enabled:true});
+ await cmd('Page.setDownloadBehavior',{behavior:'allow',downloadPath:downloads});
  async function evaluate(expression){const response=await cmd('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true,userGesture:true});if(response.exceptionDetails)throw Error(response.exceptionDetails.exception?.description||response.exceptionDetails.text);return response.result?.value;}
  const browser=(fn,...args)=>evaluate('('+fn.toString()+')(...'+JSON.stringify(args)+')');
  const project=()=>evaluate('window.AtlasProject.get()');
@@ -68,13 +70,17 @@ async function run(){
   return browser(s=>{const node=document.querySelector(s);if(!node)throw Error('Missing control '+s);const ancestors=[];for(let p=node.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')ancestors.unshift(p);for(const d of ancestors)d.open=true;node.scrollIntoView({block:'center',behavior:'instant'});if(!node.checkVisibility({checkVisibilityCSS:true,checkOpacity:true})||node.disabled)throw Error('Control is unavailable: '+s);return true;},selector);
  }
  async function click(selector,keyboard=false){
+  observations.lastAction={type:keyboard?'keyboard Enter':'click',selector};
   await reveal(selector);
   if(!keyboard)return browser(s=>document.querySelector(s).click(),selector);
   assert(await browser(s=>{const node=document.querySelector(s);node.focus();return document.activeElement===node;},selector),'Keyboard focus reaches '+selector);
-  await cmd('Input.dispatchKeyEvent',{type:'keyDown',key:'Enter',code:'Enter',windowsVirtualKeyCode:13,nativeVirtualKeyCode:13});
+  observations.keyboardTarget=await browser(()=>{const n=document.activeElement;return {tag:n.tagName,id:n.id,className:n.className,label:(n.getAttribute('aria-label')||n.textContent||'').trim().slice(0,240)};});
+  // Native Enter needs its carriage-return text to generate the button's keypress/default activation.
+  await cmd('Input.dispatchKeyEvent',{type:'keyDown',key:'Enter',code:'Enter',windowsVirtualKeyCode:13,nativeVirtualKeyCode:13,text:'\r',unmodifiedText:'\r'});
   await cmd('Input.dispatchKeyEvent',{type:'keyUp',key:'Enter',code:'Enter',windowsVirtualKeyCode:13,nativeVirtualKeyCode:13});
  }
  async function set(id,value,type='input'){
+  observations.lastAction={type,id};
   await reveal('#'+id);return browser((key,next,event)=>{const node=document.getElementById(key);node.focus();node.value=String(next);if(node.value!==String(next))throw Error('Control rejected value: '+key);node.dispatchEvent(new Event(event,{bubbles:true}));return document.activeElement===node;},id,value,type);
  }
  async function main(view){
@@ -93,18 +99,20 @@ async function run(){
   const result=await cmd('Page.captureScreenshot',options);fs.writeFileSync(path.join(artifacts,name),Buffer.from(result.data,'base64'));
  }
  captureFailure=()=>screenshot('failure.png');
+ inspectFailure=()=>browser(()=>{const n=document.activeElement;return {url:location.href,focused:{tag:n?.tagName,id:n?.id,className:n?.className,text:(n?.textContent||'').trim().slice(0,240)},visibleViews:[...document.querySelectorAll('.hub-view')].filter(v=>v.checkVisibility({checkVisibilityCSS:true,checkOpacity:true})).map(v=>v.id),scrollY};});
  async function geometry(){return browser(()=>{const n=document.querySelector('#av-treemap-panel .av-treemap'),r=n?.getBoundingClientRect();return {width:innerWidth,height:innerHeight,scrollY,documentWidth:document.documentElement.scrollWidth,graphic:r?{top:r.top,bottom:r.bottom,width:r.width,height:r.height,visible:n.checkVisibility({checkVisibilityCSS:true,checkOpacity:true})}:null};});}
  async function noOverflow(label){const dims=await browser(()=>({content:document.documentElement.scrollWidth,viewport:innerWidth}));assert(dims.content<=dims.viewport+2,label+' has no whole-page horizontal overflow: '+JSON.stringify(dims));}
  const essential=p=>({id:p.id,programId:p.programId,concentrationId:p.concentrationId,catalogEdition:p.catalogEdition,degree:p.degree,baseline:p.baseline,sourceBasis:p.sourceBasis,sourceSnapshot:p.sourceSnapshot});
 
  // A fresh CI-only browser profile opens Home with real public data. Capture before assertions.
+ stage('Opening landscape on desktop and phone');
  await viewport(1280,900);await cmd('Page.navigate',{url:origin+'/index.html'});await ready();
  await until(()=>browser(()=>document.querySelectorAll('#av-treemap-panel .av-tile').length>0&&document.querySelectorAll('#homeConnectionMap a.atlas-preview-node').length>0),'homepage landscape and connection preview');
  assert.equal((await project()).baseline,null,'The fresh test profile has no authored baseline');
  await top();await screenshot('home-desktop.png');observations.homeDesktop=await geometry();
  await viewport(390,844,true);await top();await screenshot('home-mobile.png');observations.homeMobile=await geometry();
  fs.writeFileSync(path.join(artifacts,'layout-observations.json'),JSON.stringify(observations,null,2)+'\n');
- for(const [name,g] of Object.entries(observations)){
+ for(const name of ['homeDesktop','homeMobile']){const g=observations[name];
   assert.equal(g.scrollY,0,name+' opens at the top');
   assert(g.graphic?.visible&&g.graphic.width>200&&g.graphic.height>100,name+' contains the rendered map');
   assert(g.graphic.top<g.height-100&&g.graphic.bottom>100,name+' makes at least100px of the first chart visible without scrolling: '+JSON.stringify(g));
@@ -116,6 +124,7 @@ async function run(){
  await viewport(1280,900);await top();
 
  // A keyboard-selected map tile opens its actual directory, within this document.
+ stage('Keyboard navigation from a map tile');
  const epoch=await evaluate('performance.timeOrigin');
  const tile=await browser(()=>{const b=document.querySelector('#av-treemap-panel .av-tile[data-home-key="level"]');return {key:b.dataset.homeKey,value:b.dataset.homeValue};});
  await click('#av-treemap-panel .av-tile[data-home-key="level"]',true);await until(()=>visible('hub-workspace'),'treemap opens the directory');
@@ -123,6 +132,7 @@ async function run(){
  assert.equal(await evaluate('performance.timeOrigin'),epoch,'The tile opens a native view');
 
  // Use the existing fictional example UI; no test-authored content is written to the live site.
+ stage('Authored Design pathway and visual-to-editor interaction');
  await main('plan');await click('#degree-example');
  await until(async()=>!!(await project()).sourceBasis?.example&&!!(await project()).degree?.courses.length,'fictional degree example');await saved();
  const example=await project(),course=example.degree.courses.find(c=>c.code==='EX 210'),unplaced=example.degree.courses.find(c=>c.kind==='Credit block'&&c.placement==='Unplaced');
@@ -151,6 +161,7 @@ async function run(){
  await until(()=>browser(id=>document.activeElement.id===id,course.id+'-placement'),'course card focuses the existing editable placement');
  assert.deepEqual(essential(await project()),beforeChip,'Opening a course from the diagram does not edit the project');
 
+ stage('Review baseline, draft and recorded-work visuals');
  await main('reviewers');
  await until(async()=>Number((await text('#review-visual-overview .pv-proposal strong')).replace(/,/g,''))===expectedKnown,'Review displays the current draft');
  assert.equal(Number((await text('#review-visual-overview .pv-baseline strong')).replace(/,/g,'')),baselineKnown,'Review retains the original baseline total');
@@ -169,6 +180,7 @@ async function run(){
  assert.deepEqual(essential(await project()),reviewState,'The connected-work diagram is read-only');
 
  // Home previews, supporting visual links and actual requirements keep the project intact.
+ stage('Native visual routes preserve the working project');
  await main('home');await set('homeConnectionProgram','868266ab8d980aa6','change');await stable();
  const protectedProject=essential(await project());
  await screenshot('home-connections-desktop.png','#home-program-preview');
@@ -189,18 +201,50 @@ async function run(){
  assert.equal(await evaluate('document.querySelectorAll("iframe").length'),0,'Visual routes introduce no nested workspace');
  const targets=await(await fetch('http://127.0.0.1:'+port+'/json/list')).json();assert.equal(targets.filter(t=>t.type==='page').length,1,'Visual navigation opens no additional browser tab');
 
+ stage('Restore project-derived visuals after reload');
  await main('reviewers');await saved();const persisted=await project();
  await cmd('Page.reload');await until(()=>evaluate('performance.timeOrigin!=='+JSON.stringify(epoch)),'document reload');await ready();
  await until(async()=>Number((await text('#review-visual-overview .pv-proposal strong')).replace(/,/g,''))===expectedKnown,'restored project redraws the visual comparison');
  assert.deepEqual(await project(),persisted,'The visuals restore independently from saved project state');
  assert.deepEqual((await project()).baseline,originalBaseline,'The baseline is unchanged after visual navigation and reload');
+
+ // Check the real published starting state as well as the illustrative authored pathway.
+ // Starting it must first download a complete backup of the earlier fictional project.
+ stage('Actual Geography published starter and candidate-first visual');
+ await main('home');await set('homeConnectionProgram','868266ab8d980aa6','change');await click('#homeConnectionRequirements');
+ await until(()=>visible('hub-program'),'actual Geography requirements');
+ await until(()=>browser(()=>new URL(location.href).searchParams.get('program')==='868266ab8d980aa6'&&!document.getElementById('catalog-start').disabled),'Geography source ready to use');
+ await saved();const beforeStarter=await project(),backupFile=path.join(downloads,'atlas-project-before-new-baseline.json');
+ await click('#catalog-start');
+ await until(()=>fs.existsSync(backupFile)&&fs.statSync(backupFile).size>0&&!fs.existsSync(backupFile+'.crdownload'),'complete backup before published starter');
+ assert.deepEqual(JSON.parse(fs.readFileSync(backupFile,'utf8')),beforeStarter,'Replacing the fictional project retains its complete portable backup');
+ await until(async()=>{const p=await project();return p.id!==beforeStarter.id&&p.programId==='868266ab8d980aa6'&&!!p.baseline&&!!p.degree;},'new current Geography project');
+ await until(()=>browser(()=>!!document.querySelector('#degree-visual-overview .pv-starter-overview')),'published starter gets its own useful initial visual');
+ const geography=await project(),starter=essential(geography);
+ assert.equal(geography.catalogEdition,'2026–2027');assert.equal(geography.degree.totalMin,120);
+ assert.equal(geography.degree.courses.length,10,'The current Geography source supplies ten named candidates');
+ assert(geography.degree.courses.every(c=>c.placement==='Not selected'),'Catalog candidates are not silently selected into the degree');
+ await screenshot('design-geography-desktop.png','#degree-visual-overview');await noOverflow('Actual Geography starter on desktop');
+ await viewport(390,844,true);await screenshot('design-geography-mobile.png','#degree-visual-overview');await noOverflow('Actual Geography starter on phone');
+ assert.equal((await text('#degree-visual-overview .pv-starter-minimum > strong')).trim(),'120','The published degree minimum is shown separately');
+ assert(/degree-credit minimum/i.test(await text('#degree-visual-overview .pv-starter-minimum')),'The120-credit value is labeled as a minimum, not selected credits');
+ assert.equal((await text('#degree-visual-overview .pv-starter-count > strong')).trim(),'10','The initial visual identifies the candidate count');
+ const shownCandidates=await browser(()=>[...document.querySelectorAll('#degree-visual-overview .pv-starter-candidates .pv-course')].filter(n=>n.checkVisibility({checkVisibilityCSS:true,checkOpacity:true})).map(n=>n.querySelector('.pv-course-title')?.textContent));
+ assert.equal(shownCandidates.length,10,'All ten Geography candidates are available without opening a disclosure');
+ assert.deepEqual(shownCandidates.slice().sort(),geography.degree.courses.map(c=>c.code).sort(),'The visible candidate cards match the actual published source');
+ assert(/No draft selections or term placements yet/i.test(await text('#degree-visual-overview')),'The starter describes its unselected state clearly');
+ assert.equal(await browser(()=>document.querySelectorAll('#degree-visual-overview .pv-term .pv-course').length),0,'The starter invents no term placement');
+ assert(!/EX\s+\d/.test(await text('#degree-visual-overview')),'The published starter contains no fictional example courses');
+ assert.deepEqual(essential(await project()),starter,'Opening desktop and phone starter visuals does not alter the project');
+ await saved();await viewport(1280,900);
  assert.deepEqual(errors,[],'Browser runtime exceptions');assert.deepEqual(missing,[],'Missing local resources');assert.deepEqual(external,[],'Unexpected page-initiated external requests');
  observations.result='passed';observations.screenshots=fs.readdirSync(artifacts).filter(name=>name.endsWith('.png'));
  fs.writeFileSync(path.join(artifacts,'layout-observations.json'),JSON.stringify(observations,null,2)+'\n');
- console.log('VISUAL BROWSER PASS: visible opening landscape on desktop/phone; keyboard tile and connection navigation; all five data modules; project-derived Design and Review; unknown/unplaced/unselected records; baseline preservation; same-tab native links; save/reload. Screenshots: '+artifacts);
+ console.log('VISUAL BROWSER PASS: visible opening landscape on desktop/phone; keyboard tile and connection navigation; all five data modules; project-derived Design and Review; unknown/unplaced/unselected records; baseline preservation; same-tab native links; save/reload; actual Geography candidate-first starter with portable backup. Screenshots: '+artifacts);
 }
 run().catch(async error=>{
  console.error(error);observations.result='failed';observations.error=error.message;observations.diagnostics=diagnostics;
+ try{observations.failureState=await inspectFailure?.();}catch{}
  fs.writeFileSync(path.join(artifacts,'layout-observations.json'),JSON.stringify(observations,null,2)+'\n');
  try{await captureFailure?.();}catch{}if(diagnostics)console.error('Atlas visual diagnostics: '+JSON.stringify(diagnostics));if(stderr)console.error('Chromium diagnostics: '+stderr);process.exitCode=1;
 }).finally(async()=>{

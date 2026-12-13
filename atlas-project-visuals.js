@@ -28,7 +28,7 @@
   ];
  }
  function summarize(p){
-  const result={hasDegree:Boolean(p.degree),sourceLabel:sourceLabel(p),sourceConditions:p.sourceBasis?.unresolved?.length||0,journey:journey(p),scenario:null,analysis:null,terms:[],prior:[],unplaced:[],candidates:[],stageRows:[],changes:[],changeCounts:[],baselineAnalysis:null};
+  const result={hasDegree:Boolean(p.degree),candidateOnly:false,sourceLabel:sourceLabel(p),sourceConditions:p.sourceBasis?.unresolved?.length||0,journey:journey(p),scenario:null,analysis:null,terms:[],prior:[],unplaced:[],candidates:[],stageRows:[],changes:[],changeCounts:[],baselineAnalysis:null};
   if(!p.degree)return result;
   const s=D.validate(p.degree),a=D.analyze(s),ts=D.terms(s),byCode=new Map();
   for(const c of s.courses)if(c.kind==='Course'&&/^[A-Z][A-Z0-9]{1,11} [0-9]{2,5}[A-Z]{0,4}$/.test(norm(c.code))){const key=norm(c.code);byCode.set(key,[...(byCode.get(key)||[]),c.id]);}
@@ -43,7 +43,7 @@
    const repeatExcluded=c.extraEnrollments.length>0&&D.analyze({...s,courses:[c],groups:[]}).issues.some(issue=>issue.level==='Conflict'&&issue.category==='Repeat enrollment');
    for(const [i,e] of c.extraEnrollments.entries())instances.push({...base,term:e.term,credits:e.credits,additional:true,additionalExcluded:repeatExcluded,enrollment:i+2,placement:e.term===-1?'Prior credit':e.term===null?'Unplaced':'Term'});
   }
-  result.scenario=s;result.analysis=a;
+  result.scenario=s;result.analysis=a;result.candidateOnly=s.courses.length>0&&s.courses.every(c=>c.placement==='Not selected');
   result.terms=ts.map((t,i)=>({...t,...a.termRows[i],entries:instances.filter(c=>c.term===i)}));
   result.prior=instances.filter(c=>c.term===-1);result.unplaced=instances.filter(c=>c.term===null);
   result.stageRows=a.stageRows.map((r,i)=>({...r,color:colors[i]}));
@@ -99,16 +99,30 @@
    if(entries.length)box.append(courseList(entries,key,3));else box.append(el('p',empty,'pv-note'));
    return box;
   }
+  function starterOverview(v,p){
+   const published=Boolean(p.sourceBasis?.records?.length),box=el('div',null,'pv-starter-overview'),minimum=el('div',null,'pv-starter-minimum'),copy=el('div',null,'pv-starter-copy');
+   if(v.scenario.totalMin===null){minimum.append(el('strong','?'),el('span','Degree-credit minimum'),el('small','Not recorded in this draft'));}
+   else minimum.append(el('strong',fmt(v.scenario.totalMin)),el('span','degree-credit minimum'),el('small','Entered in this working draft'));
+   if(published&&p.baseline?.totalMin!==null&&p.baseline?.totalMin!==undefined)minimum.append(el('small','Published starting minimum: '+fmt(p.baseline.totalMin)+' credits'));
+   copy.append(el('p',published?p.catalogEdition+' catalog starting point':'Recorded curriculum candidates','pv-kicker'),el('h4',p.programName||v.scenario.program||'Review the curriculum candidates'));
+   const count=el('p',null,'pv-starter-count');count.append(el('strong',String(v.candidates.length)),el('span','unselected course / credit '+(v.candidates.length===1?'candidate':'candidates')));copy.append(count);
+   copy.append(el('p','No draft selections or term placements yet. Review each entry and the requirement rules before choosing courses for the pathway.','pv-description'));
+   copy.append(p.programId?routeButton('Review published requirements','program'):editButton('Review requirement groups','degree-groups'));
+   box.append(minimum,copy);return box;
+  }
+  function starterCandidates(v){
+   const box=el('div',null,'pv-starter-candidates');box.append(el('h4','Course candidates to review'),el('p','These entries are visible for consideration and remain outside selected-credit totals. Select a card to review or change its placement.','pv-note'),courseList(v.candidates,'starter-candidates',12));return box;
+  }
   function design(v,p){
    const out=el('section',null,'pv-design');out.setAttribute('aria-label','Visual degree pathway');
-   const head=heading('DEGREE PATHWAY','See the degree take shape.','Course placements and credit totals follow your working draft. Select an entry to edit it.');
+   const head=v.candidateOnly?heading('CURRICULUM STARTING POINT',p.sourceBasis?.records?.length?'Start from the published curriculum.':'Begin with the recorded candidates.','Review the source, choose the courses, then shape the student pathway.'):heading('DEGREE PATHWAY','See the degree take shape.','Course placements and credit totals follow your working draft. Select an entry to edit it.');
    head.append(routeButton('Learning alignment','mapping'));out.append(head);
    if(!v.hasDegree||!v.scenario.courses.length){
     const empty=el('div',null,'pv-empty');empty.append(el('h4','Start with a curriculum, then build its pathway.'),el('p','Your course selections, term placements and credit balance will appear here as the draft develops.'));
     const rail=el('div',null,'pv-empty-rail');for(const text of ['Foundations','Development','Advanced study','Culminating learning'])rail.append(el('span',text));empty.append(rail,routeButton('Choose published requirements',p.programId?'program':'workspace'));out.append(empty);return out;
    }
-   out.append(creditOverview(v));
-   const pathHead=el('div',null,'pv-section-heading');pathHead.append(el('h4','A student pathway, term by term'),el('p','Only your entered placements appear in the terms. Course offerings and prerequisites are reviewed in Rotation & resources.','pv-note'));out.append(pathHead);
+   if(v.candidateOnly)out.append(starterOverview(v,p),starterCandidates(v));else out.append(creditOverview(v));
+   const pathHead=el('div',null,'pv-section-heading');pathHead.append(el('h4','A student pathway, term by term'),el('p','Only your entered placements appear in the terms. Course offerings and prerequisites are reviewed in Rotation & resources.','pv-note'));
    const terms=el('ol',null,'pv-terms');
    for(const t of v.terms){const card=el('li',null,'pv-term'+(!t.entries.length?' pv-term-empty':'')),h=el('div',null,'pv-term-heading'),credit=el('p',null,'pv-term-credit');h.append(el('span',String(t.index+1).padStart(2,'0'),'pv-term-index'),el('h5',t.label));credit.append(el('strong',fmt(t.known)),el('span','known credits'));
     if(v.scenario.termLimit!==null&&t.known-v.scenario.termLimit>0.000001){card.classList.add('pv-term-over');credit.append(el('small','Above entered limit of '+fmt(v.scenario.termLimit)));}
@@ -116,11 +130,14 @@
     if(t.entries.length)card.append(courseList(t.entries,'term-'+t.index));else card.append(el('p','No placements entered','pv-term-placeholder'));
     terms.append(card);
    }
-   out.append(terms);
-   const trays=el('div',null,'pv-trays');trays.append(tray('Prior credit',v.prior,v.analysis.prior,'prior','prior','No prior credit entered.'),tray('Selected, awaiting placement',v.unplaced,v.analysis.unplaced,'unplaced','unplaced','Every selected enrollment has a term or prior-credit placement.'));
-   out.append(trays);
-   const optional=disclosure('candidates','Unselected candidates · '+v.candidates.length);optional.classList.add('pv-candidates');optional.append(el('p','These entries remain outside the selected-credit totals. Review the published requirement and choice rules before selecting an entry.','pv-note'));
-   if(v.candidates.length){const list=el('div',null,'pv-candidate-grid');for(const c of v.candidates)list.append(chip(c));optional.append(list);}else optional.append(el('p','No unselected candidates are recorded.','pv-note'));out.append(optional);
+   if(v.candidateOnly){const horizon=disclosure('empty-terms','Plan across '+v.terms.length+' '+(v.terms.length===1?'term':'terms'));horizon.classList.add('pv-planning-horizon');horizon.append(pathHead,terms);out.append(horizon);}
+   else{
+    out.append(pathHead,terms);
+    const trays=el('div',null,'pv-trays');trays.append(tray('Prior credit',v.prior,v.analysis.prior,'prior','prior','No prior credit entered.'),tray('Selected, awaiting placement',v.unplaced,v.analysis.unplaced,'unplaced','unplaced','Every selected enrollment has a term or prior-credit placement.'));
+    out.append(trays);
+    const optional=disclosure('candidates','Unselected candidates · '+v.candidates.length);optional.classList.add('pv-candidates');optional.append(el('p','These entries remain outside the selected-credit totals. Review the published requirement and choice rules before selecting an entry.','pv-note'));
+    if(v.candidates.length){const list=el('div',null,'pv-candidate-grid');for(const c of v.candidates)list.append(chip(c));optional.append(list);}else optional.append(el('p','No unselected candidates are recorded.','pv-note'));out.append(optional);
+   }
    const foot=el('div',null,'pv-design-footer'),checks=editButton(v.analysis.conflicts+' conflicts · '+v.analysis.reviews+' review items','degree-issues');foot.append(checks,routeButton('Test rotation & resources','rotation'));
    out.append(foot,el('p','Credit totals use the degree checks. Duplicate identities and extra enrollments with unresolved repeat-credit rules are excluded as specified in those checks. Course cards show the placements you entered.','pv-note'));
    if(v.sourceConditions)out.append(el('p',v.sourceConditions+' published requirement conditions still need interpretation. The original source remains available in Saved published requirements.','pv-source-note'));

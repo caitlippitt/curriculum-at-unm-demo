@@ -1,0 +1,32 @@
+/* Data-backed visual models. All offerings are parent records; shared references are not mandatory-course determinations. */
+(function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.AtlasVisualModel=api;})(typeof window==='object'?window:globalThis,function visualModel(){
+ 'use strict';
+ const categories=[
+  {key:'Undergraduate degrees',short:'Undergraduate',color:'#17645f',ink:'#fff'},
+  {key:'Graduate & professional degrees',short:'Graduate & professional',color:'#397e78',ink:'#fff'},
+  {key:'Minors',short:'Minors',color:'#a4c8be',ink:'#163b37'},
+  {key:'Certificates',short:'Certificates',color:'#e5c98d',ink:'#3b2f17'},
+  {key:'Shared-credit & dual-degree pathways',short:'Shared & dual pathways',color:'#677d8c',ink:'#fff'}];
+ const campuses=['Main + North Campus','UNM-Gallup','UNM-Los Alamos','UNM-Taos','UNM-Valencia'];
+ const count=(a,key)=>{const m=new Map();for(const r of a){const k=key(r);m.set(k,(m.get(k)||0)+1);}return m;};
+ const area=r=>r.unit.includes(';')?'Cross-unit affiliations':r.unit;
+ const shortArea=s=>s.replace(/^College of /,'').replace(/^School of /,'').replace(/^The James and Gail Ellis School of Business Leadership$/,'Ellis Business').replace(/^Interdepartmental Shared Credit and Dual Degrees$/,'Interdepartmental pathways').replace(/^University Libraries & Learning Sciences$/,'Libraries & learning sciences').replace(/^Main \+ North Campus$/,'Main + North').replace(/^UNM-/,'');
+ function categoryCounts(rows){const counts=count(rows,r=>r.level);return categories.map(c=>({...c,n:counts.get(c.key)||0}));}
+ function campusComposition(rows){return campuses.map(campus=>{const scoped=rows.filter(r=>r.campus===campus);return {campus,n:scoped.length,parts:categoryCounts(scoped)};});}
+ // Recursive balanced partition: each rectangle's area is proportional to its weight.
+ function treemap(items,width=1000,height=540){const sorted=items.filter(x=>x.n>0).slice().sort((a,b)=>b.n-a.n||a.key.localeCompare(b.key)),result=[];
+  function split(a,x,y,w,h){if(!a.length)return;const total=a.reduce((s,r)=>s+r.n,0);if(a.length===1){result.push({...a[0],x:x/width*100,y:y/height*100,w:w/width*100,h:h/height*100});return;}let left=a[0].n,i=1;while(i<a.length-1&&Math.abs(total/2-(left+a[i].n))<Math.abs(total/2-left)){left+=a[i].n;i++;}const f=left/total;if(w>=h){split(a.slice(0,i),x,y,w*f,h);split(a.slice(i),x+w*f,y,w*(1-f),h);}else{split(a.slice(0,i),x,y,w,h*f);split(a.slice(i),x,y+h*f,w,h*(1-f));}}
+  split(sorted,0,0,width,height);return result;
+ }
+ function historicalCategory(c){if(c==='Associate degree'||c==='Bachelor’s degree')return categories[0].key;if(c==='Graduate/professional degree'||c==='Education specialist')return categories[1].key;if(c.includes('minor'))return categories[2].key;if(c.includes('certificate'))return categories[3].key;if(c.includes('pathway'))return categories[4].key;return null;}
+ function historicalSeries(d,campus='',metric='all'){return Object.keys(d.years).sort().map(y=>{const selected=d.years[y].listings.map(i=>d.rows[i]).filter(r=>!campus||d.campuses[r[0]]===campus).filter(r=>{const k=historicalCategory(d.categories[r[1]]);return k&&(metric==='all'||k===metric);});return {year:y,label:y+'–'+String(Number(y)+1).slice(-2),n:selected.length};});}
+ function connectionAreas(rows,hierarchy,projection,campus=''){
+  const refs=new Map(projection.records),groups=new Map();
+  const useDepartments=!!campus&&campus!=='Main + North Campus'&&new Set(rows.map(r=>r.department).filter(Boolean)).size>1;
+  for(const r of rows){const key=useDepartments?(r.department||'Academic unit not recorded'):area(r);if(!groups.has(key))groups.set(key,{key,n:0,withRefs:0,codes:new Map()});const g=groups.get(key);g.n++;const own=new Set(refs.get(r.id)||[]),combined=new Set(own);for(const child of hierarchy.childrenOf(r))for(const code of refs.get(child.id)||[])combined.add(code);if(combined.size)g.withRefs++;for(const code of combined){if(!g.codes.has(code))g.codes.set(code,[]);g.codes.get(code).push({r,concentrationOnly:!own.has(code)});}}
+  return [...groups.values()].filter(g=>g.withRefs>0).sort((a,b)=>b.withRefs-a.withRefs||a.key.localeCompare(b.key));
+ }
+ function sharedCodes(a,b){if(!a||!b||a.key===b.key)return [];return [...a.codes.keys()].filter(k=>b.codes.has(k)).sort((x,y)=>(a.codes.get(y).length+b.codes.get(y).length)-(a.codes.get(x).length+b.codes.get(x).length)||x-y);}
+ function pathwayGroups(rows){const pathways=rows.filter(r=>r.level===categories[4].key);return [{key:'shared',label:'Shared-credit pathways',records:pathways.filter(r=>r.award==='Shared Credit')},{key:'dual',label:'Dual-degree pathways',records:pathways.filter(r=>r.award==='Dual Degree')}];}
+ return {categories,campuses,categoryCounts,campusComposition,count,area,shortArea,treemap,historicalCategory,historicalSeries,connectionAreas,sharedCodes,pathwayGroups};
+});

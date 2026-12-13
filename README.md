@@ -53,6 +53,8 @@ See [historical methodology](HISTORY.md) and `history.html`. The reconciled publ
 
 ## Curriculum landscape
 
+The homepage interactive visual atlas includes a proportional credential/academic-area treemap, campus composition with count/percentage modes, four-year parent-record trends, a shared-credit/dual-degree pathway explorer and a named-course reference matrix. Concentrations remain nested within parent records. The course-reference projection is generated exclusively from the checked-in public structured requirement shards; regenerate with `node scripts/build-visual-connections.cjs`, and use `--check` for exact source parity. Shared codes are named references, not a mandatory-course or curricular-equivalence determination. 
+
 See [visualization methodology and standards](VISUALIZATION.md) and `landscape.html` for interactive portfolio counts, mapped academic-unit profiles, title-based topic matrix and evidence-based unit comparisons. Current listing counts and historical summary counts have different scopes.
 
 ## Course relationships

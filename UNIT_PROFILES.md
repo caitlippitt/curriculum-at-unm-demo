@@ -1,25 +1,20 @@
-# Academic-unit profile pilot
+# Academic-unit profiles
 
-The public profile joins the existing published directory and historical requirement records by exact reported department name; this is a view, not a new source dataset. It defaults to Geography & Environmental Studies, and offers any mapped unit from the two source layers. Academic-unit names are not permanent institutional IDs. Unmapped records are retained in the source inventory, not assigned here.
+The current profile dashboard uses the 2026–2027 public catalog directory, program hierarchy and exact named-course projection already used on the Atlas homepage. It does not copy or alter the source records. The 978 identities comprise 598 parent offerings, 378 nested concentrations and two university-wide requirement frameworks; only parent offerings contribute to portfolio counts.
 
-For each unit the page displays source-linked listings, versioned captured compulsory course codes and other rule notes, and exact shared code references to other academic units in the selected historical edition. The course-impact lookup searches all captured program versions in that edition. Absence of a reference is not evidence of no dependency. No ownership, demand, causation, redundancy or program viability score is inferred.
+## Profile scope and coverage
+- Campus, academic group and department/program selectors use exact recorded labels and campus-qualified identities. Each parent belongs to one exact group and, if recorded, one exact department-label scope. Semicolon-delimited affiliations remain published labels, not inferred ownership or duplicated counts.
+- All five campuses have portfolio profiles. The 459 Main + North Campus parents have recorded affiliations; the 139 branch-campus parents do not have department mappings and remain visible at campus/group resolution. Unknown affiliations are not assigned.
+- Credential areas are proportional to parent counts. Concentrations are nested and searchable; links open the corresponding published Atlas requirement records.
+- Current named-course references come from the same generated 3,993-code projection as the homepage. 539 of 598 parents have a named reference on the parent or at least one concentration. The matrix differentiates parent and concentration-only references. References may be choices, not compulsory requirements. Blank cells do not prove no course relationship.
 
-Current published directory listings are not an authoritative active-program inventory. Historical requirement observations do not represent current degree requirements. The Registrar's 2026–2027 catalog is identified, but the detailed current GES requirements were not retrievable as readable text in this development pass. Future requirements, unpublished proposals, and institutional data are not imported.
+## Cross-unit and pathway evidence
+Peers are disjoint sets of other parent records at the chosen resolution (unmapped departments fall back to their recorded academic group). Shared code counts are distinct intersections; inspect the exact named courses and linked program evidence on both sides. Group/department pathway views additionally include explicitly matching semicolon-separated affiliation labels. Counts do not imply ownership, guaranteed student progression, equivalence, redundancy, demand or viability.
 
-## Development milestones
+## Historical evidence
+Campus trends use the reconciled four-edition parent inventory. Department and group history instead uses unique current direct catalog IDs matched to observed historical parent records within the same campus. It is a cohort of currently identifiable programs, not a full historical unit inventory or proof of addition/discontinuation. No title-only department attribution, inferred unit history or interpolation is performed. The existing limited historical compulsory-course, prerequisite and General Education evidence remains separately dated and accessible. Its exact historical department-label join does not establish current program ownership. The prerequisite rule pilot is 2022–2023 only; General Education observations are 2026–2027.
 
-- Public directory and unit affiliation mapping: established, partial coverage.
-- Historical inventory: 2021–2022 and 2022–2023 pilot; later editions require source extraction.
-- Requirement comparison and cross-unit code lookup: pilot established; expand editions, normalize elective/prerequisite logic and resolve code identity.
-- Integrated public unit profile: implemented in this branch using existing data.
-- Review resources: evidence questions and links established; verify process guidance with institutional authorities.
-- Restricted data: separate local-only pilot; no exports, derived counts, student records or credentials in this repository.
-- Release gate: verify browser interaction, mobile layout, source accuracy, accessibility and Pages deployment before merging changes.
+## Planning and release
+Current course impact searches all current parent offerings and nested concentrations for the exact code. The independent historical lookup retains its AND/OR semantics, source links and edition boundaries. Consult the official catalog, Degree Roadmaps, affected faculty and authorized CEDAR/Kuali resources; no restricted data, approval, or automated impact finding is included. Planning links open the existing tools without automatically populating a proposal.
 
-Next priority: authoritative versioned current requirements and course prerequisite/corequisite rules; then broader coverage of A&S and other academic units. Keep explicit unresolved mappings, evidence scopes and data freshness for every dataset.
-
-## Course-change evidence lookup
-
-The interactive lookup uses exact code matches and preserves three independent evidence layers: captured compulsory program requirements for the selected historical edition; selected Geography prerequisite/pre-or-corequisite rules from 2022–2023; and selected General Education observations dated 2026–2027. Prerequisite data for 2022–2023 are not silently carried backward or forward to other editions. Alternative (OR) options and separate permission restrictions are visible in the full rule. The lookup does not expand elective ranges, infer current program ownership, traverse indirect dependencies, calculate curricular complexity, or identify every program affected by a change. No match is not evidence of no impact. See dependency-data.js for source locators.
-
-The consultation checklist is a local, unsaved planning aid; CEDAR and Kuali remain authoritative for their respective institutional processes and data. Review current catalog sources and discuss potential effects with affected units.
+Test source identity conservation, all campus counts, exact course intersections, historical matches, browser interactions and mobile reflow before merging. Additional priorities: reconcile branch-campus department labels, historical affiliations, current prerequisite coverage and structured mandatory versus alternative course semantics.

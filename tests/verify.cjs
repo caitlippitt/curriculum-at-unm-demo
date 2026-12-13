@@ -84,7 +84,7 @@ for(const view of atlasRoutes.views){assert.equal(atlasRoutes.fromHash(atlasRout
 assert.equal(atlasRoutes.fromHash('#main-content'),null);
 assert.equal(atlasRoutes.parent('navigator'),'reviewers');
 assert(app.includes("window.addEventListener('hashchange',applyRoute)")&&app.includes("window.addEventListener('popstate',applyRoute)"));
-assert(html.includes('id="atlas-breadcrumb"')&&html.indexOf('src="atlas-navigation.js"')<html.indexOf('src="catalog-app.js"'));
+assert(html.includes('id="atlas-breadcrumb"')&&html.indexOf('src="atlas-navigation.js"')<html.indexOf('src="catalog-app.js?v=20261212-3"'));
 const atlasEvidence=require(root+'/evidence-model.js');
 assert.equal(atlasEvidence.groups.length,7);assert.equal(atlasEvidence.fields.length,15);assert.equal(atlasEvidence.completeness({}).total,8);
 assert.equal(atlasEvidence.completeness({uncertainty:'Unknown'}).documented,0);

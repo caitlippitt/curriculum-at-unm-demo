@@ -322,7 +322,7 @@ async function run(){
   const hub=view=>evaluate('document.querySelector('+JSON.stringify('#hub-nav [data-hub="'+view+'"]')+').click()');
   const hubVisible=view=>evaluate('(()=>{const e=document.getElementById('+JSON.stringify('hub-'+view)+');return !!e&&!e.classList.contains("hidden")&&e.getBoundingClientRect().height>0;})()');
   const legacyPaths=['design-workbench.html','evidence-note.html','project-review.html','curriculum-map.html','rotation-feasibility.html','degree-design.html','evidence-guide.html','faculty-pilot.html'];
-  const visibleWorksheets=view=>evaluate('Array.from(document.querySelectorAll('+JSON.stringify('#hub-'+view+' a[href]')+')).filter(a=>a.getClientRects().length>0&&'+JSON.stringify(legacyPaths)+'.includes(a.getAttribute("href").split(/[?#]/)[0])).map(a=>a.getAttribute("href"))');
+  const visibleWorksheets=view=>evaluate('Array.from(document.querySelectorAll('+JSON.stringify('#hub-'+view+' a[href]')+')).filter(a=>a.checkVisibility({checkVisibilityCSS:true,checkOpacity:true})&&'+JSON.stringify(legacyPaths)+'.includes(a.getAttribute("href").split(/[?#]/)[0])).map(a=>a.getAttribute("href"))');
   await nav('index.html');
   assert.deepEqual(await evaluate('Array.from(document.querySelectorAll("#hub-nav [data-hub]")).map(b=>b.dataset.hub)'),['home','explore','plan','collaboration','reviewers']);
   assert.deepEqual(await evaluate('Array.from(document.querySelectorAll(".atlas-home-pathway")).map(card=>Array.from(card.querySelectorAll("button,a[href]")).map(a=>a.dataset.hub))'),[['explore'],['plan'],['collaboration'],['reviewers']],'Each home card has one direct work-area action');
@@ -334,6 +334,10 @@ async function run(){
   assert(await evaluate('document.querySelector("#hub-plan #degree-workspace #degree-program")&&!document.querySelector("#degree-workspace iframe")'),'Design renders its editor directly inside the hub');
   assert(await compactDegree(),'Advanced setup, restore, checks, comparison and exports start collapsed');
   assert.deepEqual(await visibleWorksheets('plan'),[],'Design starts with its editor rather than a worksheet menu');
+  await evaluate('document.getElementById("degree-exports").open=true');
+  assert.deepEqual(await visibleWorksheets('plan'),['rotation-feasibility.html','curriculum-map.html'],'Advanced planning links become visible only when their disclosure is opened');
+  await evaluate('document.getElementById("degree-exports").open=false');
+  assert.deepEqual(await visibleWorksheets('plan'),[],'Closing the advanced disclosure hides its optional links again');
   await focus('degree-program');await cmd('Input.insertText',{text:'Fictional in-hub revision'});await key('Tab',9);
   await degreeClick('degree-add-course');
   assert.equal(await evaluate('document.activeElement.id'),'c1-code','A new course opens its editor and receives focus');

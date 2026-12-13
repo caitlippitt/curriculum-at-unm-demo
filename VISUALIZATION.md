@@ -48,6 +48,12 @@ Academic-area profiles expose recorded departments as native navigation controls
 
 These connections establish neither course ownership nor a direction of curricular support. Current public data contains named references, not a verified course-owner mapping. Required, optional and concentration-specific references remain distinct from curricular equivalence. In Collaborate, solid connectors continue to indicate captured named courses in common and dashed connectors indicate sourced disciplinary relationships. Position, distance and line length have no quantitative meaning. See [PROGRAM_CONNECTIONS.md](PROGRAM_CONNECTIONS.md) for that view's coverage and ordering rules.
 
+## Phone presentation
+
+The credential treemap adapts its rectangle arrangement to a narrow screen while retaining proportional areas, exact counts, category colors and the native program-directory links. Full words should remain readable inside the tiles; a phone layout must not split “Certificates” simply to preserve the desktop arrangement.
+
+The cross-unit matrix retains up to six displayed academic areas. A visible horizontal-scroll cue explains how to reach columns beyond the phone viewport, and the numbered area labels stay visible during scrolling. A full-name key identifies every column, and full names are also available to assistive technology. Scrolling or selecting a pair only explores published references and must preserve the active project.
+
 ## Historical comparisons
 
 The primary series comprises **2023–2024, 2024–2025, 2025–2026 and 2026–2027**. It uses the reconciled inventory in `history-inventory-data.js`. Homepage trends count parent offerings using the same broad credential categories as current composition; embedded concentrations remain separate from those totals.

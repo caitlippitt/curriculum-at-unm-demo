@@ -8,7 +8,7 @@ Independent faculty-facing workspace for prospective curricular planning, learni
 
 The main navigation is Home, Explore, Design, Collaborate and Review. The native shell keeps the selected curriculum, published baseline, authored draft, learning alignment, rotation assumptions, consultation work and review notes in one project. Program requirements and supporting views open inside the same application. Review combines the project's change summary with the approval-process navigator. Resources and About are available from the footer; optional worksheet files remain available for compatibility and focused exports.
 
-The integrated implementation is on the current development branch. Its exact verification and publication status is tracked in [Atlas project integration](ATLAS_INTEGRATION.md); implementation here does not imply that a release has already been published.
+The integration is published through [PR19](https://github.com/caitlippitt/curriculum-at-unm-demo/pull/19). Required feature-head and main checks passed, including actual browser restart and portable-file recovery; Pages deployment and the live public workflow were verified on December 13, 2026. Exact commits and release evidence are recorded in [Atlas project integration](ATLAS_INTEGRATION.md).
 
 1. **Explore UNM's Curricular Landscape**
 
@@ -60,7 +60,7 @@ Serve `index.html` through a static local server or GitHub Pages. `catalog-app.j
 
 The `degree-workspace` fragment is shared between `degree-design.html` and the Design hub in `index.html`; keep these copies identical when changing its markup. `atlas-native-copy.js` applies native saved-project wording and optional-file presentation at runtime, leaving standalone compatibility wording intact. Both surfaces use the degree controller and compatible saved-record schemas.
 
-Run `node tests/verify.cjs` for the model/data/compatibility suite and existing browser journey, and `node tests/verify-integration-browser.cjs` for the native project journey. The required CI workflow sets `ATLAS_REQUIRE_BROWSER=1`; a local browser skip is not browser verification. The focused project/store, current-catalog and planning synchronization checks can also be run independently. See [the integration checklist](ATLAS_INTEGRATION.md) for exact checkpoints and pending acceptance work.
+Run `node tests/verify.cjs` for the model/data/compatibility suite and existing browser journey, and `node tests/verify-integration-browser.cjs` for the native project journey. The required CI workflow sets `ATLAS_REQUIRE_BROWSER=1`; a local browser skip is not browser verification. The focused project/store, current-catalog and planning synchronization checks can also be run independently. See [the integration checklist](ATLAS_INTEGRATION.md) for exact release checkpoints and verified acceptance evidence.
 
 ### Compatible routes
 

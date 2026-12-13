@@ -71,6 +71,7 @@ async function run(){
  const dashboardInView='(()=>{const d=document.getElementById("dashboard"),p=document.querySelector("#av-treemap-panel .av-tile");if(!d||!p)return false;const r=d.getBoundingClientRect(),t=p.getBoundingClientRect();return location.hash==="#dashboard"&&!document.getElementById("hub-home").classList.contains("hidden")&&r.top>=-2&&r.top<=48&&t.width>0&&t.height>0&&t.top>=0&&t.top<innerHeight;})()';
  await until(()=>evaluate(dashboardInView),'phone dashboard shortcut reveals the first chart');
  assert(await evaluate('document.activeElement.id==="dashboard"'),'Dashboard shortcut moves focus to its destination');
+ await evaluate('document.querySelector("[data-av-action=tree][data-av-value=level]").click()');
  await evaluate('Array.from(document.querySelectorAll("#av-treemap-panel .av-tile")).find(b=>b.dataset.homeValue==="Undergraduate degrees").click()');
  await until(()=>evaluate('location.hash==="#view=workspace"&&!document.getElementById("hub-workspace").classList.contains("hidden")'),'phone chart drill-down');
  await evaluate('history.back()');
@@ -207,6 +208,7 @@ async function run(){
  await evaluate('history.back()');await until(()=>evaluate('!document.getElementById("hub-profiles").classList.contains("hidden")'),'Back restores native profile');
  console.log('UNIT PROFILE CHECK: current counts, filters, concentration search, exact evidence, missing-history state, branch-campus mobile layout and native program navigation passed.');
  await nav('index.html');await set('homeCampus','');
+ await evaluate('document.querySelector("[data-av-action=tree][data-av-value=level]").click()');
  assert.equal(await evaluate('document.querySelectorAll("#av-treemap-panel .av-tile").length'),5);
  assert.equal(await evaluate('Array.from(document.querySelectorAll("#av-treemap-panel .av-tile")).reduce((n,b)=>n+Number(b.dataset.avCount),0)'),598);
  assert.equal(await evaluate('Array.from(document.querySelectorAll("#av-campus-panel .av-stack button")).reduce((n,b)=>n+Number(b.dataset.avCount),0)'),598);

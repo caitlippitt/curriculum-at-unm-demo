@@ -4,11 +4,11 @@
 
 Atlas uses visuals to help faculty move from an overview of the curriculum to a specific program, a connection worth investigating, and a working proposal. A chart should make a curricular question easier to answer and lead to the records supporting it.
 
-The December 2026 visual refresh brings the curricular landscape directly after the homepage's compact introduction. The primary map, its source count and display controls appear first; program search follows immediately below the map. A selected-program connection preview then provides a route from Home into the existing Curricular connections view, followed by compact workflow navigation. Explore, Design, Collaborate and Review remain available throughout the site. The five existing data modules remain available with more space for their labels, controls and evidence.
+The December 2026 visual refresh brings the curricular landscape directly after the homepage's compact introduction. The primary map, its source count and display controls appear first; program search follows immediately below the map. A program and course-reference explorer then connects Home to published requirements and the existing Curricular connections view, followed by compact workflow navigation. Explore, Design, Collaborate and Review remain available throughout the site. The five existing data modules remain available with more space for their labels, controls and evidence.
 
-The refresh also adds read-only project visuals to Design and Review. These are presentations of the same saved project used by the surrounding tools. They must not create a separate scenario, change the published baseline or alter authored work when opened.
+The refresh also adds read-only project visuals to Design and Review. Further visual development adds academic-portfolio composition, course-reference evidence, learning alignment, and rotation/resource summaries. These are presentations of the same published records and saved project used by the surrounding tools. They must not create a separate scenario, change the published baseline or alter authored work when opened.
 
-**Refresh verification status:** the feature implementation passed all required hosted checks, including the integrated project journey and the new visual model/browser checks. [Verification evidence](#verification-and-publication) is recorded below. Merge and publication are tracked in [PR 21](https://github.com/caitlippitt/curriculum-at-unm-demo/pull/21) and the repository's Pages deployment history. The underlying integration is documented separately in [ATLAS_INTEGRATION.md](ATLAS_INTEGRATION.md).
+**Verification status:** the first refresh passed all required hosted checks and was released in [PR 21](https://github.com/caitlippitt/curriculum-at-unm-demo/pull/21). Its [verification evidence](#verification-and-publication) remains recorded below. The further portfolio, course-reference, learning and rotation visuals are awaiting their extended hosted browser gate and screenshot review. The underlying integration is documented separately in [ATLAS_INTEGRATION.md](ATLAS_INTEGRATION.md).
 
 ## Current source, scope and counting units
 
@@ -35,13 +35,18 @@ The older 439-listing compilation in `catalog-data.js` remains legacy evidence a
 
 | Visual | What it shows | Interpretation and interaction |
 | --- | --- | --- |
-| Academic-offerings treemap | Parent offerings by credential category or academic area | Rectangle area represents the share of records in the selected scope. Direct counts, percentages and an exact-count list support precise comparison. Selecting a tile opens the underlying offerings. |
+| Academic-portfolio composition, the opening view | Each academic area's parent offerings split into the five credential categories | Aligned bars use one count scale and a common credential legend. All portfolios in scope remain available; their segments sum to the displayed portfolio totals. Profile links retain campus and academic-area identity and lead to recorded departments and programs. |
+| Academic-offerings treemap, an alternate view | Parent offerings by credential category | Rectangle area represents the share of records in the selected scope. Direct counts, percentages and an exact-count list support precise comparison. Selecting a tile opens the underlying offerings. |
 | Campus composition | Counts or within-campus percentages by credential category | Count mode uses a common zero-based scale; percentage mode uses each campus's own total. Keep the denominator and category colors clear. Segments lead to matching records. |
 | Curriculum over time | Comparable parent-record observations in four catalog editions | Preserve edition labels and direct counts. A change in recorded listings does not establish an approved creation, closure or reorganization. |
 | Shared-credit and dual-degree pathways | Published pathway records grouped by their recorded award type | Counts and linked records describe catalog pathways. They do not measure actual student transitions or establish eligibility for a particular student. |
 | Cross-unit course-reference matrix | Distinct named course codes appearing in the records of two academic areas | Selecting a pair or code exposes the supporting programs. Shared references can be required, optional or concentration-specific; they are not a measure of curricular equivalence. |
 
-The selected-program preview uses the existing program-connections model and routes to the same native Collaborate view. Solid connectors indicate captured named courses in common. Dashed connectors indicate a sourced disciplinary relationship where exact course overlap has not been established by the projection. Position, distance and line length have no quantitative meaning. Selection emphasis is an interaction state, not a relationship-strength score. See [PROGRAM_CONNECTIONS.md](PROGRAM_CONNECTIONS.md) for coverage, ordering and source rules.
+The Home course-reference explorer connects a selected program to a named course and the other parent programs that reference it. Its all-reference mode shows the union of programs sharing at least one captured named code. Each program appears once, concentrations remain identified in its evidence, and credential colors retain their legend. A visible expansion control exposes the full result set. Program cards open their exact native published requirements; the separate Collaborate action retains the focus program.
+
+Academic-area profiles expose recorded departments as native navigation controls. A department can return to its exact parent academic area. Programs without a department label remain explicit at the parent scope; a visual must not infer or silently assign the missing affiliation.
+
+These connections establish neither course ownership nor a direction of curricular support. Current public data contains named references, not a verified course-owner mapping. Required, optional and concentration-specific references remain distinct from curricular equivalence. In Collaborate, solid connectors continue to indicate captured named courses in common and dashed connectors indicate sourced disciplinary relationships. Position, distance and line length have no quantitative meaning. See [PROGRAM_CONNECTIONS.md](PROGRAM_CONNECTIONS.md) for that view's coverage and ordering rules.
 
 ## Historical comparisons
 
@@ -57,13 +62,17 @@ The current named-course projection is generated from checked-in public structur
 
 Title-topic exploration is a different evidence layer. The dictionary in `landscape-model.js` matches normalized whole title words and phrases to nonexclusive, project-defined topics. Each positive match can be traced to the listing, matched terms and public source. This is a discovery aid, not a validated disciplinary taxonomy, CIP classification, course-similarity measure or demand indicator. Unmatched records remain visible; zero matches do not establish the absence of a discipline. Unit comparisons use shared topic presence and exact normalized title equality without composite rankings or claims of duplication.
 
-## Project visuals in Design and Review
+## Project visuals in Design, learning, rotation and Review
 
 The Design pathway uses the active draft's recorded courses, credits and term placements. Prior credit, unplaced entries and unused options must remain distinguishable from courses assigned to a term. Unknown credit values remain unknown. Course order, prerequisite edges and offering schedules must not be inferred where the project has no supporting rule. Opening the visual does not automatically sequence courses or convert optional catalog references into requirements. Exact editable records and tabular findings remain available beside the visual.
 
 A published starting draft containing only unselected candidates first shows those candidates and the separately labeled degree-credit minimum. It does not display a fabricated pathway. The actual Geography B.S. starter was checked with all ten named candidates immediately available, the 120-credit minimum clearly distinguished from selected credits, and no assumed term placements. Selecting an entry opens its existing editor.
 
 The Review comparison presents the retained baseline and current draft with their source labels and the changes supported by the existing comparison model. If no baseline is available, show that absence rather than fabricate a before state. The recorded-work journey indicates which project records contain work and where to continue. It does not indicate institutional approval, proposal submission or academic readiness, and it must not imply that filling a field completes a review stage.
+
+Learning alignment presents the entered Introduce, Reinforce and Demonstrate relationships for a selected outcome. Required-course filtering must exclude choice/elective and undecided roles without changing the map. Unmapped courses and outcomes remain explicit. Demonstration artifacts are faculty-entered candidate evidence; missing artifacts stay visible, and recorded artifacts do not establish student achievement. Visual actions focus the exact existing stage or artifact editor.
+
+The rotation map separates unknown offering counts, explicit zero sections, and positive planned sections. Student placements are marked separately from offerings. Resource summaries retain unknown budgets and unknown allocated workload alongside any known overload. These are the scenario's entered assumptions, not verified schedules, instructional assignments or a feasibility certification. Course-term and resource-term actions focus their exact existing numeric editors. The original matrices and findings tables remain available.
 
 These visual summaries complement the existing approval-process navigator. Official Kuali and committee procedures retain their authority. Project persistence, imports and source separation continue to follow [ATLAS_INTEGRATION.md](ATLAS_INTEGRATION.md), [DEGREE_DESIGN.md](DEGREE_DESIGN.md) and [PROJECT_REVIEW.md](PROJECT_REVIEW.md).
 
@@ -77,6 +86,8 @@ These visual summaries complement the existing approval-process navigator. Offic
 - Keep visual selections within the native Atlas workflow. Exploration must preserve the active project's source, edits and save state. Empty or incomplete evidence receives an explicit message, not fabricated relationships or a zero-valued claim.
 
 ## Verification and publication
+
+The further visual-development checks extend the existing browser journey with all-portfolio composition, native academic-area/department navigation, exact course-reference targets, authored learning and rotation evidence, keyboard editor focus, and desktop/phone screenshots. A deliberate single first-load `503` checks the worksheet Retry action and clearing of the stale failure notice while preserving the project. Unknown, zero and positive offering counts, unknown resource budgets, overloads, unrecorded learning relationships, and missing assessment artifacts are tested as distinct states. **Hosted results and screenshot review for this extension are pending; the evidence below verifies PR21 only.**
 
 Feature head `7e957b056b636699336d8e216f59138cecd77b9b` passed [CI run 49155763541](https://github.com/caitlippitt/curriculum-at-unm-demo/actions/runs/49155763541). The run includes the existing model, source, legacy and browser gates, the integrated project journey, the new visual semantic checks, and `tests/verify-visual-experience-browser.cjs`. [Screenshot artifact 16693433312](https://github.com/caitlippitt/curriculum-at-unm-demo/actions/runs/49155763541/artifacts/16693433312) contains the reviewed desktop/phone views and layout observations.
 

@@ -13,6 +13,11 @@
  const shortArea=s=>s.replace(/^College of /,'').replace(/^School of /,'').replace(/^The James and Gail Ellis School of Business Leadership$/,'Ellis Business').replace(/^Interdepartmental Shared Credit and Dual Degrees$/,'Interdepartmental pathways').replace(/^University Libraries & Learning Sciences$/,'Libraries & learning sciences').replace(/^Main \+ North Campus$/,'Main + North').replace(/^UNM-/,'');
  function categoryCounts(rows){const counts=count(rows,r=>r.level);return categories.map(c=>({...c,n:counts.get(c.key)||0}));}
  function campusComposition(rows){return campuses.map(campus=>{const scoped=rows.filter(r=>r.campus===campus);return {campus,n:scoped.length,parts:categoryCounts(scoped)};});}
+ function portfolioComposition(rows){
+  const groups=new Map();
+  for(const row of rows){const key=JSON.stringify([row.campus,row.unit]);if(!groups.has(key))groups.set(key,{key,campus:row.campus,unit:row.unit,rows:[]});groups.get(key).rows.push(row);}
+  return [...groups.values()].map(group=>({...group,n:group.rows.length,parts:categoryCounts(group.rows)})).sort((a,b)=>b.n-a.n||a.unit.localeCompare(b.unit)||a.campus.localeCompare(b.campus));
+ }
  // Recursive balanced partition: each rectangle's area is proportional to its weight.
  function treemap(items,width=1000,height=540){const sorted=items.filter(x=>x.n>0).slice().sort((a,b)=>b.n-a.n||a.key.localeCompare(b.key)),result=[];
   function split(a,x,y,w,h){if(!a.length)return;const total=a.reduce((s,r)=>s+r.n,0);if(a.length===1){result.push({...a[0],x:x/width*100,y:y/height*100,w:w/width*100,h:h/height*100});return;}let left=a[0].n,i=1;while(i<a.length-1&&Math.abs(total/2-(left+a[i].n))<Math.abs(total/2-left)){left+=a[i].n;i++;}const f=left/total;if(w>=h){split(a.slice(0,i),x,y,w*f,h);split(a.slice(i),x+w*f,y,w*(1-f),h);}else{split(a.slice(0,i),x,y,w,h*f);split(a.slice(i),x,y+h*f,w,h*(1-f));}}
@@ -28,5 +33,5 @@
  }
  function sharedCodes(a,b){if(!a||!b||a.key===b.key)return [];return [...a.codes.keys()].filter(k=>b.codes.has(k)).sort((x,y)=>(a.codes.get(y).length+b.codes.get(y).length)-(a.codes.get(x).length+b.codes.get(x).length)||x-y);}
  function pathwayGroups(rows){const pathways=rows.filter(r=>r.level===categories[4].key);return [{key:'shared',label:'Shared-credit pathways',records:pathways.filter(r=>r.award==='Shared Credit')},{key:'dual',label:'Dual-degree pathways',records:pathways.filter(r=>r.award==='Dual Degree')}];}
- return {categories,campuses,categoryCounts,campusComposition,count,area,shortArea,treemap,historicalCategory,historicalSeries,connectionAreas,sharedCodes,pathwayGroups};
+ return {categories,campuses,categoryCounts,campusComposition,portfolioComposition,count,area,shortArea,treemap,historicalCategory,historicalSeries,connectionAreas,sharedCodes,pathwayGroups};
 });

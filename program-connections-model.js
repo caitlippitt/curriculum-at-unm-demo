@@ -10,6 +10,28 @@
     function program(id){return byId.get(id)||hierarchy.parentById.get(id);}
     function shared(a,b){const left=courseSets.get(program(a)?.id),right=courseSets.get(program(b)?.id);return left&&right?[...left].filter(code=>right.has(code)).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true})):[];}
     function viaConcentrations(a,b,codes){return codes.some(code=>!own.get(a)?.has(code)||!own.get(b)?.has(code));}
+    const normalizeCode=value=>String(value??'').trim().toUpperCase().replace(/\s+/g,' ');
+    function referenceFor(parent,code){
+      const direct=Boolean(own.get(parent.id)?.has(code));
+      const concentrations=hierarchy.childrenOf(parent).filter(child=>own.get(child.id)?.has(code));
+      return {program:parent,code,direct,concentrations,concentrationOnly:!direct&&concentrations.length>0};
+    }
+    function courseReferences(id){
+      const parent=program(id);if(!parent)return [];
+      return [...(courseSets.get(parent.id)||[])].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true})).map(code=>referenceFor(parent,code));
+    }
+    function programsReferencing(value,options={}){
+      const code=normalizeCode(value),campus=options.campus||'';if(!code)return [];
+      return programs.filter(parent=>(!campus||parent.campus===campus)&&courseSets.get(parent.id)?.has(code)).map(parent=>referenceFor(parent,code));
+    }
+    function exactRelated(id,options={}){
+      const focus=program(id);if(!focus)return [];
+      const campus=options.campus===undefined?focus.campus:options.campus;
+      return programs.filter(parent=>parent.id!==focus.id&&(!campus||parent.campus===campus)).map(parent=>{
+        const codes=shared(focus.id,parent.id);
+        return {program:parent,shared:codes,viaConcentrations:viaConcentrations(focus.id,parent.id,codes)};
+      }).filter(item=>item.shared.length).sort((a,b)=>b.shared.length-a.shared.length||a.program.name.localeCompare(b.program.name)||a.program.id.localeCompare(b.program.id));
+    }
     function related(id){
       const focus=program(id);if(!focus)return [];
       const result=[],seen=new Set([focus.id]);
@@ -27,7 +49,7 @@
       }
       return result.slice(0,6);
     }
-    return {defaultId,programs,program,related,shared};
+    return {defaultId,programs,program,related,shared,courseReferences,programsReferencing,exactRelated};
   }
   return {create,defaultId};
 });

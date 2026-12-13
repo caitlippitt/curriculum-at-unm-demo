@@ -24,7 +24,12 @@ jobs:
         run: |
           node --check atlas-experience.js
           node --check atlas-project-visuals.js
+          node --check atlas-learning-visuals.js
+          node --check atlas-rotation-visuals.js
           node tests/verify-project-visuals.cjs
+          node tests/verify-current-visual-evidence.cjs
+          node tests/verify-learning-visuals.cjs
+          node tests/verify-rotation-visuals.cjs
           node tests/verify-visual-experience-browser.cjs
       - name: Upload visual review screenshots
         if: ${{ !cancelled() }}

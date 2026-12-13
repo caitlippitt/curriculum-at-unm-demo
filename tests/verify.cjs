@@ -17,7 +17,7 @@ assert(html.includes('Curriculum Atlas at UNM')&&html.includes('Mapping pathways
 const nav=html.match(/<nav id="hub-nav"[\s\S]*?<\/nav>/)[0];
 assert.deepEqual([...nav.matchAll(/data-hub="([^"]+)"/g)].map(m=>m[1]),['home','explore','plan','collaboration','reviewers','resources','sources']);
 for(const [,view] of html.matchAll(/data-hub="([^"]+)"/g)){assert(ids.includes('hub-'+view),'Missing hub: '+view);assert(ids.includes('hub-'+view+'-heading'),'Missing heading: '+view);}
-for(const [,href] of html.matchAll(/href="((?!https?:|#|mailto:)[^"#]+)(?:#[^"]*)?"/g))assert(fs.existsSync(root+'/'+href),'Missing local resource: '+href);
+for(const [,href] of html.matchAll(/(?:href|src)="((?!https?:|#|mailto:)[^"#]+)(?:#[^"]*)?"/g))assert(fs.existsSync(root+'/'+href.split('?')[0]),'Missing local resource: '+href);
 for(const view of ['explore','collaboration'])assert(html.includes('id="hub-'+view+'"'));
 assert(html.includes('Copyright (c) 2025 Cedar Project Contributors'));
 console.log('Atlas navigation, source acknowledgment and local links passed.');
@@ -84,7 +84,8 @@ for(const view of atlasRoutes.views){assert.equal(atlasRoutes.fromHash(atlasRout
 assert.equal(atlasRoutes.fromHash('#main-content'),null);
 assert.equal(atlasRoutes.parent('navigator'),'reviewers');
 assert(app.includes("window.addEventListener('hashchange',applyRoute)")&&app.includes("window.addEventListener('popstate',applyRoute)"));
-assert(html.includes('id="atlas-breadcrumb"')&&html.indexOf('src="atlas-navigation.js"')<html.indexOf('src="catalog-app.js?v=20261212-6"'));
+const homeScripts=[...html.matchAll(/<script\b[^>]*\bsrc="([^"]+)"/g)].map(m=>m[1].split(/[?#]/)[0]);
+assert(html.includes('id="atlas-breadcrumb"')&&homeScripts.includes('atlas-navigation.js')&&homeScripts.includes('catalog-app.js')&&homeScripts.indexOf('atlas-navigation.js')<homeScripts.indexOf('catalog-app.js'));
 const atlasEvidence=require(root+'/evidence-model.js');
 assert.equal(atlasEvidence.groups.length,7);assert.equal(atlasEvidence.fields.length,15);assert.equal(atlasEvidence.completeness({}).total,8);
 assert.equal(atlasEvidence.completeness({uncertainty:'Unknown'}).documented,0);

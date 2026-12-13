@@ -20,7 +20,10 @@ function show(id,focus=true,write=true){
  if(write&&window.location.hash!==NAV.hash(id)){try{window.history.pushState(null,'',NAV.hash(id));}catch(e){window.location.hash=NAV.hash(id);}}
  if(focus){window.scrollTo(0,0);$('hub-'+id+'-heading')?.focus({preventScroll:true});}
 }
-function applyRoute(){const id=NAV.fromHash(window.location.hash);if(id!==null&&id!==currentView)show(id,true,false);}
+function applyRoute(){
+ if(window.location.hash==='#dashboard'){show('home',false,false);const target=$('dashboard');target.focus({preventScroll:true});target.scrollIntoView({block:'start'});return;}
+ const id=NAV.fromHash(window.location.hash);if(id!==null&&id!==currentView)show(id,true,false);
+}
 
 let page=0;const pageSize=24;
 function filtered(){return hierarchy.filter({q:$('publicQ').value,campus:$('publicCampus').value,unit:$('publicUnit').value,department:$('publicDepartment').value,level:$('publicLevel').value});}
@@ -62,6 +65,6 @@ $('publicPrev').onclick=()=>{page--;render();$('publicResults').scrollIntoView({
 $('mobileNav').onclick=()=>{const open=$('hub-nav').classList.toggle('mobile-open');$('mobileNav').setAttribute('aria-expanded',String(open));};
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.homeKey){openHomeDirectory(b.dataset.homeKey,b.dataset.homeValue||'');}else if(b.dataset.hub){show(b.dataset.hub);}else if(b.dataset.openExplorer){show(b.dataset.openExplorer==='track'?'restricted':'workspace');}else if(b.dataset.filterKey){if(b.dataset.filterKey==='campus'){$('publicCampus').value=b.dataset.filterValue;changeCampus()}else if(b.dataset.filterKey==='level'){$('publicLevel').value=b.dataset.filterValue;page=0;render()}}});
 for(const c of document.querySelectorAll('.hub-check'))c.addEventListener('change',()=>{const target=document.querySelector('[data-check-progress="'+c.id+'"]');if(target)target.textContent=c.querySelectorAll('input:checked').length+' of '+c.querySelectorAll('input').length+' considered (planning aid)';});
-for(const id of ['hub-type','hub-level','hub-gen','hub-term','hub-campus','hub-proglevel'])$(id).addEventListener('change',navigator);navigator();$('ccn-action').addEventListener('change',ccn);ccn();$('examplesQ').addEventListener('input',examples);examples();render();const initial=NAV.fromHash(window.location.hash);show(initial??'home',false,false);window.addEventListener('hashchange',applyRoute);window.addEventListener('popstate',applyRoute);document.documentElement.dataset.reviewReady='true';
+for(const id of ['hub-type','hub-level','hub-gen','hub-term','hub-campus','hub-proglevel'])$(id).addEventListener('change',navigator);navigator();$('ccn-action').addEventListener('change',ccn);ccn();$('examplesQ').addEventListener('input',examples);examples();render();const initial=NAV.fromHash(window.location.hash);show(initial??'home',false,false);window.addEventListener('hashchange',applyRoute);window.addEventListener('popstate',applyRoute);document.documentElement.dataset.reviewReady='true';if(window.location.hash==='#dashboard')requestAnimationFrame(applyRoute);
 }
 init();

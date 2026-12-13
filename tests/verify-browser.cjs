@@ -75,13 +75,13 @@ async function run(){
  assert(geo&&geo.direct&&geo.catalog==='https://catalog.unm.edu/#/programs/rJxaQlQci5');
  assert(await evaluate('[...document.getElementById("publicProgram").options].some(o=>o.value==="868266ab8d980aa6")'),'BS Geography available in scoped selector');
  assert.equal(await set('publicProgram',geo.id),geo.id);
- assert.equal(await evaluate('document.getElementById("publicProgramOpen").getAttribute("href")'),'workspace/?v=20261212-3#program='+geo.id);
+ assert.equal(await evaluate('document.getElementById("publicProgramOpen").getAttribute("href")'),'workspace/?v=20261212-4#program='+geo.id);
  assert.equal(await evaluate('document.getElementById("publicProgramCatalog").getAttribute("href")'),geo.catalog);
  assert(await evaluate('!document.querySelector("[data-compare],#compareView")'),'Comparison must not be a directory action');
  assert(await evaluate('[...document.querySelectorAll("#publicResults .public-record h3 a")].some(a=>a.getAttribute("href")==="https://catalog.unm.edu/#/programs/rJxaQlQci5")'),'Program name links directly to published requirements');
  console.log('DASHBOARD CHECK: source counts, campus filters, chart drill-down, program dropdown and requirements-first links passed.');
  // Test the actual same-document navigation from the public directory iframe, not just link attributes.
- await nav('workspace/?v=20261212-3');
+ await nav('workspace/?v=20261212-4');
  await until(()=>evaluate('document.getElementById("frame").contentDocument?.documentElement.dataset.reviewReady==="true"'),'workspace public directory ready');
  await evaluate('document.getElementById("frame").contentWindow.location.hash="#view=workspace"');
  await until(()=>evaluate('!document.getElementById("frame").contentDocument.getElementById("hub-workspace").classList.contains("hidden")'),'iframe directory visible');
@@ -98,12 +98,18 @@ async function run(){
  assert(await evaluate('(()=>{const labels=[...document.querySelectorAll("#selected-requirements .requirement-course-credit")];return labels.length>0&&labels.every(x=>/ credits?$/.test(x.textContent));})()'),'Every course credit label is spelled out');
  assert(await evaluate('!document.getElementById("selected-program").textContent.includes("Catalog identities were matched")'),'No methodology statement in program profile');
  assert(await evaluate('document.getElementById("selected-help").hidden'),'No archive instructions on normal public profiles');
+ for(const phrase of ['Four upper-division courses from any elective group','One course may be replaced with GEOG 491, GEOG 493, or GEOG 499','Human Geography electives group: Courses numbered in the 360s','Natural Resources electives group: Courses numbered in the 340s','Geographic Information Science electives group: Courses numbered in the 320s','One upper-division course from any one elective group not selected above','Earn at least 86 credits','General Education Program requirements','Maps and GIScience','A minimum of 26 credit hours','Departmental Honors'])assert(publicGeo.includes(phrase),'Complete catalog language: '+phrase);
+ assert(!publicGeo.includes('Additional details in the official catalog.'));
+ assert(await evaluate('!!document.querySelector("#selected-requirements [data-field=\\"0\\"] strong")&&!!document.querySelector("#selected-requirements [data-field=\\"12\\"] .catalog-bullets")'),'Narrative formatting and full rule bullets rendered');
+ await cmd('Emulation.setDeviceMetricsOverride',{width:390,height:900,deviceScaleFactor:1,mobile:false});
+ assert(await evaluate('(()=>{const p=document.getElementById("selected-program");return p.scrollWidth<=p.clientWidth+3&&document.documentElement.scrollWidth<=innerWidth+3})()'),'Full program profile reflows on mobile');
+ await cmd('Emulation.setDeviceMetricsOverride',{width:1280,height:900,deviceScaleFactor:1,mobile:false});
 
  await click('selected-back');
  await until(()=>evaluate('document.getElementById("selected-program").hidden&&!document.getElementById("frame").hidden'),'return to public directory');
  await programClick('868266ab8d980aa6');
  await until(()=>evaluate('!document.getElementById("selected-program").hidden'),'repeat program selection');
- await nav('workspace/?v=20261212-3#program=868266ab8d980aa6');
+ await nav('workspace/?v=20261212-4#program=868266ab8d980aa6');
  await until(()=>evaluate('!document.getElementById("selected-program").hidden&&document.getElementById("selected-title").textContent==="Bachelor of Science in Geography"'),'fresh direct program link');
  await until(()=>evaluate('document.getElementById("selected-requirements").dataset.state==="ready"'),'fresh direct program requirements');
  assert((await text('selected-requirements')).includes('GEOG 1115'));
@@ -111,6 +117,13 @@ async function run(){
  await evaluate('location.hash="#program="+ '+JSON.stringify(branchProgram));
  await until(()=>evaluate('document.getElementById("selected-requirements").dataset.state==="ready"&&document.getElementById("selected-requirements").dataset.program==='+JSON.stringify(branchProgram)),'branch program requirements');
  assert(await evaluate('document.querySelector("#selected-program .catalog-year").textContent.includes("2026–2027 catalog")'));
+ await nav('workspace/?v=20261212-4#program=1ca5f04aa9370308');
+ await until(()=>evaluate('document.getElementById("selected-requirements").dataset.state==="ready"'),'parent program requirements');
+ assert.equal(await evaluate('document.querySelectorAll(".concentration-detail").length'),3);
+ await evaluate('document.querySelector(".concentration-detail").open=true');
+ await until(()=>evaluate('document.querySelector(".concentration-body").dataset.state==="ready"'),'expanded concentration loads');
+ assert(await evaluate('document.querySelector(".concentration-body").textContent.includes("Open concentration profile")'));
+
 
  // A sandboxed Blob inherits the workspace shell's CSP: verify the approved bridge actually executes.
  const bridgeSource=fs.readFileSync(root+'/workspace/bridge.js','utf8');

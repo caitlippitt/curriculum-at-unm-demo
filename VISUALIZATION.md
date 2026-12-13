@@ -1,20 +1,90 @@
 # Curriculum landscape and visualization standards
 
-## Scope and identity
-The public source directory is a partial compilation of 439 listings. The analytical unit is the listing, not an official credential identifier, a unique student, or a count of active programs. Academic group keys include campus; department/program keys include campus and academic group. Never merge homonymous units across campuses. 179 listings have a recorded department/program affiliation; 260 do not. Missing affiliations are excluded only at department resolution, and their count is always disclosed. Geography MS and PhD mappings were confirmed from the Graduate Studies program pages, recorded as affiliation sources without importing staff or personal information. The remaining department mappings require systematic catalog reconciliation.
+## Purpose and visual refresh
 
-## Topic classification
-The auditable dictionary in landscape-model.js maps normalized whole title words and phrases to nonexclusive, project-defined topics. Lowercase, remove diacritics, standardize ampersands and punctuation, and match whole normalized phrases. Every positive topic result can be traced to a program listing, its matched terms, and its public source. This is a title-only discovery technique, not a validated disciplinary taxonomy, CIP classification, course similarity, student demand indicator, or evidence of duplication. Unmatched records remain visible. Do not treat a zero title match as absence of a discipline. Separate award variants contribute separate listings. Unit comparison uses shared topic presence and exact normalized title equality without composite scores or program rankings.
+Atlas uses visuals to help faculty move from an overview of the curriculum to a specific program, a connection worth investigating, and a working proposal. A chart should make a curricular question easier to answer and lead to the records supporting it.
 
-## Figure standards
-- Use horizontal bars with a common zero baseline and direct count labels. Avoid 3D, distorted scales and area encodings for precise comparison.
-- Use a sequential color scale with readable numeric counts for the matrix; color is redundant, not the sole encoding. Matrix cells lead to evidence. Use a compact topic-specific bar chart on small screens.
-- Provide a consistent scope, units, source, coverage note, accessible table equivalents, and downloadable listing evidence. Use text links to actual sources.
-- Preserve category meanings and comparison denominators. No artificial history or interpolation. History remains a separate comparable central catalog series.
-- Use native buttons, selects, headings, keyboard focus indicators and responsive layouts. Manual mobile, screen reader and cross-browser usability checks remain necessary.
-- Avoid labels of redundancy or viability without validated requirements, outcomes, service contribution and contextual review.
+The December 2026 visual refresh brings the curricular landscape directly after the homepage's compact introduction. The primary map, its source count and display controls appear first; program search follows immediately below the map. A selected-program connection preview then provides a route from Home into the existing Curricular connections view, followed by compact workflow navigation. Explore, Design, Collaborate and Review remain available throughout the site. The five existing data modules remain available with more space for their labels, controls and evidence.
 
-## Next data layers
-Reconcile each campus and department against the actual catalog, attach verified persistent program IDs and version-specific requirements, use NCES CIP version and crosswalks, and calculate required-course intersections plus directional coverage with transparent denominators. Keep course choice groups and credit rules intact. Distinguish observed listing appearances from approved and implemented changes. Integrate authorized student participation only in appropriate hosting. Do not publish restricted institutional data.
+The refresh also adds read-only project visuals to Design and Review. These are presentations of the same saved project used by the surrounding tools. They must not create a separate scenario, change the published baseline or alter authored work when opened.
 
-See [department affiliation reconciliation](AFFILIATIONS.md) for added published source mappings and [course relationships methodology](REQUIREMENTS.md) for the separate historical exact-code pilot.
+**Refresh verification status:** the feature implementation passed all required hosted checks, including the integrated project journey and the new visual model/browser checks. [Verification evidence](#verification-and-publication) is recorded below. Merge and publication are tracked in [PR 21](https://github.com/caitlippitt/curriculum-at-unm-demo/pull/21) and the repository's Pages deployment history. The underlying integration is documented separately in [ATLAS_INTEGRATION.md](ATLAS_INTEGRATION.md).
+
+## Current source, scope and counting units
+
+The common current source is the **2026–2027 public catalog snapshot captured December 9, 2026**. It is a captured edition, not a live catalog feed. Current directory and landscape views use `program-directory-data.js` with the hierarchy in `program-hierarchy.js`.
+
+The inventory contains **598 parent program, credential and pathway records**, **378 nested concentration records**, and **two university-wide requirement frameworks**, for 978 underlying catalog identities. Homepage composition charts count only the 598 parent offerings before filters. Concentrations, tracks, specializations and emphases stay attached to their parents; neither they nor the two requirement frameworks increase the parent-offering totals.
+
+| Parent category | All-campus records |
+| --- | ---: |
+| Undergraduate degrees | 163 |
+| Graduate, professional and education specialist records | 143 |
+| Minors | 125 |
+| Certificates | 122 |
+| Shared-credit and dual-degree pathways | 45 |
+| **Total parent offerings** | **598** |
+
+Main + North Campus is the homepage's default scope. Gallup, Los Alamos, Taos and Valencia remain available as explicit campus selections. Campus-comparison charts show the five published campus catalogs together and identify their scope. Selecting a campus or academic area changes the relevant display and directory filters; it does not change the active project's catalog baseline.
+
+These are counts of published catalog records, not institutional active-program totals, student headcounts, admissions availability or instructional demand. Keep campus in academic-group identity and campus plus academic group in department identity. Do not merge units merely because they have the same name. Department-level views disclose their actual mapped and missing counts for the selected filters; records lacking a department label remain available at the broader academic-group resolution.
+
+The older 439-listing compilation in `catalog-data.js` remains legacy evidence and attribution. Its former affiliation totals do not describe the current directory. See [README.md](README.md) for the current hierarchy and [AFFILIATIONS.md](AFFILIATIONS.md) for the separately documented affiliation work.
+
+## Homepage visual evidence
+
+| Visual | What it shows | Interpretation and interaction |
+| --- | --- | --- |
+| Academic-offerings treemap | Parent offerings by credential category or academic area | Rectangle area represents the share of records in the selected scope. Direct counts, percentages and an exact-count list support precise comparison. Selecting a tile opens the underlying offerings. |
+| Campus composition | Counts or within-campus percentages by credential category | Count mode uses a common zero-based scale; percentage mode uses each campus's own total. Keep the denominator and category colors clear. Segments lead to matching records. |
+| Curriculum over time | Comparable parent-record observations in four catalog editions | Preserve edition labels and direct counts. A change in recorded listings does not establish an approved creation, closure or reorganization. |
+| Shared-credit and dual-degree pathways | Published pathway records grouped by their recorded award type | Counts and linked records describe catalog pathways. They do not measure actual student transitions or establish eligibility for a particular student. |
+| Cross-unit course-reference matrix | Distinct named course codes appearing in the records of two academic areas | Selecting a pair or code exposes the supporting programs. Shared references can be required, optional or concentration-specific; they are not a measure of curricular equivalence. |
+
+The selected-program preview uses the existing program-connections model and routes to the same native Collaborate view. Solid connectors indicate captured named courses in common. Dashed connectors indicate a sourced disciplinary relationship where exact course overlap has not been established by the projection. Position, distance and line length have no quantitative meaning. Selection emphasis is an interaction state, not a relationship-strength score. See [PROGRAM_CONNECTIONS.md](PROGRAM_CONNECTIONS.md) for coverage, ordering and source rules.
+
+## Historical comparisons
+
+The primary series comprises **2023–2024, 2024–2025, 2025–2026 and 2026–2027**. It uses the reconciled inventory in `history-inventory-data.js`. Homepage trends count parent offerings using the same broad credential categories as current composition; embedded concentrations remain separate from those totals.
+
+Keep the campus, category and counting unit consistent across a comparison. Do not combine parent offerings, concentration records, reconstructed course totals or the older central-summary observations into one annual series. Missing coverage is not zero. Historical course totals retain their provisional status, and observed record differences do not establish formal institutional actions.
+
+The earlier 2021–2022/2022–2023 central-summary pilot is a separate compatibility view. It does not supply the current homepage trend or the active project's source baseline. Browsing a historical edition must preserve the current project's published source and draft. See [HISTORY.md](HISTORY.md).
+
+## Course references and disciplinary topics
+
+The current named-course projection is generated from checked-in public structured requirement fields in `workspace/public-requirements/`. Regenerate it with `node scripts/build-visual-connections.cjs`; `--check` verifies exact parity with those source files. Program-level comparisons combine a parent's captured codes with its nested concentrations while retaining concentration-specific evidence. An exact code intersection does not expand elective ranges, interpret every choice rule, substitute equivalent courses or establish compulsory degree overlap. Requirements that remain unresolved must stay visible as unresolved. See [REQUIREMENTS.md](REQUIREMENTS.md).
+
+Title-topic exploration is a different evidence layer. The dictionary in `landscape-model.js` matches normalized whole title words and phrases to nonexclusive, project-defined topics. Each positive match can be traced to the listing, matched terms and public source. This is a discovery aid, not a validated disciplinary taxonomy, CIP classification, course-similarity measure or demand indicator. Unmatched records remain visible; zero matches do not establish the absence of a discipline. Unit comparisons use shared topic presence and exact normalized title equality without composite rankings or claims of duplication.
+
+## Project visuals in Design and Review
+
+The Design pathway uses the active draft's recorded courses, credits and term placements. Prior credit, unplaced entries and unused options must remain distinguishable from courses assigned to a term. Unknown credit values remain unknown. Course order, prerequisite edges and offering schedules must not be inferred where the project has no supporting rule. Opening the visual does not automatically sequence courses or convert optional catalog references into requirements. Exact editable records and tabular findings remain available beside the visual.
+
+A published starting draft containing only unselected candidates first shows those candidates and the separately labeled degree-credit minimum. It does not display a fabricated pathway. The actual Geography B.S. starter was checked with all ten named candidates immediately available, the 120-credit minimum clearly distinguished from selected credits, and no assumed term placements. Selecting an entry opens its existing editor.
+
+The Review comparison presents the retained baseline and current draft with their source labels and the changes supported by the existing comparison model. If no baseline is available, show that absence rather than fabricate a before state. The recorded-work journey indicates which project records contain work and where to continue. It does not indicate institutional approval, proposal submission or academic readiness, and it must not imply that filling a field completes a review stage.
+
+These visual summaries complement the existing approval-process navigator. Official Kuali and committee procedures retain their authority. Project persistence, imports and source separation continue to follow [ATLAS_INTEGRATION.md](ATLAS_INTEGRATION.md), [DEGREE_DESIGN.md](DEGREE_DESIGN.md) and [PROJECT_REVIEW.md](PROJECT_REVIEW.md).
+
+## Presentation and accessibility
+
+- Show the scope, edition, counting unit and source near the visual or in a clearly labeled adjacent disclosure. Direct values and text must remain understandable without color.
+- Use common zero baselines for count bars. Treemap area is appropriate for composition, with exact counts available for precise comparisons. If a line chart uses an adjusted vertical scale, label that scale clearly; do not fill missing observations or create interpolated annual records.
+- Use stable category colors and readable labels. Keep course-reference evidence, title-topic evidence and editorial disciplinary relationships distinguishable.
+- Use native buttons, links and selects, visible keyboard focus and meaningful accessible names. Provide text or table equivalents for quantitative displays. Decorative SVG connectors must not duplicate the spoken content.
+- Reflow controls and labels on phones. A dense matrix may use a labeled, keyboard-accessible scroll region, but it must not cause the whole page to overflow. Do not make essential evidence available only on hover.
+- Keep visual selections within the native Atlas workflow. Exploration must preserve the active project's source, edits and save state. Empty or incomplete evidence receives an explicit message, not fabricated relationships or a zero-valued claim.
+
+## Verification and publication
+
+Feature head `7e957b056b636699336d8e216f59138cecd77b9b` passed [CI run 49155763541](https://github.com/caitlippitt/curriculum-at-unm-demo/actions/runs/49155763541). The run includes the existing model, source, legacy and browser gates, the integrated project journey, the new visual semantic checks, and `tests/verify-visual-experience-browser.cjs`. [Screenshot artifact 16693433312](https://github.com/caitlippitt/curriculum-at-unm-demo/actions/runs/49155763541/artifacts/16693433312) contains the reviewed desktop/phone views and layout observations.
+
+- [x] The opening Home viewport shows the curricular map at 1280 × 900 and 390 × 844, and all five data modules load.
+- [x] Native Enter activation opens a map tile's filtered directory and the program preview's connected view. Supporting visual links retain the same document and project.
+- [x] Design and Review reflect actual authored field edits, unknown credits, prior credit, unplaced selections and unused candidates. Opening a course card focuses its existing editor without changing the project.
+- [x] The retained baseline remains unchanged through visual navigation and reload. Review's labels reflect recorded notes, without implying approval.
+- [x] Starting the actual Geography B.S. project preserves the preceding project in a complete downloaded backup, shows all ten source candidates, labels the 120-credit minimum, and invents no term placements.
+- [x] Desktop and phone captures include Home, Design, Review and the actual Geography starter. The checked views have no whole-page horizontal overflow, runtime exceptions, missing local resources or unexpected external requests.
+
+These are hosted real-browser results. A local browser skip is not browser verification, and the checks are not a full screen-reader or cross-browser audit. Do not infer student participation, degree equivalency, redundancy, viability or institutional approval from these visuals.

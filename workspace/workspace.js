@@ -12,6 +12,7 @@ function selectionPanel(force=false,fragment=location.hash){
  panel.hidden=!show;frame.hidden=show;
  if(!show)return;
  $('selected-title').textContent=r.name;$('selected-meta').textContent=[r.campus,r.unit,r.department,r.award,r.parent?'Parent: '+r.parent:''].filter(Boolean).join(' · ');
+ const connections=$('selected-connections');connections.href='../index.html?connectionsFor='+encodeURIComponent(r.id)+'#view=collaboration';connections.hidden=r.level==='Other catalog records';connections.setAttribute('aria-label','Related programs for '+r.name);
  $('selected-catalog').href=r.catalog;$('selected-catalog').textContent=r.direct?(r.parent?'Open official parent catalog entry':'Open official catalog requirements'):'Open official campus catalog';
  $('selected-help').hidden=!force;
  $('selected-help').textContent=force?'The private profile could not load. The public requirements and official catalog remain available.':'';

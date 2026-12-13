@@ -27,7 +27,8 @@ console.log('All 978 public requirement records, structured rule groups, and Geo
 
 const publicViewer=fs.readFileSync('workspace/public-requirements.js','utf8'),visualViewer=fs.readFileSync('workspace/visual-app.js','utf8');assert(!publicViewer.includes("+' cr'")&&!visualViewer.includes("+' cr'"));assert(!publicViewer.includes('structured summary from the December'));assert(fs.readFileSync('index.html','utf8').includes('About program requirements'));
 
-assert(html.includes('workspace.js?v=20261212-4')&&html.includes('../index.html?v=20261212-4'));assert(fs.readFileSync('catalog-app.js','utf8').includes('workspace/?v=20261212-4#program='));
+assert(html.includes('workspace.js?v=20261213-connections-1')&&html.includes('../index.html?v=20261212-4'));assert(fs.readFileSync('catalog-app.js','utf8').includes('workspace/?v=20261212-4#program='));
+assert(html.includes('id="selected-connections"')&&js.includes("connectionsFor='+encodeURIComponent(r.id)+'#view=collaboration'"),'Selected program has an identity-preserving connections route');
 
 const expectedFields=['Admissions Requirements','Certificate Requirements','Concentration Description','Concentration Required','Concentration Requirements','Degree Hours','Emphasis Hours','Emphasis Rules','Graduation Requirements','Minimum Major Hours','Minor Requirements','Program Description','Requirements'];
 const fullSeen=new Set(),full=new Map(),expectedChildren={};let fullFields=0,fullValues=0,fullLines=0,fullMissing=0,fullDescriptions=0;

@@ -481,6 +481,7 @@ require('./verify-workspace-routing.cjs');
 
 // Run a real browser smoke test when a compatible installed browser is available.
 require('./verify-visuals.cjs');
+require('./verify-program-connections.cjs');
 /* Current academic-unit dashboard: source identities, coverage and exact evidence. */
 {
  const U=require(root+'/unit-profile-model.js'),H=require(root+'/program-hierarchy.js'),V=require(root+'/atlas-visual-model.js'),ctx={window:{}};

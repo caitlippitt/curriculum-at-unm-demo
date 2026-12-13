@@ -59,6 +59,8 @@ See [visualization methodology and standards](VISUALIZATION.md) and `landscape.h
 
 ## Course relationships
 
+The [Curricular connections map](index.html#view=collaboration) shows a selected program and a small set of related programs. Geography includes five sourced disciplinary connections plus the B.A./B.S. relationship; other programs can be explored through captured named-course references. Selecting a connection reveals its basis, curriculum comparison questions and sources. See [connection coverage and methodology](PROGRAM_CONNECTIONS.md).
+
 See [requirement comparison methodology](REQUIREMENTS.md) and `requirements.html`. The historical catalog pilot compares exact compulsory course codes and distinguishes elective choice rules and scope. It is not current advising or a whole-degree comparison. [Department affiliation reconciliation](AFFILIATIONS.md) records additional source-backed mappings.
 
 ### Cross-unit course use

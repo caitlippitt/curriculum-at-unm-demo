@@ -3,7 +3,7 @@
 ## Goal and scope
 Evaluate whether faculty and academic staff can independently navigate Atlas, interpret its evidence and model boundaries, identify curricular concerns, and preserve a useful working record. This is a proposed formative usability pilot, not an assessment of participants or a completed study. No recruitment, participant testing, or feedback collection has occurred.
 
-Use [Try the Faculty Pilot](faculty-pilot.html). Both downloadable project bundles are deliberately fictional, including all course codes, degree rules, transfer blocks, resource assumptions and assessment artifacts. They do not represent UNM curriculum, institutional analytics, transfer eligibility or any actual student's work. Do not use real student data or restricted institutional materials.
+Use [Practice with Atlas](faculty-pilot.html). Planning summary can be used with written notes alone; this exercise uses its optional saved records to practice comparisons and reopening earlier projects. Both downloadable project bundles are deliberately fictional, including all course codes, degree rules, transfer blocks, resource assumptions and assessment artifacts. They do not represent UNM curriculum, institutional analytics, transfer eligibility or any actual student's work. Do not use real student data or restricted institutional materials.
 
 ## Suggested session
 Invite a small, varied group of faculty, program leads, curriculum reviewers, academic staff and advisors. Offer a supported keyboard-only or assistive-technology session where possible. Review the exact build/URL before the session; preserve it in your notes. Allow 35 minutes for the activities and time afterward for discussion. Participants may work alone or in pairs; record whether a facilitator provided help.
@@ -11,15 +11,17 @@ Invite a small, varied group of faculty, program leads, curriculum reviewers, ac
 | Time | Task | Evidence of successful interaction |
 | --- | --- | --- |
 | 5 min | Find the four areas and source boundaries | Locates exploration, design, collaboration and review, and identifies CEDAR and official resources. |
-| 10 min | Restore aligned bundle and interpret findings | Explains baseline/proposal change, credit totals and unresolved assumptions. |
-| 10 min | Restore challenge and identify discrepancies | Identifies meaningful issues and names a source worksheet or consultation action. |
-| 5 min | Export and restore a working project | Retains fictional notes in the saved bundle; distinguishes a working brief from Kuali submission. |
+| 10 min | Open the aligned project and interpret findings | Explains baseline/proposal change, credit totals and unresolved assumptions. |
+| 10 min | Open the challenge project and identify discrepancies | Identifies meaningful issues and names a source worksheet or consultation action. |
+| 5 min | Write a summary, then save and reopen the project | Retains the proposed change, rationale, decisions and next steps; distinguishes a discussion summary from the detailed record and official submission. |
 | 5 min | Reflect | Reports useful features, barriers and suggested improvements. |
 
 Avoid coaching the first attempt. Ask the participant to explain their interpretation rather than giving a solution. Mark independent, with help, not completed or not attempted; do not use those categories as a grade. Invite participants to use the [feedback worksheet](examples/pilot-feedback.txt) or a locally approved alternative. Do not publish participant comments or identifiable details without appropriate permission. No automated feedback collection is built into Atlas.
 
 ## Facilitator key (review after the exercise)
 ### Aligned bundle
+Open the fictional project in [Planning summary](project-review.html), then expand its optional saved Atlas work. Use the detailed record for the complete baseline/proposal change list and original model findings. The concise discussion summary is the document to prepare after recording the faculty question and next steps.
+
 - Baseline uses fictional PILT 310 Traditional Methods. Proposal uses PILT 315 Spatial Methods. Compare the removal/addition rather than assuming equivalency or an approved substitution.
 - The proposal selects 120 modeled credits: 60 provisional prior credits and 60 planned credits (24 named course credits plus 36 provisional upper-division elective credits). All four planned slots total 15 credits in the degree scenario. The 60 upper-division credits include 36 placeholder credits; this is not a verified degree audit.
 - The rotation scenario includes only the eight selected named courses (six credits per term). Its attached degree snapshot retains the 96 credit-block credits excluded from the named-course schedule. Those blocks and their eligibility/availability remain review items, even when the named-course schedule has no modeled conflicts.

@@ -35,6 +35,10 @@ async function run(){
  const click=id=>evaluate('document.getElementById('+JSON.stringify(id)+').click()');
  const set=(id,value,event='change')=>evaluate('(()=>{const e=document.getElementById('+JSON.stringify(id)+');if(!e)throw Error("Missing control");e.value='+JSON.stringify(String(value))+';e.dispatchEvent(new Event('+JSON.stringify(event)+',{bubbles:true}));return e.value;})()');
  const text=id=>evaluate('document.getElementById('+JSON.stringify(id)+').textContent');
+ const openProjectMaterials=()=>evaluate('document.getElementById("project-materials").open=true');
+ const openProjectPaste=k=>evaluate('(()=>{document.getElementById("project-materials").open=true;document.getElementById('+JSON.stringify('project-')+'+'+JSON.stringify(k)+'+'+JSON.stringify('-paste')+').closest("details").open=true;})()');
+ const openProjectRestorePaste=()=>evaluate('(()=>{document.getElementById("project-reopen").open=true;document.getElementById("project-restore-text").closest("details").open=true;})()');
+ const openProjectDetail=()=>evaluate('document.getElementById("project-detail").open=true');
  async function getDownload(file,action){const dest=path.join(downloads,file);if(fs.existsSync(dest))fs.unlinkSync(dest);await action();await until(()=>fs.existsSync(dest)&&fs.statSync(dest).size>0,'download '+file);return fs.readFileSync(dest,'utf8');}
  async function chooseFile(id,filename){
   const {root:doc}=await cmd('DOM.getDocument',{depth:0});
@@ -60,9 +64,11 @@ async function run(){
  await set('up-level','');await set('up-search','Geographic Information Science','input');assert((await text('up-programs')).includes('Geographic Information Science'));
  await set('up-search','','input');await evaluate('document.querySelector("#up-portfolio .av-tile").click()');assert(await evaluate('Boolean(document.getElementById("up-level").value)'));
  await set('up-code-search','GEOG','input');assert(await evaluate('Boolean(document.querySelector("#up-matrix .up-cell"))'));
+ assert(await evaluate('Array.from(document.querySelectorAll("#up-matrix .up-cell")).every(b=>["Program","Concentration"].includes(b.textContent))'),'Course table uses readable labels');
+ assert(!(await text('up-matrix')).includes('P = parent record reference'),'No coded course-reference legend');
  await evaluate('document.querySelector("#up-matrix .up-cell").click()');assert(await evaluate('Boolean(document.querySelector("#up-course-evidence a"))'));
  assert(await evaluate('Boolean(document.querySelector("#up-peer-evidence a"))'));assert.equal(await evaluate('document.querySelectorAll("#up-history details").length'),4);
- await set('up-impact-code','GEOG 381L','input');assert((await text('up-impact-results')).includes('current parent offerings'));
+ await set('up-impact-code','GEOG 381L','input');assert((await text('up-impact-results')).includes('programs list this course'));
  await set('course','GEOG 381L','input');assert((await text('impact')).includes('Evidence for GEOG 381L'));
  await set('up-campus','UNM-Gallup');assert((await text('up-profile-heading')).includes('UNM-Gallup'));assert.equal(await evaluate('Number(document.querySelector("#up-metrics strong").textContent)'),40);
  assert((await text('up-coverage')).includes('0 of 40'));assert.equal(await evaluate('document.getElementById("up-kind").value'),'campus');
@@ -208,38 +214,66 @@ async function run(){
  await nav('design-workbench.html');await set('design-unit','Fictional academic unit','input');await set('session-evidence','Fictional dated source and limitations','input');await set('session-outcome','Fictional outcome and artifact','input');await set('session-pathway','Fictional transfer barrier','input');await set('session-decision','Consult affected unit','input');await set('session-owner','Curriculum coordinator','input');await set('session-date','2027-02-15','input');
  const sessionNote=await getDownload('curriculum-atlas-session-record.md',()=>click('session-download'));assert(sessionNote.includes('Fictional academic unit')&&sessionNote.includes('Fictional transfer barrier')&&sessionNote.includes('2027-02-15'));
  const brief=await getDownload('curriculum-atlas-working-brief.md',()=>click('design-download'));assert(brief.includes('Fictional academic unit')&&brief.includes('Consult affected unit'));
+ // A complete discussion summary works without files or technical import steps.
  await nav('project-review.html');
+ assert(await evaluate('!document.getElementById("project-materials").open&&document.getElementById("project-detail").hidden'),'Supporting files start optional and collapsed');
+ assert(!(await text('project-findings')).includes('No artifact attached'));
+ const narrative={title:'Fictional faculty discussion',change:'Explore a methods sequence.\nRetain the existing pathway for comparison.',rationale:'Support clearer progression.\nReview the available evidence together.',decisions:'Decide which alternatives to investigate.',notes:'Ask the curriculum group to discuss options next month.'};
+ for(const [k,v] of Object.entries(narrative))await set('project-'+k,v,'input');
+ const shortText=await getDownload('atlas-planning-summary.txt',()=>click('project-download'));
+ for(const v of Object.values(narrative))assert(shortText.includes(v));
+ assert(!shortText.includes('Not attached')&&!shortText.includes('DEGREE DESIGN'),'Discussion export omits absent worksheets');
+ const narrativeProject=JSON.parse(await getDownload('atlas-project-review.json',()=>click('project-save')));
+ assert.equal(narrativeProject.version,3);assert.deepEqual(narrativeProject.summary,{change:narrative.change,rationale:narrative.rationale,decisions:narrative.decisions});
+ assert(Object.values(narrativeProject.artifacts).every(a=>a===null));
+ assert(await evaluate('!document.getElementById("project-materials").open'),'Narrative-only workflow never needs imports');
+ await nav('project-review.html');await evaluate('document.getElementById("project-reopen").open=true');
+ await chooseFile('project-restore-file',path.join(downloads,'atlas-project-review.json'));await click('project-restore');
+ await until(()=>evaluate('document.getElementById("project-title").value==="Fictional faculty discussion"'),'narrative project restored');
+ for(const [k,v] of Object.entries(narrative))assert.equal(await evaluate('document.getElementById('+JSON.stringify('project-'+k)+').value'),v);
+ assert(await evaluate('!document.getElementById("project-materials").open'),'Restoring a summary keeps optional imports closed');
+ const malformedProject={...narrativeProject,summary:{...narrativeProject.summary,change:null}};
+ await openProjectRestorePaste();await set('project-restore-text',JSON.stringify(malformedProject),'input');await click('project-restore');
+ assert((await text('project-message')).includes('Current project unchanged'));
+ assert((await text('project-restore-message')).includes('Current project unchanged'),'Restore feedback appears beside the open-project control');
+ assert.equal(await evaluate('document.getElementById("project-change").value'),narrative.change);
+ console.log('PLANNING SUMMARY CHECK: narrative-only preview/download, multiline v3 save and actual file restore, optional imports and invalid-record preservation passed.');
+ await nav('project-review.html');
+ await openProjectMaterials();
  await set('project-title','Fictional integrated project','input');
  for(const [key,value] of [['workbench',brief],['evidence',note],['degree',JSON.stringify(comparison)],['mapping',JSON.stringify(mapped)],['rotation',JSON.stringify(rotated)]]){
-  await set('project-'+key+'-paste',value,'input');await click('project-'+key+'-load');
-  await until(()=>evaluate('document.getElementById('+JSON.stringify('project-'+key+'-status')+').textContent.includes("Attached")'),'attach '+key);
+  await openProjectPaste(key);await set('project-'+key+'-paste',value,'input');await click('project-'+key+'-load');
+  await until(()=>evaluate('document.getElementById('+JSON.stringify('project-'+key+'-status')+').textContent.includes("Included")'),'attach '+key);
  }
- assert((await text('project-findings')).includes('5 of 5 attached'));
+ assert((await text('project-findings')).includes('5 saved items included'));
  assert((await text('project-findings')).includes('Illustrative portfolio'));
  await set('project-notes','Fictional consultation action','input');
  const bundle=JSON.parse(await getDownload('atlas-project-review.json',()=>click('project-save')));
  assert.deepEqual(bundle.artifacts.degree,comparison);assert.deepEqual(bundle.artifacts.mapping,mapped);assert.deepEqual(bundle.artifacts.rotation,rotated);
- const combinedBrief=await getDownload('atlas-curricular-review-brief.txt',()=>click('project-download'));
+ await openProjectDetail();const combinedBrief=await getDownload('atlas-curricular-review-brief.txt',()=>click('project-detail-download'));
+ const discussionSummary=await getDownload('atlas-planning-summary.txt',()=>click('project-download'));
+ assert(discussionSummary.includes('Fictional integrated project')&&discussionSummary.includes('Fictional consultation action'));
+ assert(!discussionSummary.includes('Fictional planning question'),'Default summary does not concatenate source notes');
  for(const v of ['Fictional integrated project','EX 210','Illustrative portfolio','Fictional consultation action','Fictional planning question'])assert(combinedBrief.includes(v),v);
  await set('project-mapping-paste','{"version":999}','input');await click('project-mapping-load');
- assert((await text('project-mapping-message')).includes('Existing attachment unchanged'));
+ assert((await text('project-mapping-message')).includes('Your existing saved work is unchanged'));
  const preserved=JSON.parse(await getDownload('atlas-project-mapping.json',()=>click('project-mapping-save')));assert.deepEqual(preserved,mapped);
- await nav('project-review.html');await set('project-restore-text',JSON.stringify(bundle),'input');await click('project-restore');
+ await nav('project-review.html');await openProjectRestorePaste();await set('project-restore-text',JSON.stringify(bundle),'input');await click('project-restore');
  await until(()=>evaluate('document.getElementById("project-title").value==="Fictional integrated project"'),'project restore');
- assert((await text('project-findings')).includes('5 of 5 attached'));
- await click('project-mapping-remove');assert((await text('project-findings')).includes('4 of 5 attached'));
+ assert((await text('project-findings')).includes('5 saved items included'));
+ await openProjectMaterials();await click('project-mapping-remove');assert((await text('project-findings')).includes('4 saved items included'));
  // Actual local files via Chromium's file input, not just pasted JSON.
  await chooseFile('project-mapping-file',path.join(downloads,'curriculum-atlas-map.json'));
  // Test the file-read pathway independently of synthetic keyboard activation.
  console.log('RELEASE: selected mapping file; button state',await evaluate('(()=>{const e=document.getElementById("project-mapping-load");return {disabled:e.disabled,visible:!!e.getClientRects().length,focused:document.activeElement.id,files:document.getElementById("project-mapping-file").files.length};})()'));
  assert(await evaluate('(()=>{const b=document.getElementById("project-mapping-load");return !b.disabled&&!!b.getClientRects().length;})()'),'Attachment button unexpectedly disabled or hidden');
  await click('project-mapping-load');
- await until(()=>evaluate('document.getElementById("project-mapping-status").textContent.includes("Attached")'),'attach map file').catch(async e=>{throw Error(e.message+'; message: '+await text('project-mapping-message')+'; focus: '+await evaluate('document.activeElement.id'));});
- assert((await text('project-findings')).includes('5 of 5 attached'));
+ await until(()=>evaluate('document.getElementById("project-mapping-status").textContent.includes("Included")'),'attach map file').catch(async e=>{throw Error(e.message+'; message: '+await text('project-mapping-message')+'; focus: '+await evaluate('document.activeElement.id'));});
+ assert((await text('project-findings')).includes('5 saved items included'));
  console.log('RELEASE: valid local mapping file read successfully.');
  const invalidFile=path.join(temp,'invalid-map.json');fs.writeFileSync(invalidFile,'{"version":999}');
  await chooseFile('project-mapping-file',invalidFile);await click('project-mapping-load');
- await until(()=>evaluate('document.getElementById("project-mapping-message").textContent.includes("Existing attachment unchanged")'),'invalid file handling');
+ await until(()=>evaluate('document.getElementById("project-mapping-message").textContent.includes("Your existing saved work is unchanged")'),'invalid file handling');
  const savedMap=JSON.parse(await getDownload('atlas-project-mapping.json',()=>click('project-mapping-save')));assert.deepEqual(savedMap,mapped);
  await evaluate('document.getElementById("project-restore-file").closest("details").open=true');
  await chooseFile('project-restore-file',path.join(downloads,'atlas-project-review.json'));
@@ -251,17 +285,17 @@ async function run(){
  acceptDialog=true;
  await click('project-restore');
  await until(()=>evaluate('document.getElementById("project-title").value==="Fictional integrated project"'),'restore selected file');
- assert((await text('project-findings')).includes('5 of 5 attached'));
+ assert((await text('project-findings')).includes('5 saved items included'));
  // Accessible control names distinguish attachment groups; check keyboard skip link and removal.
  const ax=await cmd('Accessibility.getFullAXTree');
  const names=ax.nodes.filter(n=>!n.ignored&&n.role?.value==='button').map(n=>n.name?.value);
- assert(names.some(n=>n==='Attach / replace: Curriculum map'));
- assert(names.some(n=>n==='Save attached record: Curriculum map'));
- assert(names.some(n=>n==='Remove attachment: Curriculum map'));
+ assert(names.some(n=>n==='Include this work: Curriculum map'));
+ assert(names.some(n=>n==='Save a copy: Curriculum map'));
+ assert(names.some(n=>n==='Remove saved work: Curriculum map'));
  console.log('RELEASE: invalid file preserved; file restoration/cancellation and AX names passed.');
  await focus('project-mapping-remove');await key('Enter',13);
  assert.equal(await evaluate('document.activeElement.id'),'project-mapping-load','Focus after removing attachment');
- assert((await text('project-findings')).includes('4 of 5 attached'));
+ assert((await text('project-findings')).includes('4 saved items included'));
  await nav('project-review.html');await cmd('Page.bringToFront');await key('Tab',9);
  assert(await evaluate('document.activeElement.classList.contains("skip-link")'),'First focus is skip link');
  await key('Enter',13);
@@ -284,10 +318,10 @@ async function run(){
   await chooseFile('project-restore-file',path.join(downloads,'pilot-'+name+'.json'));
   await click('project-restore');
   await until(()=>evaluate('document.getElementById("project-title").value.includes('+JSON.stringify(name)+')'),'restore pilot '+name);
-  assert((await text('project-findings')).includes('5 of 5 attached'));
+  assert((await text('project-findings')).includes('5 saved items included'));
   assert((await text('project-findings')).includes('120 known unique credits'));
-  await click('project-preview');
-  const summary=await evaluate('document.getElementById("project-output").value');
+  await openProjectDetail();
+  const summary=await getDownload('atlas-curricular-review-brief.txt',()=>click('project-detail-download'));
   assert(summary.includes('PILT 310')&&summary.includes('PILT 315'));
   if(name==='challenge'){
    assert(summary.includes('snapshot differs')&&summary.includes('8 projected enrollments')&&summary.includes('Planned timing does not satisfy'));
@@ -324,18 +358,20 @@ async function run(){
  await evaluate('document.getElementById("project-restore-file").closest("details").open=true');
  await chooseFile('project-restore-file',path.join(downloads,'pilot-aligned.json'));await click('project-restore');
  await until(()=>evaluate('document.getElementById("project-title").value.includes("aligned")'),'restore project for typed records');
+ await openProjectMaterials();
  for(const [k,filename] of [['workbench','atlas-design-workbench.json'],['evidence','atlas-evidence-note.json']]){
   await chooseFile('project-'+k+'-file',path.join(downloads,filename));await click('project-'+k+'-load');
-  await until(()=>evaluate('document.getElementById("project-'+k+'-status").textContent.includes("editable JSON")'),'attach typed '+k);
+  await until(()=>evaluate('document.getElementById("project-'+k+'-status").textContent.includes("editable working copy")'),'attach typed '+k);
  }
- await click('project-preview');const typedBrief=await evaluate('document.getElementById("project-output").value');
+ await openProjectDetail();const typedBrief=await getDownload('atlas-curricular-review-brief.txt',()=>click('project-detail-download'));
  for(const v of ['Retain an editable decision','Evidence line two','Fictional evidence source','Retain the observed finding'])assert(typedBrief.includes(v),v);
  const editableBundle=JSON.parse(await getDownload('atlas-project-review.json',()=>click('project-save')));
- assert.equal(editableBundle.version,2);assert.deepEqual(editableBundle.artifacts.workbench,w);assert.deepEqual(editableBundle.artifacts.evidence,e);
+ assert.equal(editableBundle.version,3);assert.deepEqual(editableBundle.artifacts.workbench,w);assert.deepEqual(editableBundle.artifacts.evidence,e);
  assert.equal(Object.values(editableBundle.artifacts).filter(Boolean).length,5);
  await nav('project-review.html');
  await evaluate('document.getElementById("project-restore-file").closest("details").open=true');await chooseFile('project-restore-file',path.join(downloads,'atlas-project-review.json'));await click('project-restore');
- await until(()=>evaluate('document.getElementById("project-workbench-status").textContent.includes("editable JSON")'),'restore full editable project');
+ await until(()=>evaluate('document.getElementById("project-workbench-status").textContent.includes("editable working copy")'),'restore full editable project');
+ await openProjectMaterials();
  const returnedWork=JSON.parse(await getDownload('atlas-project-workbench.json',()=>click('project-workbench-save')));
  const returnedEvidence=JSON.parse(await getDownload('atlas-project-evidence.json',()=>click('project-evidence-save')));
  assert.deepEqual(returnedWork,w);assert.deepEqual(returnedEvidence,e);

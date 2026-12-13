@@ -90,7 +90,7 @@ assert.equal(atlasEvidence.groups.length,7);assert.equal(atlasEvidence.fields.le
 assert.equal(atlasEvidence.completeness({uncertainty:'Unknown'}).documented,0);
 assert(atlasEvidence.note({evaluation:'Reassess after implementation'}).includes('Reassess after implementation'));
 assert.equal(fs.readFileSync(root+'/EVIDENCE_NOTE_TEMPLATE.txt','utf8').trimEnd(),atlasEvidence.note({}).trimEnd());
-const atlasTaskPages={"evidence-guide.html":"Evidence guide","evidence-note.html":"Evidence &amp; decisions","design-workbench.html":"Faculty design workbench","unit-profiles.html":"Academic-unit profiles","requirements.html":"Shared course requirements","history.html":"Curriculum over time","landscape.html":"Curricular landscape","curriculum-map.html":"Curriculum mapping","rotation-feasibility.html":"Course rotation &amp; resources","degree-design.html":"Degree design &amp; pathways","project-review.html":"Curricular review brief","faculty-pilot.html":"Practice with Atlas","start-here.html":"Using Atlas"};
+const atlasTaskPages={"evidence-guide.html":"Evidence guide","evidence-note.html":"Evidence &amp; decisions","design-workbench.html":"Faculty design workbench","unit-profiles.html":"Academic-unit profiles","requirements.html":"Shared course requirements","history.html":"Curriculum over time","landscape.html":"Curricular landscape","curriculum-map.html":"Curriculum mapping","rotation-feasibility.html":"Course rotation &amp; resources","degree-design.html":"Degree design &amp; pathways","project-review.html":"Planning summary","faculty-pilot.html":"Practice with Atlas","start-here.html":"Using Atlas"};
 for(const [path,title] of Object.entries(atlasTaskPages)){const page=fs.readFileSync(root+'/'+path,'utf8');assert(page.includes('<h1>'+title+'</h1>'),path);}
 assert(html.includes('Approval process')&&html.includes('Proposal examples'));
 assert(fs.readFileSync(root+'/unit-profiles.html','utf8').includes('<h2>Course change impact</h2>'));
@@ -335,7 +335,7 @@ console.log('Persistent baseline/proposal comparison and explicit change review 
  changed.artifacts.mapping.courses.pop();
  const findings=P.review(changed).issues.map(i=>i.message);
  for(const fragment of ['snapshot differs','absent from the local scenario','required-course role differs','credits differ','placement differs'])assert(findings.some(s=>s.includes(fragment)),fragment);
- assert(P.review(P.blank()).issues.some(i=>i.message.includes('No artifact attached')));
+ assert.deepEqual(P.review(P.blank()).issues,[]);
  assert.equal(p.artifacts.rotation.courses[1].credits,4);
  const projectHtml=fs.readFileSync(root+'/project-review.html','utf8');
  for(const [,href] of projectHtml.matchAll(/href="((?!https?:|#|mailto:)[^"#]+)(?:#[^"]*)?"/g))assert(fs.existsSync(root+'/'+href),'Missing local resource: '+href);
@@ -343,6 +343,50 @@ console.log('Persistent baseline/proposal comparison and explicit change review 
  for(const source of ['design-workbench.html','degree-design.html','curriculum-map.html','rotation-feasibility.html','evidence-note.html'])assert(fs.readFileSync(root+'/'+source,'utf8').includes('href="project-review.html"'),source);
  assert(projectHtml.indexOf('src="degree-design-model.js"')<projectHtml.indexOf('src="project-review-model.js"'));
  console.log('Project bundle validation, source preservation, comparison, mapping artifacts and reconciliation findings passed.');
+}
+
+/* Planning summary: narrative-first projects, legacy records and bounded version 3 state. */
+{
+ const P=require(root+'/project-review-model.js'),W=require(root+'/design-model.js'),E=require(root+'/evidence-model.js');
+ const legacy=JSON.parse(fs.readFileSync(root+'/examples/pilot-aligned.json','utf8'));
+ legacy.artifacts.workbench=' Original faculty note.\nKeep the second line and trailing space. \n';
+ legacy.artifacts.evidence='Original evidence note.\nNo inferred conclusions.';
+ const legacyText=JSON.stringify(legacy),imported=P.parseBundle(legacyText);
+ assert.equal(imported.version,3);assert.deepEqual(imported.summary,{change:'',rationale:'',decisions:''});
+ assert.equal(imported.title,legacy.title);assert.equal(imported.notes,legacy.notes);assert.deepEqual(imported.artifacts,legacy.artifacts);
+ assert.equal(JSON.stringify(legacy),legacyText,'Legacy import must not mutate the source record');
+ const legacyTyped=JSON.parse(legacyText);legacyTyped.version=2;
+ legacyTyped.artifacts.workbench=W.record({unit:'Fictional unit'},{diagnose:{evidence:'Original typed evidence\nSecond line'}});
+ legacyTyped.artifacts.evidence=E.record({question:'Original typed question',finding:'Original typed finding'});
+ const typedSource=JSON.stringify(legacyTyped),typed=P.parseBundle(typedSource);
+ assert.equal(typed.version,3);assert.deepEqual(typed.artifacts,legacyTyped.artifacts);assert.deepEqual(typed.summary,{change:'',rationale:'',decisions:''});
+ assert.equal(typed.notes,legacyTyped.notes);assert.equal(JSON.stringify(legacyTyped),typedSource);
+ const p=P.blank();p.title='Fictional planning conversation';
+ p.summary={change:'Explore a field experience.\nKeep the existing pathway as an option.',rationale:'Faculty entered rationale.\nEvidence is still being discussed.',decisions:'Consult the teaching team.\nNo decision has been recorded yet.'};
+ p.notes='Cait will arrange a discussion.\nConfirm the next meeting date.';
+ const before=JSON.stringify(p),short=P.summary(p),full=P.brief(p);
+ assert(short.startsWith('CURRICULUM ATLAS AT UNM | PLANNING SUMMARY'));
+ for(const v of [p.title,...Object.values(p.summary),p.notes]){assert(short.includes(v));assert(full.includes(v));}
+ assert(short.indexOf(p.summary.change)<short.indexOf(p.summary.rationale));assert(short.indexOf(p.summary.rationale)<short.indexOf(p.summary.decisions));assert(short.indexOf(p.summary.decisions)<short.indexOf(p.notes));
+ for(const absent of ['SUPPORTING RECORDS','Not attached','Not entered','No artifact attached'])assert(!short.includes(absent),absent);
+ assert.deepEqual(P.review(p).issues,[]);assert.deepEqual(P.parseBundle(before),p);assert.equal(JSON.stringify(p),before);
+ const sparse=P.blank();sparse.summary.change='One entered change';const sparseSummary=P.summary(sparse);
+ assert(sparseSummary.includes('PROPOSED CHANGE'));for(const absent of ['WHY THIS CHANGE MATTERS','DECISIONS AND OPEN QUESTIONS','NEXT STEPS & CONSULTATION','SUPPORTING RECORDS'])assert(!sparseSummary.includes(absent),absent);
+ assert.throws(()=>P.validate({...p,summary:null}));assert.throws(()=>P.validate({...p,summary:{change:'',rationale:''}}));
+ assert.throws(()=>P.validate({...p,summary:{...p.summary,unexpected:'Not a supported field'}}));
+ for(const [key] of P.summaryFields){
+  for(const invalid of [null,[],20,'x'.repeat(P.summaryLimit+1)])assert.throws(()=>P.validate({...p,summary:{...p.summary,[key]:invalid}}));
+  const boundary={...p,summary:{...p.summary,[key]:'x'.repeat(P.summaryLimit)}};assert.equal(P.validate(boundary).summary[key].length,P.summaryLimit);
+ }
+ assert.equal(JSON.stringify(p),before,'Rejected summary records must not alter the current source state');
+ const supported=P.parseBundle(legacyText);supported.summary={...p.summary};supported.notes=p.notes;
+ const sourceBefore=JSON.stringify(supported),compact=P.summary(supported),detailed=P.brief(supported);
+ assert(compact.includes('SUPPORTING RECORDS')&&compact.includes('120 known selected credits')&&compact.includes('learning outcomes'));
+ for(const original of [legacy.artifacts.workbench,legacy.artifacts.evidence]){assert(!compact.includes(original),'Summary must not concatenate source notes');assert(detailed.includes(original),'Detailed report preserves exact source notes');}
+ assert.equal(JSON.stringify(supported),sourceBefore,'Review and exports must not alter supporting records');
+ const standalone=P.blank();standalone.artifacts.mapping=legacy.artifacts.mapping;
+ assert(!P.review(standalone).issues.some(i=>/No artifact attached|No primary degree scenario attached/.test(i.message)),'Optional supporting worksheets must not require other attachments');
+ console.log('Planning summary narrative, legacy v1/v2 migration, version 3 bounds, optional records and exact source preservation passed.');
 }
 
 /* Fictional faculty pilot: verify the facilitator's expected findings against the same models used in the tools. */
@@ -398,7 +442,7 @@ console.log('Persistent baseline/proposal comparison and explicit change review 
  p.artifacts.workbench=P.parse('workbench',JSON.stringify(w),'json');
  p.artifacts.evidence=P.parse('evidence',JSON.stringify(e),'json');
  const q=P.validate(p);
- assert.equal(q.version,2);
+ assert.equal(q.version,3);
  assert.deepEqual(P.parseBundle(JSON.stringify(q)),q);
  assert.deepEqual(q.artifacts.workbench,w);
  assert.deepEqual(q.artifacts.evidence,e);

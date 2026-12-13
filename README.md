@@ -100,9 +100,9 @@ The [rotation and feasibility planner](rotation-feasibility.html) checks a facul
 
 The [degree-design worksheet](degree-design.html) supports prospective requirement groups, unique credit accounting, prior-credit and planned-term scenarios, upper-division review and baseline comparison. It exports selected named courses as validated starter files for the rotation and learning alignment tools. See [methods and limitations](DEGREE_DESIGN.md). User-entered requirements are not an institutional degree audit; consult CEDAR and official catalog and advising sources for existing pathways and evidence.
 
-## Assemble a Curricular Design & Review Brief
+## Prepare a Planning Summary
 
-The [integrated project-review workspace](project-review.html) accepts saved faculty and evidence notes, degree scenarios or baseline/proposal comparisons, learning maps and rotation scenarios. It uses the originating model validators to preserve typed records, distinguishes missing evidence from modeled conflicts, and flags differences in source degree context, course roles, selected identities and rotation assumptions. Download a consolidated text brief or a restorable JSON project bundle, and retrieve individual records to continue working in the source tools. All records remain local; this workspace is not a readiness score, institutional report or submission system. See [methods and boundaries](PROJECT_REVIEW.md).
+The [Planning summary](project-review.html) starts with the change faculty are considering, its rationale, the decisions needed and the next steps. No files are required. Saved work from the faculty workbench, evidence note, degree design, curriculum mapping and rotation tools can be included when useful. Download a concise discussion summary, a separate detailed record, or an editable project that preserves the notes and optional source records. Earlier saved projects remain compatible. Checks on included records retain their source context and model limitations; this is a local planning aid, not an official proposal or approval determination. See [methods and file compatibility](PROJECT_REVIEW.md).
 
 ## Faculty usability pilot
 

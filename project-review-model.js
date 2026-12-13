@@ -3,10 +3,12 @@
 'use strict';
 const fields=[['workbench','Faculty working brief or focused session record','mixed','design-workbench.html'],['evidence','Evidence and rationale note','mixed','evidence-note.html'],['degree','Degree scenario or baseline/proposal comparison','json','degree-design.html'],['mapping','Curriculum map','json','curriculum-map.html'],['rotation','Rotation feasibility scenario','json','rotation-feasibility.html']];
 const keys=fields.map(f=>f[0]);
+const summaryFields=[['change','Proposed change'],['rationale','Why this change matters'],['decisions','Decisions and open questions']];
+const summaryLimit=20000;
 const maxText=1000000,maxJson=5000000,maxBundle=12000000;
 const obj=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
 const string=(v,max)=>{if(typeof v!=='string'||v.length>max)throw Error('Invalid or excessively long text.');return v;};
-const blank=()=>({kind:'atlas-project-review',version:1,title:'',notes:'',artifacts:Object.fromEntries(keys.map(k=>[k,null]))});
+const blank=()=>({kind:'atlas-project-review',version:3,title:'',summary:Object.fromEntries(summaryFields.map(([k])=>[k,''])),notes:'',artifacts:Object.fromEntries(keys.map(k=>[k,null]))});
 function artifact(key,raw){
  if(raw===null)return null;
  if(key==='workbench'||key==='evidence'){if(obj(raw))return key==='workbench'?W.validateRecord(raw):E.validateRecord(raw);const value=string(raw,maxText);return value.trim()?value:null;}
@@ -17,10 +19,13 @@ function artifact(key,raw){
 }
 function parse(key,value,format='auto'){if(!keys.includes(key))throw Error('Unknown artifact type.');if(key==='workbench'||key==='evidence'){const input=string(value,maxText);if(!['auto','text','json'].includes(format))throw Error('Unsupported note format.');if(format==='json'||(format==='auto'&&input.trimStart().startsWith('{')))return artifact(key,JSON.parse(input.replace(/^\uFEFF/,'')));return artifact(key,input);}return artifact(key,JSON.parse(string(value,maxJson)));}
 function validate(raw){
- if(!obj(raw)||raw.kind!=='atlas-project-review'||![1,2].includes(raw.version)||!obj(raw.artifacts))throw Error('Not a supported Atlas project review bundle.');
+ if(!obj(raw)||raw.kind!=='atlas-project-review'||![1,2,3].includes(raw.version)||!obj(raw.artifacts))throw Error('Not a supported Atlas project review bundle.');
  const s=blank();s.title=string(raw.title,240);s.notes=string(raw.notes,20000);
+ if(raw.version===3){
+  if(!obj(raw.summary)||Object.keys(raw.summary).length!==summaryFields.length||summaryFields.some(([k])=>!Object.hasOwn(raw.summary,k)))throw Error('Not a supported planning summary.');
+  for(const [k] of summaryFields)s.summary[k]=string(raw.summary[k],summaryLimit);
+ }
  for(const k of keys){if(!Object.hasOwn(raw.artifacts,k))throw Error('Missing artifact slot: '+k);s.artifacts[k]=artifact(k,raw.artifacts[k]);}
- if(obj(s.artifacts.workbench)||obj(s.artifacts.evidence))s.version=2;
  return s;
 }
 function parseBundle(value){return validate(JSON.parse(string(value,maxBundle)));}
@@ -31,7 +36,6 @@ function noteText(key,a){if(!a)return 'Not attached.';if(typeof a==='string')ret
 function proposal(d){return d?.kind==='atlas-degree-comparison'?d.proposal:d;}
 function review(raw){
  const s=validate(raw),a=s.artifacts,d=proposal(a.degree),issues=[],add=(area,message)=>issues.push({area,message});
- for(const [k,label] of fields)if(!a[k])add(label,'No artifact attached. Its contents have not been reviewed.');
  const views=[['Degree',d],['Learning map',a.mapping],['Rotation',a.rotation]].filter(x=>x[1]);
  for(const key of ['unit','edition']){
   const values=views.map(([label,v])=>[label,text(v[key])]);
@@ -47,7 +51,7 @@ function review(raw){
   const rows=local.courses.filter(c=>kind!=='rotation'||c.role!=='Other offering'),codes=normRows(rows);
   if(codes.some(c=>!c))add(label,'One or more local course rows have no course code.');
   const dup=[...new Set(codes.filter((c,i)=>c&&codes.indexOf(c)!==i))];if(dup.length)add(label,'Duplicate local course codes: '+dup.join(', ')+'. Resolve identities before comparison.');
-  if(!d){add(label,'No primary degree scenario attached; source consistency cannot be checked.');return;}
+  if(!d)return;
   if(!local.degreeContext)add(label,'No source degree snapshot attached. The local scenario may be standalone.');
   else if(JSON.stringify(local.degreeContext)!==JSON.stringify(d))add(label,'Attached source degree snapshot differs from the primary proposal. Reconcile deliberately; the tool will not overwrite either record.');
   const active=new Set(codes.filter(Boolean));
@@ -81,8 +85,25 @@ function review(raw){
  if(a.rotation&&!a.rotation.courses.length)add('Rotation','No course rows entered; absence of modeled conflicts is not evidence of feasibility.');
  return {state:s,degree,changes,comparison,mapping,rotation,issues};
 }
+function narrative(lines,s){for(const [k,label] of summaryFields)if(text(s.summary[k]))lines.push('',label.toUpperCase(),s.summary[k]);}
+function summary(raw){
+ const q=review(raw),s=q.state,attached=fields.filter(([k])=>s.artifacts[k]),l=['CURRICULUM ATLAS AT UNM | PLANNING SUMMARY'];
+ if(text(s.title))l.push('Project: '+s.title);
+ narrative(l,s);
+ if(text(s.notes))l.push('','NEXT STEPS & CONSULTATION',s.notes);
+ if(attached.length){
+  l.push('','SUPPORTING RECORDS',attached.map(([,label])=>label).join('; ')+'.');
+  if(q.degree)l.push('Degree plan: '+q.degree.total.known+' known selected credits; '+q.degree.conflicts+' modeled conflicts; '+q.degree.reviews+' review items.');
+  if(q.mapping)l.push('Curriculum map: '+q.mapping.length+' learning outcomes; '+q.mapping.reduce((n,o)=>n+o.evidence.length,0)+' candidate assessment examples.');
+  if(q.rotation)l.push('Course rotation: '+q.rotation.conflicts+' modeled conflicts; '+q.rotation.reviews+' review items.');
+  if(q.issues.length)l.push('Questions across supporting records: '+q.issues.length+'. See the detailed worksheet report.');
+ }
+ l.push('','Faculty working document.','');
+ return l.join('\n');
+}
 function brief(raw){
- const q=review(raw),s=q.state,a=s.artifacts,d=proposal(a.degree),l=['CURRICULUM ATLAS AT UNM | CURRICULAR DESIGN & REVIEW BRIEF','Independent working document. Not an official proposal, degree audit, assessment determination or approval.','Project: '+desc(s.title),'Working scope: '+(d?[d.unit,d.program,d.edition,d.route].filter(Boolean).join(' | ')||'Not entered':'No degree scenario attached'),'','ATTACHED ARTIFACTS'];
+ const q=review(raw),s=q.state,a=s.artifacts,d=proposal(a.degree),l=['CURRICULUM ATLAS AT UNM | DETAILED WORKSHEET REPORT','Independent working document. Not an official proposal, degree audit, assessment determination or approval.','Project: '+desc(s.title),'Working scope: '+(d?[d.unit,d.program,d.edition,d.route].filter(Boolean).join(' | ')||'Not entered':'No degree scenario attached')];
+ narrative(l,s);l.push('','ATTACHED ARTIFACTS');
  for(const [k,label] of fields)l.push(label+': '+(a[k]?'Attached (user-supplied, not verified)':'Not attached'));
  l.push('','CROSS-TOOL RECONCILIATION & OPEN QUESTIONS','Findings flag differences and missing context, not formal approval requirements.');
  if(q.issues.length)for(const i of q.issues)l.push('• '+i.area+': '+i.message);else l.push('No differences flagged by these limited checks. Verify scope, assumptions and requirements independently.');
@@ -99,5 +120,5 @@ function brief(raw){
  l.push('','FACULTY DECISIONS (SOURCE RECORD)',noteText('workbench',a.workbench),'','EVIDENCE AND RATIONALE (SOURCE RECORD)',noteText('evidence',a.evidence),'','CONSULTATION, RECONCILIATION & NEXT STEPS',desc(s.notes),'','Before submission: confirm current catalog and policy, scope and evidence definitions, consultation and resource needs, transition and assessment plans, and official Kuali instructions. Do not treat modeled counts as a determination of readiness or approval. Retain the source artifacts and use appropriate institutional storage.','');
  return l.join('\n');
 }
-return {fields,maxText,maxJson,maxBundle,blank,artifact,parse,validate,parseBundle,review,brief,noteText};
+return {fields,summaryFields,summaryLimit,maxText,maxJson,maxBundle,blank,artifact,parse,validate,parseBundle,review,summary,brief,noteText};
 });

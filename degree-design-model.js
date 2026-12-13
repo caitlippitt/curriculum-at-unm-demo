@@ -1,7 +1,7 @@
 /* Atlas: faculty-authored prospective degree structures; not a degree audit. */
 (function(root,factory){'use strict';const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.AtlasDegreeDesign=api;})(typeof window==='object'?window:globalThis,function(){
 'use strict';
-const MAX_COURSES=60,MAX_GROUPS=24,HORIZONS=Array.from({length:16},(_,i)=>i+1),STAGES=['General education','Shared foundations','Intermediate development','Advanced study','Specialization','Experiential / culminating learning','Free electives','Other'],LEVELS=['Unknown','Lower division','Upper division','Other / not upper division'],PLACEMENTS=['Not selected','Unplaced','Prior credit'],MODES=['All listed','Minimum selection'];
+const MAX_COURSES=200,MAX_GROUPS=100,HORIZONS=Array.from({length:16},(_,i)=>i+1),STAGES=['General education','Shared foundations','Intermediate development','Advanced study','Specialization','Experiential / culminating learning','Free electives','Other'],LEVELS=['Unknown','Lower division','Upper division','Other / not upper division'],PLACEMENTS=['Not selected','Unplaced','Prior credit'],MODES=['All listed','Minimum selection'];
 const empty=()=>({version:3,unit:'',program:'',edition:'',route:'',assumptions:'',horizon:8,termLabels:[],startYear:2027,startSeason:'Fall',totalMin:null,upperMin:null,termLimit:null,overlapNotes:'',courses:[],groups:[]});
 const obj=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
 const str=(v,n)=>{if(typeof v!=='string'||v.length>n)throw Error('Invalid or excessively long text.');return v;};
@@ -12,6 +12,11 @@ const above=(a,b)=>below(b,a);
 const fmt=n=>String(Number(n.toFixed(6)));
 const norm=v=>String(v??'').trim().toUpperCase().replace(/\s+/g,' ');
 const codeValid=v=>/^[A-Z][A-Z0-9]{1,11} [0-9]{2,5}[A-Z]{0,4}$/.test(v);
+// c-numbers are editor row labels and may be reused after deletion. A creationId
+// identifies the authored row across renames, saves and exports. Legacy imports
+// retain the absence of this optional field instead of changing their source shape.
+const creationSeed=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);let creationSerial=0;
+function courseCreationId(s){const used=new Set(s.courses.map(c=>c.creationId).filter(Boolean));let id;do{const uuid=typeof globalThis.crypto?.randomUUID==='function'?globalThis.crypto.randomUUID():creationSeed;id='course:'+uuid+':'+(++creationSerial).toString(36);}while(used.has(id));return id;}
 // A planning horizon is an ordered set of nonoverlapping slots, not inferred calendar dates.
 // An empty label list generates regular Fall/Spring labels. Custom labels are positional.
 function readTermLabels(raw,n){
@@ -36,7 +41,7 @@ function resizedLabels(s,n){
  return out;
 }
 function nextId(rows,prefix){const used=new Set(rows.map(r=>r.id));let i=1;while(used.has(prefix+i))i++;return prefix+i;}
-function addCourse(s){if(s.courses.length>=MAX_COURSES)throw Error('Course/block limit reached.');const r={id:nextId(s.courses,'c'),kind:'Course',code:'',title:'',credits:null,level:'Unknown',stage:'Shared foundations',placement:'Unplaced',term:null,notes:'',bundle:'',repeatLimit:null,repeatBasis:'',extraEnrollments:[]};s.courses.push(r);return r;}
+function addCourse(s){if(s.courses.length>=MAX_COURSES)throw Error('Course/block limit reached.');const r={id:nextId(s.courses,'c'),creationId:courseCreationId(s),kind:'Course',code:'',title:'',credits:null,level:'Unknown',stage:'Shared foundations',placement:'Unplaced',term:null,notes:'',bundle:'',repeatLimit:null,repeatBasis:'',extraEnrollments:[]};s.courses.push(r);return r;}
 function addGroup(s){if(s.groups.length>=MAX_GROUPS)throw Error('Requirement group limit reached.');const r={id:nextId(s.groups,'g'),name:'Requirement group '+(s.groups.length+1),mode:'All listed',minCount:null,minCredits:null,members:[],notes:'',countUnit:'Entries',exclusiveWith:[]};s.groups.push(r);return r;}
 function remove(s,id){s.courses=s.courses.filter(c=>c.id!==id);s.groups=s.groups.filter(g=>g.id!==id);for(const g of s.groups){g.members=g.members.filter(x=>x!==id);g.exclusiveWith=g.exclusiveWith.filter(x=>x!==id);}}
 function resize(s,n){if(!HORIZONS.includes(n))throw Error('Choose between 1 and 16 planning slots.');if(s.courses.some(c=>(c.placement==='Term'&&c.term>=n)||c.extraEnrollments.some(e=>e.term!==null&&e.term>=n)))throw Error('Move courses out of later terms before shortening the horizon.');s.termLabels=resizedLabels(s,n);s.horizon=n;}
@@ -45,15 +50,16 @@ function validate(raw){
  if(!Number.isInteger(raw.startYear)||raw.startYear<1900||raw.startYear>2190||!['Fall','Spring'].includes(raw.startSeason))throw Error('Invalid starting term.');
  const s=empty();for(const k of ['unit','program','edition','route'])s[k]=str(raw[k],240);for(const k of ['assumptions','overlapNotes'])s[k]=str(raw[k],4000);
  s.horizon=raw.horizon;s.termLabels=readTermLabels(raw.termLabels,s.horizon);s.startYear=raw.startYear;s.startSeason=raw.startSeason;s.totalMin=num(raw.totalMin,300);s.upperMin=num(raw.upperMin,300);s.termLimit=num(raw.termLimit,100);
- const ids=new Set();
+ const ids=new Set(),creationIds=new Set();
  for(const c of raw.courses){
   if(!obj(c)||typeof c.id!=='string'||!/^c[1-9]\d{0,5}$/.test(c.id)||ids.has(c.id)||!['Course','Credit block'].includes(c.kind)||!LEVELS.includes(c.level)||!STAGES.includes(c.stage)||![...PLACEMENTS,'Term'].includes(c.placement))throw Error('Invalid course or credit block.');
   if(c.placement==='Term'?(!Number.isInteger(c.term)||c.term<0||c.term>=s.horizon):c.term!==null)throw Error('Invalid placement.');
-  ids.add(c.id);s.courses.push({id:c.id,kind:c.kind,code:str(c.code,48),title:str(c.title,240),credits:num(c.credits,100),level:c.level,stage:c.stage,placement:c.placement,term:c.term,notes:str(c.notes,2000),bundle:str(c.bundle??'',80),...readRepeat(c,s.horizon)});
+  const creationId=str(c.creationId??'',80);if(creationId&&(!/^[A-Za-z0-9][A-Za-z0-9._:-]{0,79}$/.test(creationId)||creationIds.has(creationId)))throw Error('Invalid or duplicate course creation identity.');if(creationId)creationIds.add(creationId);
+  ids.add(c.id);s.courses.push({id:c.id,...(creationId?{creationId}:{}),kind:c.kind,code:str(c.code,48),title:str(c.title,240),credits:num(c.credits,100),level:c.level,stage:c.stage,placement:c.placement,term:c.term,notes:str(c.notes,2000),bundle:str(c.bundle??'',80),...readRepeat(c,s.horizon)});
   if(c.kind==='Credit block'&&(s.courses.at(-1).extraEnrollments.length||s.courses.at(-1).bundle.trim()))throw Error('Credit blocks cannot have repeat enrollments or linked course selection keys.');
  }
  for(const g of raw.groups){if(!obj(g)||typeof g.id!=='string'||!/^g[1-9]\d{0,5}$/.test(g.id)||ids.has(g.id)||!MODES.includes(g.mode)||!Array.isArray(g.members)||new Set(g.members).size!==g.members.length||g.members.some(id=>!ids.has(id)||!s.courses.some(c=>c.id===id)))throw Error('Invalid requirement group membership.');
- ids.add(g.id);s.groups.push({id:g.id,name:str(g.name,160),mode:g.mode,minCount:num(g.minCount,60,true),minCredits:num(g.minCredits,300),members:[...g.members],notes:str(g.notes,2000),countUnit:g.countUnit??'Entries',exclusiveWith:g.exclusiveWith??[]});}
+ ids.add(g.id);s.groups.push({id:g.id,name:str(g.name,160),mode:g.mode,minCount:num(g.minCount,MAX_COURSES,true),minCredits:num(g.minCredits,300),members:[...g.members],notes:str(g.notes,2000),countUnit:g.countUnit??'Entries',exclusiveWith:g.exclusiveWith??[]});}
  for(const g of s.groups){if(!['Entries','Linked selections'].includes(g.countUnit)||!Array.isArray(g.exclusiveWith)||new Set(g.exclusiveWith).size!==g.exclusiveWith.length||g.exclusiveWith.some(id=>id===g.id||!s.groups.some(x=>x.id===id)))throw Error('Invalid requirement overlap or selection-count rule.');g.exclusiveWith=[...g.exclusiveWith];}
  return s;
 }

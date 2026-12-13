@@ -1,7 +1,7 @@
 /* Curriculum Atlas: scenario-based rotation and resource checks. No institutional data. */
 (function(root,factory){'use strict';const api=factory(typeof module==='object'&&module.exports?require('./degree-design-model.js'):root.AtlasDegreeDesign);if(typeof module==='object'&&module.exports)module.exports=api;else root.AtlasRotation=api;})(typeof window==='object'?window:globalThis,function(D){
 'use strict';
-const MAX_COURSES=40,MAX_POOLS=12,HORIZONS=Array.from({length:16},(_,i)=>i+1),ROLES=['Required','Selected elective','Other offering'];
+const MAX_COURSES=200,MAX_POOLS=12,HORIZONS=Array.from({length:16},(_,i)=>i+1),ROLES=['Required','Selected elective','Other offering'];
 const arr=(n,make)=>Array.from({length:n},(_,i)=>make(i));
 const blankOffering=()=>({sections:null,seats:null,demand:null,primary:'',support:''});
 const empty=()=>({version:4,degreeContext:null,unit:'',scope:'',edition:'',assumptions:'',startYear:2027,startSeason:'Fall',horizon:8,termLabels:[],creditLimit:null,prior:'',loadUnit:'Section equivalents',courses:[],pools:[]});

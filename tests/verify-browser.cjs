@@ -31,7 +31,7 @@ async function run(){
  socket.addEventListener('message',event=>{const m=JSON.parse(String(event.data));if(m.id){const p=pending.get(m.id);if(p){clearTimeout(p.t);pending.delete(m.id);if(m.error)p.reject(Error(m.error.message));else p.resolve(m.result);}}else if(m.method==='Page.javascriptDialogOpening'){cmd('Page.handleJavaScriptDialog',{accept:acceptDialog}).catch(e=>errors.push(e.message));}else if(m.method==='Runtime.exceptionThrown'){const d=m.params.exceptionDetails;errors.push(d.exception?.description||d.text);}else if(m.method==='Network.responseReceived'&&m.params.response.url.startsWith(origin)&&m.params.response.status>=400){missing.push(m.params.response.url+' '+m.params.response.status);}else if(m.method==='Network.requestWillBeSent'){const u=m.params.request.url;if(/^https?:/.test(u)&&!u.startsWith(origin+'/'))external.push(u);}});
  await cmd('Page.enable');await cmd('Page.bringToFront');await cmd('Emulation.setFocusEmulationEnabled',{enabled:true});await cmd('DOM.enable');await cmd('Runtime.enable');await cmd('Network.enable');await cmd('Page.setDownloadBehavior',{behavior:'allow',downloadPath:downloads});
  async function evaluate(expression){const r=await cmd('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true,userGesture:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);return r.result?.value;}
- async function nav(file){const url=origin+'/'+file;await cmd('Page.navigate',{url});await until(()=>evaluate('document.readyState==="complete"&&location.href==='+JSON.stringify(url)),'load '+file);await sleep(100);}
+ async function nav(file){const address=new URL(origin+'/'+file);if(address.pathname!=='/index.html'&&address.pathname!=='/')address.searchParams.set('standalone','1');const url=address.href;await cmd('Page.navigate',{url});await until(()=>evaluate('document.readyState==="complete"&&location.href==='+JSON.stringify(url)),'load '+file);await sleep(100);}
  const click=id=>evaluate('document.getElementById('+JSON.stringify(id)+').click()');
  const set=(id,value,event='change')=>evaluate('(()=>{const e=document.getElementById('+JSON.stringify(id)+');if(!e)throw Error("Missing control");e.value='+JSON.stringify(String(value))+';e.dispatchEvent(new Event('+JSON.stringify(event)+',{bubbles:true}));return e.value;})()');
  const text=id=>evaluate('document.getElementById('+JSON.stringify(id)+').textContent');
@@ -112,7 +112,7 @@ async function run(){
    assert.equal(info.reason,info.expected.reason);assert.equal(info.compare,info.expected.compare);
    assert.deepEqual(info.courses.sort(),info.expected.shared.slice().sort(),'Course details render exactly the named references, including an empty intersection');
    assert.deepEqual(info.sources,info.expected.sources,'Displayed explanation retains its supporting source links');
-   const requirements=new URL(info.requirements);assert.equal(requirements.origin,origin);assert.equal(requirements.pathname,'/workspace/');assert.equal(requirements.hash,'#program='+selectedId);
+   const requirements=new URL(info.requirements);assert.equal(requirements.origin,origin);assert.equal(requirements.pathname,'/index.html');assert.equal(requirements.searchParams.get('program'),selectedId);assert.equal(requirements.hash,'#view=program');
    assert(info.context.includes(info.expected.program.campus),'Visible context identifies the catalog campus');
    return info;
   }
@@ -146,15 +146,13 @@ async function run(){
   await nav(direct);await until(()=>pcState(bs,statistics),'direct selected-connection link');await pcDetail(bs,statistics);
   const connectionLoadTime=await evaluate('performance.timeOrigin');await cmd('Page.reload');
   await until(async()=>await evaluate('document.readyState==="complete"&&performance.timeOrigin!=='+JSON.stringify(connectionLoadTime))&&await pcState(bs,statistics),'reload preserves the direct selection');
-  // Follow requirements and the selected program's reciprocal connection link as real navigation.
+  // Requirements and the selected program's reciprocal connection stay in the same document.
   await click('pcRequirements');
-  await until(()=>evaluate('location.hash==="#program='+statistics+'"&&document.getElementById("selected-requirements")?.dataset.state==="ready"'),'selected connection opens its own program requirements');
-  assert.equal(await text('selected-title'),'Bachelor of Science in Statistics');
-  const relatedLink=await pcEvaluate(()=>{const a=document.getElementById('selected-connections');return {href:a.href,hidden:a.hidden,target:a.target};});
-  const relatedURL=new URL(relatedLink.href);assert(!relatedLink.hidden);assert.equal(relatedLink.target,'_top');assert.equal(relatedURL.searchParams.get('connectionsFor'),statistics);assert.equal(relatedURL.hash,'#view=collaboration');
-  await click('selected-connections');
+  await until(()=>evaluate('location.hash==="#view=program"&&new URL(location.href).searchParams.get("program")==="'+statistics+'"&&!document.getElementById("catalog-start").disabled'),'selected connection opens its own program requirements');
+  assert((await text('catalog-body')).includes('Bachelor of Science in Statistics'));
+  await click('catalog-connections');
   await until(()=>pcEvaluate(id=>document.getElementById('pcProgram')?.value===id&&!document.getElementById('hub-collaboration').classList.contains('hidden'),statistics),'requirements link opens connections for the selected program');
-  await evaluate('history.back()');await until(()=>evaluate('location.hash==="#program='+statistics+'"&&document.getElementById("selected-requirements")?.dataset.state==="ready"'),'Back restores selected requirements');
+  await evaluate('history.back()');await until(()=>evaluate('location.hash==="#view=program"&&new URL(location.href).searchParams.get("program")==="'+statistics+'"&&!document.getElementById("catalog-start").disabled'),'Back restores selected requirements');
   await evaluate('history.back()');await until(()=>pcState(bs,statistics),'Back from requirements restores the original connection');
   // A phone uses the same map and native controls, without a wide chart or a hover requirement.
   await cmd('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
@@ -197,19 +195,17 @@ async function run(){
  assert(await evaluate('!document.querySelector("#up-history svg")'),'Missing catalog IDs must not be plotted as zero history');
  await cmd('Emulation.setDeviceMetricsOverride',{width:390,height:900,deviceScaleFactor:1,mobile:false});assert(await evaluate('document.documentElement.scrollWidth<=innerWidth+3'),'Branch campus profile reflows on mobile');
  await cmd('Emulation.setDeviceMetricsOverride',{width:1280,height:900,deviceScaleFactor:1,mobile:false});
- // Open a program from a profile inside the public workspace, without nesting another workspace.
- await nav('workspace/?v=20261212-4');
- await until(()=>evaluate('document.getElementById("frame").contentDocument?.documentElement.dataset.reviewReady==="true"'),'workspace home ready for profile navigation');
- await evaluate('document.getElementById("frame").contentDocument.querySelector(".atlas-academic-unit-home a").click()');
- await until(()=>evaluate('document.getElementById("frame").contentDocument?.getElementById("up-profile-heading")?.textContent.includes("Geography & Environmental Studies")'),'academic-unit profile in workspace frame');
- assert(await evaluate('Array.from(document.getElementById("frame").contentDocument.querySelectorAll("a[href*=\\"#program=\\"]")).every(a=>a.target==="_top")'),'Profile program and concentration links use the top workspace');
- await evaluate('document.getElementById("frame").contentDocument.querySelector("#up-programs a[href$=\\"#program=868266ab8d980aa6\\"]").click()');
- await until(()=>evaluate('location.hash==="#program=868266ab8d980aa6"&&!document.getElementById("selected-program").hidden'),'profile opens program in top workspace');
- await until(()=>evaluate('document.getElementById("selected-requirements").dataset.state==="ready"'),'profile-linked program requirements load');
- assert.equal(await text('selected-title'),'Bachelor of Science in Geography');
- assert(await evaluate('Boolean(document.getElementById("frame").contentDocument.getElementById("up-profile-heading"))&&!document.getElementById("frame").contentDocument.getElementById("selected-program")'),'Original profile frame remains without a nested workspace');
- await click('selected-back');assert(await evaluate('!document.getElementById("frame").hidden'),'Returning from requirements restores the profile');
- console.log('UNIT PROFILE CHECK: current counts, filters, concentration search, exact evidence, missing-history state, branch-campus mobile layout and top-workspace program navigation passed.');
+ // Open a program from the native profile and return without another workspace or reload.
+ await nav('index.html#view=profiles');
+ await until(()=>evaluate('document.getElementById("native-profiles").dataset.ready==="true"'),'native academic-unit profile ready');
+ await evaluate('(()=>{const s=document.getElementById("up-campus");s.value=window.AtlasProgramDirectory.find(r=>r.id==="868266ab8d980aa6").campus;s.dispatchEvent(new Event("change",{bubbles:true}));})()');await set('up-kind','department');await evaluate('(()=>{const s=document.getElementById("up-scope");s.value=[...s.options].find(o=>o.textContent.startsWith("Geography & Environmental Studies")).value;s.dispatchEvent(new Event("change",{bubbles:true}));})()');
+ const profileTime=await evaluate('performance.timeOrigin');
+ await evaluate('document.querySelector("#up-programs a[href$=\\"#program=868266ab8d980aa6\\"]").click()');
+ await until(()=>evaluate('location.hash==="#view=program"&&new URL(location.href).searchParams.get("program")==="868266ab8d980aa6"&&!document.getElementById("catalog-start").disabled'),'profile opens native program requirements');
+ assert((await text('catalog-body')).includes('Bachelor of Science in Geography'));
+ assert.equal(await evaluate('performance.timeOrigin'),profileTime);assert.equal(await evaluate('document.querySelectorAll("iframe").length'),0);
+ await evaluate('history.back()');await until(()=>evaluate('!document.getElementById("hub-profiles").classList.contains("hidden")'),'Back restores native profile');
+ console.log('UNIT PROFILE CHECK: current counts, filters, concentration search, exact evidence, missing-history state, branch-campus mobile layout and native program navigation passed.');
  await nav('index.html');await set('homeCampus','');
  assert.equal(await evaluate('document.querySelectorAll("#av-treemap-panel .av-tile").length'),5);
  assert.equal(await evaluate('Array.from(document.querySelectorAll("#av-treemap-panel .av-tile")).reduce((n,b)=>n+Number(b.dataset.avCount),0)'),598);
@@ -257,7 +253,7 @@ async function run(){
  assert(geo&&geo.direct&&geo.catalog==='https://catalog.unm.edu/#/programs/rJxaQlQci5');
  assert(await evaluate('[...document.getElementById("publicProgram").options].some(o=>o.value==="868266ab8d980aa6")'),'BS Geography available in scoped selector');
  assert.equal(await set('publicProgram',geo.id),geo.id);
- assert.equal(await evaluate('document.getElementById("publicProgramOpen").getAttribute("href")'),'workspace/?v=20261212-4#program='+geo.id);
+ assert.equal(await evaluate('document.getElementById("publicProgramOpen").getAttribute("href")'),'?program='+geo.id+'#view=program');
  assert.equal(await evaluate('document.getElementById("publicProgramCatalog").getAttribute("href")'),geo.catalog);
  assert(await evaluate('!document.querySelector("[data-compare],#compareView")'),'Comparison must not be a directory action');
  assert(await evaluate('[...document.querySelectorAll("#publicResults .public-record h3 a")].some(a=>a.getAttribute("href")==="https://catalog.unm.edu/#/programs/rJxaQlQci5")'),'Program name links directly to published requirements');
@@ -271,7 +267,8 @@ async function run(){
  await until(()=>evaluate('document.getElementById("frame").contentDocument?.documentElement.dataset.reviewReady==="true"'),'workspace public directory ready');
  await evaluate('document.getElementById("frame").contentWindow.location.hash="#view=workspace"');
  await until(()=>evaluate('!document.getElementById("frame").contentDocument.getElementById("hub-workspace").classList.contains("hidden")'),'iframe directory visible');
- const programClick=id=>evaluate('(()=>{const d=document.getElementById("frame").contentDocument,s=d.getElementById("publicProgram");s.value='+JSON.stringify(id)+';s.dispatchEvent(new Event("change",{bubbles:true}));d.getElementById("publicProgramOpen").click();})()');
+ // The specialist archive renderer retains direct program routes. Native links are tested above.
+ const programClick=id=>evaluate('location.hash="#program="+'+JSON.stringify(id));
  await programClick('868266ab8d980aa6');
  await until(()=>evaluate('location.hash==="#program=868266ab8d980aa6"&&!document.getElementById("selected-program").hidden'),'workspace same-document program navigation');
  assert.equal(await text('selected-title'),'Bachelor of Science in Geography');
@@ -329,7 +326,8 @@ async function run(){
   assert(await evaluate('document.querySelectorAll(".atlas-home-pathways details").length===0'),'Home cards do not contain secondary tools menus');
   assert(await evaluate('Boolean(document.querySelector("footer [data-hub=resources],footer a[href=\\"#view=resources\\"]"))&&Boolean(document.querySelector("footer [data-hub=sources],footer a[href=\\"#view=sources\\"]"))'),'Resources and About remain reachable from the footer');
   assert(await evaluate('document.getElementById("earlier-atlas-tools").closest("#hub-resources")&&!document.getElementById("earlier-atlas-tools").open'),'Earlier worksheets are grouped in an optional Resources disclosure');
-  assert(await evaluate('Array.from(document.querySelectorAll("input[type=file]")).every(e=>e.closest("#hub-plan")&&e.closest("#degree-reopen"))'),'Any homepage file picker belongs to the explicit local degree-restore action');
+  assert(await evaluate('Array.from(document.querySelectorAll("input[type=file]")).every(e=>e.id==="ap-import-file"||(e.closest("#hub-plan")&&e.closest("#degree-reopen")))'),'File pickers belong to explicit project or legacy degree restore actions');
+  await evaluate('AtlasProject.new()');
   await hub('plan');await until(()=>hubVisible('plan'),'native Design workspace opens');
   assert(await evaluate('document.querySelector("#hub-plan #degree-workspace #degree-program")&&!document.querySelector("#degree-workspace iframe")'),'Design renders its editor directly inside the hub');
   assert(await compactDegree(),'Advanced setup, restore, checks, comparison and exports start collapsed');
@@ -353,7 +351,7 @@ async function run(){
   const initialConnectionRoute=await evaluate('location.href');
   const selectedConnection=await evaluate('(()=>{const button=document.querySelector("#pcMap [data-pc-program][aria-pressed=false]");if(!button)throw Error("No alternate related program is available");const id=button.dataset.pcProgram;button.click();return {id,url:location.href};})()');
   await until(()=>evaluate('new URL(location.href).searchParams.get("connection")==='+JSON.stringify(selectedConnection.id)+'&&document.querySelector("#pcMap [aria-pressed=true]")?.dataset.pcProgram==='+JSON.stringify(selectedConnection.id)),'a related-program selection updates the map and shareable route while the Design draft remains open');
-  assert.equal(await evaluate('new URL(document.getElementById("pcRequirements").href).hash'),'#program='+selectedConnection.id,'The selected connection opens the matching program requirements');
+  assert.equal(await evaluate('new URL(document.getElementById("pcRequirements").href).searchParams.get("program")'),selectedConnection.id,'The selected connection opens the matching program requirements');
   await hub('reviewers');await until(()=>hubVisible('reviewers'),'Review opens the approval process');
   const reviewRoute=await evaluate('location.href');
   assert(await evaluate('document.getElementById("hub-type").closest("#hub-reviewers")&&document.getElementById("hub-path-result").getBoundingClientRect().height>0&&!document.getElementById("hub-navigator")'),'Review contains one native approval-process aid');

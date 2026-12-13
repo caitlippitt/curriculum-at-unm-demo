@@ -8,7 +8,7 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 8
     env:
       ATLAS_REQUIRE_BROWSER: '1'
     steps:
@@ -16,3 +16,6 @@ jobs:
         with:
           persist-credentials: false
       - run: node --check catalog-data.js && node --check catalog-app.js && node tests/verify.cjs && node --check history-data.js && node --check history-app.js && node tests/verify-history.cjs && node --check landscape-model.js && node --check landscape-app.js && node tests/verify-landscape.cjs && node --check requirements-model.js && node --check requirements-app.js && node tests/verify-requirements.cjs
+      - name: Verify integrated project journey
+        if: ${{ !cancelled() }}
+        run: node tests/verify-integration-browser.cjs

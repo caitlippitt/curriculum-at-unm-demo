@@ -14,7 +14,7 @@ const norm=v=>String(v??'').trim().toUpperCase().replace(/\s+/g,' ');
 const codeValid=v=>/^[A-Z][A-Z0-9]{1,11} [0-9]{2,5}[A-Z]{0,4}$/.test(v);
 // c-numbers are editor row labels and may be reused after deletion. A creationId
 // identifies the authored row across renames, saves and exports. Legacy imports
-// retain an empty identity instead of receiving a new identity on each read.
+// retain the absence of this optional field instead of changing their source shape.
 const creationSeed=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);let creationSerial=0;
 function courseCreationId(s){const used=new Set(s.courses.map(c=>c.creationId).filter(Boolean));let id;do{const uuid=typeof globalThis.crypto?.randomUUID==='function'?globalThis.crypto.randomUUID():creationSeed;id='course:'+uuid+':'+(++creationSerial).toString(36);}while(used.has(id));return id;}
 // A planning horizon is an ordered set of nonoverlapping slots, not inferred calendar dates.
@@ -55,7 +55,7 @@ function validate(raw){
   if(!obj(c)||typeof c.id!=='string'||!/^c[1-9]\d{0,5}$/.test(c.id)||ids.has(c.id)||!['Course','Credit block'].includes(c.kind)||!LEVELS.includes(c.level)||!STAGES.includes(c.stage)||![...PLACEMENTS,'Term'].includes(c.placement))throw Error('Invalid course or credit block.');
   if(c.placement==='Term'?(!Number.isInteger(c.term)||c.term<0||c.term>=s.horizon):c.term!==null)throw Error('Invalid placement.');
   const creationId=str(c.creationId??'',80);if(creationId&&(!/^[A-Za-z0-9][A-Za-z0-9._:-]{0,79}$/.test(creationId)||creationIds.has(creationId)))throw Error('Invalid or duplicate course creation identity.');if(creationId)creationIds.add(creationId);
-  ids.add(c.id);s.courses.push({id:c.id,creationId,kind:c.kind,code:str(c.code,48),title:str(c.title,240),credits:num(c.credits,100),level:c.level,stage:c.stage,placement:c.placement,term:c.term,notes:str(c.notes,2000),bundle:str(c.bundle??'',80),...readRepeat(c,s.horizon)});
+  ids.add(c.id);s.courses.push({id:c.id,...(creationId?{creationId}:{}),kind:c.kind,code:str(c.code,48),title:str(c.title,240),credits:num(c.credits,100),level:c.level,stage:c.stage,placement:c.placement,term:c.term,notes:str(c.notes,2000),bundle:str(c.bundle??'',80),...readRepeat(c,s.horizon)});
   if(c.kind==='Credit block'&&(s.courses.at(-1).extraEnrollments.length||s.courses.at(-1).bundle.trim()))throw Error('Credit blocks cannot have repeat enrollments or linked course selection keys.');
  }
  for(const g of raw.groups){if(!obj(g)||typeof g.id!=='string'||!/^g[1-9]\d{0,5}$/.test(g.id)||ids.has(g.id)||!MODES.includes(g.mode)||!Array.isArray(g.members)||new Set(g.members).size!==g.members.length||g.members.some(id=>!ids.has(id)||!s.courses.some(c=>c.id===id)))throw Error('Invalid requirement group membership.');

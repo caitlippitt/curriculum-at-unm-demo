@@ -72,7 +72,8 @@ verifyReplacement(project, replacement(degree));
 // genuinely new row after upgrading assigns an identity that cannot match it.
 const legacy = roundtrip(degree); delete legacy.courses[0].creationId;
 const legacyNormalized = D.validate(legacy);
-assert.equal(legacyNormalized.courses[0].creationId, '');
+assert(!Object.hasOwn(legacyNormalized.courses[0], 'creationId'), 'Legacy row shape must remain unchanged.');
+assert.deepEqual(legacyNormalized, legacy, 'The optional identity must not alter a complete legacy source record.');
 const legacyProject = evidence(legacyNormalized), legacyRename = D.validate(legacy);
 legacyRename.courses[0].code = 'BIOL 1120';
 assert.equal(P.sync({...legacyProject, degree: legacyRename}, 'mapping', models).record.courses.length, 1);

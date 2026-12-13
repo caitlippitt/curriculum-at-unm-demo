@@ -183,8 +183,56 @@ async function run(){
  assert.deepEqual(await project(),complete,'One file restores degree, baseline, source, connections, review, map and rotation together');
  await main('plan');assert.equal(await browser(()=>document.getElementById('degree-program').value),draftName);
  await main('reviewers');assert.equal(await browser(()=>document.getElementById('review-consultations').value),review.consultations);
+
+ // A legacy learning map is real authored work even when it has no degree record.
+ // Merely reading requirements must not label it as current; replacing it must retain a complete backup.
+ await main('collaboration');await until(()=>browser(id=>document.getElementById('pcProgram').value===id,bs),'original program focus before replacement');
+ const legacyMap=await browser(()=>{
+  const M=window.AtlasCurriculumMap,value=M.empty();value.unit='Earlier faculty working group';value.program='Earlier map without a degree draft';value.edition='2023–2024';
+  const course=M.addCourse(value);Object.assign(course,{code:'GEOG 381L',title:'Field methods',role:'Required'});
+  const outcome=M.addOutcome(value);outcome.label='Preserved older outcome';outcome.statement='Interpret field observations.';
+  M.setCell(value,course.id,outcome.id,'D','Keep this earlier assessment evidence');return M.validate(value);
+ });
+ const legacyMapFile=path.join(temp,'legacy-learning-map.json');fs.writeFileSync(legacyMapFile,JSON.stringify(legacyMap));
+ await selectFile('ap-import-file',legacyMapFile);
+ const beforeLegacyImport=await download('atlas-project-before-import.json',()=>click('ap-import'));
+ assert.deepEqual(beforeLegacyImport,complete,'Import backs up the complete prior project');
+ await until(async()=>{const p=await project();return p.id!==complete.id&&p.degree===null&&p.mapping?.program===legacyMap.program;},'legacy map opened without a synthetic degree');
+ await saved();const mappingProject=await project();assert.equal(mappingProject.programId,'');assert.equal(mappingProject.sourceSnapshot,null);
+ assert.deepEqual(mappingProject.mapping,legacyMap,'Earlier learning evidence survives import');
+ const ba='0b8a8b54b09b795d';await route('program',{program:ba});
+ await until(()=>browser(()=>!document.getElementById('catalog-start').disabled&&document.getElementById('catalog-body').textContent.trim().length>40),'replacement catalog requirements loaded');
+ assert.deepEqual(await project(),mappingProject,'Reading a current program does not reidentify or discard an imported map');
+ const beforeBaseline=await download('atlas-project-before-new-baseline.json',()=>click('catalog-start'));
+ await until(async()=>{const p=await project();return p.id!==mappingProject.id&&p.programId===ba&&!!p.degree&&!!p.baseline;},'explicit new catalog baseline');
+ assert.deepEqual(beforeBaseline,mappingProject,'A map-only project is backed up before a new baseline replaces it');
+ assert.equal(beforeBaseline.mapping.cells['c1:o1'].artifact,'Keep this earlier assessment evidence');
+ const replacement=await project();assert.equal(replacement.mapping,null);assert.equal(replacement.catalogEdition,'2026–2027');
+ assert(replacement.sourceBasis.records.some(record=>record.id===ba),'Replacement source identifies the newly selected published program');
+ await main('collaboration');
+ await until(()=>browser(id=>document.getElementById('pcProgram').value===id&&new URL(location.href).searchParams.get('connectionsFor')===id,ba),'main Collaborate button follows the replacement program');
+ assert.equal((await project()).programId,ba);assert.deepEqual((await project()).baseline,replacement.baseline);
+
+ // The legacy degree restore controls must not relabel an imported comparison as the current published baseline.
+ await main('plan');const legacyComparison=await browser(()=>{
+  const D=window.AtlasDegreeDesign,baseline=D.empty();Object.assign(baseline,{unit:'Imported academic unit',program:'Earlier comparison',edition:'2023–2024'});
+  const course=D.addCourse(baseline);Object.assign(course,{code:'GEOG 381L',title:'Imported field course',credits:3,placement:'Unplaced'});
+  const proposal=D.validate(baseline);proposal.program='Imported proposal';proposal.courses[0].credits=4;return D.comparisonRecord(baseline,proposal);
+ });
+ const comparisonFile=path.join(temp,'legacy-degree-comparison.json');fs.writeFileSync(comparisonFile,JSON.stringify(legacyComparison));
+ await selectFile('degree-restore-file',comparisonFile);await click('degree-restore');
+ await until(async()=>{const p=await project();return p.id!==replacement.id&&p.degree?.program===legacyComparison.proposal.program&&p.baseline?.program===legacyComparison.baseline.program;},'legacy comparison restored through the embedded degree controls');
+ await saved();const comparisonProject=await project();
+ assert.equal(comparisonProject.programId,'');assert.equal(comparisonProject.concentrationId,'');assert.equal(comparisonProject.sourceSnapshot,null);
+ assert.equal(comparisonProject.sourceBasis.importedFormat,'atlas-degree-comparison');assert(!comparisonProject.sourceBasis.records);
+ assert.deepEqual(comparisonProject.degree,legacyComparison.proposal);assert.deepEqual(comparisonProject.baseline,legacyComparison.baseline);
+ assert(!/published baseline/i.test(await browser(()=>document.getElementById('ap-edition').textContent)),'Imported comparison is not labeled as a current published baseline');
+ await main('reviewers');assert((await browser(()=>document.getElementById('review-project-summary').textContent)).includes('Imported comparison'));
+ const comparisonEpoch=await evaluate('performance.timeOrigin');await cmd('Page.reload');
+ await until(()=>evaluate('performance.timeOrigin!=='+JSON.stringify(comparisonEpoch)),'reload after asynchronous file restore');await ready();
+ assert.deepEqual(await project(),comparisonProject,'Asynchronous legacy file restore is saved before any later worksheet interaction');
  assert.deepEqual(errors,[],'Browser runtime exceptions');assert.deepEqual(missing,[],'Missing local resources');assert.deepEqual(external,[],'Unexpected page-initiated external requests');
- console.log('INTEGRATED BROWSER PASS: current catalog → editable draft → related program requirements → review → learning evidence → rotation → historical comparison; one document, no iframe/extra tab, unchanged source baseline, autosave/reload, and whole-project export/new/import.');
+ console.log('INTEGRATED BROWSER PASS: current catalog → editable draft → related program requirements → review → learning evidence → rotation → historical comparison; one document, no iframe/extra tab, unchanged source baseline, autosave/reload, whole-project export/new/import, map-only backup before baseline replacement, new-program navigation, and legacy comparison identity.');
 }
 run().catch(error=>{console.error(error);if(runDiagnostics)console.error('Atlas browser diagnostics: '+JSON.stringify(runDiagnostics));if(stderr)console.error('Chromium diagnostics: '+stderr);process.exitCode=1;}).finally(async()=>{
  try{socket?.close();}catch{}if(child&&!child.killed)child.kill('SIGKILL');server.close();await sleep(100);try{fs.rmSync(temp,{recursive:true,force:true});}catch{}

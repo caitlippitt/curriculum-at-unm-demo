@@ -14,7 +14,7 @@ function focusField(id){const input=$(id);for(let parent=input.parentElement;par
 function field(id,title,value,opts,change){
  const w=el('div',null,'rotation-field'),n=el(opts.multi?'textarea':'input');n.id=id;n.value=String(value??'');
  if(opts.multi){n.rows=3;n.maxLength=2000;}else if(opts.num){n.type='number';n.min=0;n.max=opts.max||300;n.step=opts.int?'1':'any';n.placeholder='Unknown';}else{n.type='text';n.maxLength=opts.max||240;}
- if(opts.num)n.addEventListener('change',()=>{let v=n.value.trim()===''?null:Number(n.value);if(v!==null&&(!Number.isFinite(v)||v<0||v>Number(n.max)||(opts.int&&!Number.isInteger(v)))){n.value=String(value??'');status('Invalid '+title+'. Previous value retained.');return;}value=v;change(v);results();});
+ if(opts.num){const commit=event=>{let v=n.value.trim()===''?null:Number(n.value);if(n.validity.badInput||(v!==null&&(!Number.isFinite(v)||v<0||v>Number(n.max)||(opts.int&&!Number.isInteger(v))))){if(event.type==='change'){n.value=String(value??'');status('Invalid '+title+'. Previous value retained.');}return;}value=v;change(v);results();};n.addEventListener('input',commit);n.addEventListener('change',commit);}
  else{n.addEventListener('input',()=>change(n.value));n.addEventListener('change',results);}
  w.append(label(title,id),n);return w;
 }
@@ -23,7 +23,8 @@ const meta={unit:'unit',program:'program',edition:'edition',route:'route',year:'
 function sync(){for(const [id,k] of Object.entries(meta))$('degree-'+id).value=String(state[k]??'');$('degree-term-labels').value=state.termLabels.join('\n');$('degree-year').disabled=state.termLabels.length>0;$('degree-season').disabled=state.termLabels.length>0;}
 function relabel(){for(const [n,c] of labels)n.textContent=name(c);}
 for(const id of ['unit','program','edition','route','assumptions','overlap']){$('degree-'+id).addEventListener('input',e=>state[meta[id]]=e.target.value);$('degree-'+id).addEventListener('change',results);}
-for(const [id,max] of [['total',300],['upper',300],['term-limit',100]])$('degree-'+id).addEventListener('change',e=>{const n=e.target,v=n.value.trim()===''?null:Number(n.value);if(v!==null&&(!Number.isFinite(v)||v<0||v>max)){n.value=String(state[meta[id]]??'');status('Invalid credit value.');return;}state[meta[id]]=v;results();});
+for(const [id,max] of [['total',300],['upper',300],['term-limit',100]]){const commit=e=>{const n=e.target,v=n.value.trim()===''?null:Number(n.value);if(n.validity.badInput||(v!==null&&(!Number.isFinite(v)||v<0||v>max))){if(e.type==='change'){n.value=String(state[meta[id]]??'');status('Invalid credit value.');}return;}state[meta[id]]=v;results();};$('degree-'+id).addEventListener('input',commit);$('degree-'+id).addEventListener('change',commit);}
+$('degree-year').addEventListener('input',()=>{const v=Number($('degree-year').value);if(Number.isInteger(v)&&v>=1900&&v<=2190)state.startYear=v;});
 $('degree-year').addEventListener('change',()=>{const v=Number($('degree-year').value);if(!Number.isInteger(v)||v<1900||v>2190){sync();status('Enter a valid year.');return;}state.startYear=v;render();});
 $('degree-season').addEventListener('change',()=>{state.startSeason=$('degree-season').value;render();});
 $('degree-horizon').addEventListener('change',()=>{try{M.resize(state,Number($('degree-horizon').value));sync();render();}catch(e){sync();status(e.message);}});

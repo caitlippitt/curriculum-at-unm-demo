@@ -7,6 +7,7 @@ const vm = require('node:vm');
 const root = path.resolve(__dirname, '..');
 const M = require('../atlas-catalog-model.js');
 const D = require('../degree-design-model.js');
+const Project = require('../atlas-project-model.js');
 const source = {window: {}};
 vm.runInNewContext(fs.readFileSync(path.join(root, 'program-directory-data.js'), 'utf8'), source);
 const directory = Array.from(source.window.AtlasProgramDirectory);
@@ -104,7 +105,8 @@ assert(geographyStarter.scenario.courses.every(course => course.placement === 'N
 const retainedRules = geography.records[0].fields.find(field => field.index === 12).values.flat().join('\n');
 assert(retainedRules.includes('Second Major'));
 assert(retainedRules.includes('Four upper-division courses from any elective group'));
-let imported = 0, capacity = 0, maxCourses = 0;
+let imported = 0, capacity = 0, maxCourses = 0, snapshotRoundtrips = 0, maxProjectBytes = 0;
+let largestSnapshot = {id: '', name: '', bytes: 0, characters: 0};
 for (const program of directory) {
   const item = published(program.id), parent = item.parentId ? published(item.parentId) : item;
   const selection = M.select(parent, item.parentId ? item : null), result = M.starter(selection, D);
@@ -117,9 +119,33 @@ for (const program of directory) {
   assert.equal(result.sourceBasis.programId, parent.program.id);
   assert.equal(result.sourceBasis.concentrationId, item.parentId ? item.program.id : '');
   assert.equal(result.sourceBasis.records.length, item.parentId ? 2 : 1);
+
+  // A portable project must carry the exact already-public source fields and
+  // structured rule rows, not just a link, date, or conversion interpretation.
+  // Exercise the model's real source depth/node/size bounds and complete project
+  // export/import for every parent or explicitly selected concentration.
+  const sourceSnapshot = {edition: selection.edition, date: selection.snapshot, records: selection.records};
+  const snapshotJSON = JSON.stringify(sourceSnapshot), bytes = Buffer.byteLength(snapshotJSON, 'utf8');
+  if (bytes > largestSnapshot.bytes) largestSnapshot = {id: program.id, name: program.name, bytes, characters: snapshotJSON.length};
+  const project = Project.patch(Project.blank('catalog-snapshot-' + program.id), {
+    title: (selection.program.name + (selection.concentration ? ' · ' + selection.concentration.name : '')).slice(0, 240),
+    programId: selection.program.id, concentrationId: selection.concentration?.id || '',
+    programName: selection.program.name, unit: selection.program.department || selection.program.unit,
+    campus: selection.program.campus, catalogEdition: selection.edition,
+    sourceSnapshot, sourceBasis: result.sourceBasis, degree: result.scenario, baseline: result.baseline
+  });
+  assert.equal(JSON.stringify(project.sourceSnapshot), snapshotJSON, 'Project validation changed the captured source: ' + program.id);
+  const exported = Project.serialize(project), restored = Project.importRecord(exported);
+  maxProjectBytes = Math.max(maxProjectBytes, Buffer.byteLength(exported, 'utf8'));
+  assert.equal(JSON.stringify(restored.sourceSnapshot), snapshotJSON, 'Source wording, rows, or metadata changed after project export/import: ' + program.id);
+  assert.deepEqual(restored.sourceSnapshot.records, selection.records, 'Parent/concentration source records must round-trip exactly: ' + program.id);
+  assert.deepEqual(restored, project, 'The complete catalog project must round-trip without losing its baseline, draft, or provenance: ' + program.id);
+  assert.equal(JSON.stringify(sourceSnapshot), snapshotJSON, 'Project serialization mutated its source input: ' + program.id);
+  snapshotRoundtrips++;
 }
 assert.equal(imported + capacity, directory.length);
 assert.equal(directory.length, 978);
+assert.equal(snapshotRoundtrips, directory.length);
 
 async function loaderChecks() {
   const requests = [], browser = {
@@ -155,4 +181,5 @@ async function loaderChecks() {
 
 loaderChecks().then(() => {
   console.log('Current catalog integration verified: ' + imported + ' complete named-candidate imports, ' + capacity + ' explicit capacity exceptions; maximum selected candidate set ' + maxCourses + '.');
+  console.log('Exact public source snapshot project roundtrips: ' + snapshotRoundtrips + '. Largest snapshot: ' + largestSnapshot.bytes + ' UTF-8 bytes (' + largestSnapshot.characters + ' JSON characters), ' + largestSnapshot.id + ' · ' + largestSnapshot.name + '. Largest complete exported project: ' + maxProjectBytes + ' UTF-8 bytes.');
 }).catch(error => { console.error(error); process.exitCode = 1; });

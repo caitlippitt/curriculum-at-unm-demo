@@ -6,7 +6,9 @@ Independent faculty-facing workspace for prospective curricular planning, learni
 
 ## Four faculty work areas
 
-The main navigation is Home, Explore, Design, Collaborate and Review. Design opens the degree workspace directly inside Atlas, retaining the draft while moving between these areas. Review opens the approval-process navigator directly. Resources and About are available from the footer. Earlier worksheets remain under Resources for saved-file compatibility; they are optional and are not additional steps for faculty to complete.
+The main navigation is Home, Explore, Design, Collaborate and Review. The native shell keeps the selected curriculum, published baseline, authored draft, learning alignment, rotation assumptions, consultation work and review notes in one project. Program requirements and supporting views open inside the same application. Review combines the project's change summary with the approval-process navigator. Resources and About are available from the footer; optional worksheet files remain available for compatibility and focused exports.
+
+The integrated implementation is on the current development branch. Its exact verification and publication status is tracked in [Atlas project integration](ATLAS_INTEGRATION.md); implementation here does not imply that a release has already been published.
 
 1. **Explore UNM's Curricular Landscape**
 
@@ -34,8 +36,19 @@ The main navigation is Home, Explore, Design, Collaborate and Review. Design ope
 
 Resources & Evidence and About & Acknowledgments connect these pathways to CEDAR and institutional sources. Historical and incomplete coverage is explicitly labeled. See [ACKNOWLEDGMENTS.md](ACKNOWLEDGMENTS.md) for credit, citation and license notes.
 
+## One project, browser saving and portable files
+
+The project bar identifies the active curriculum and reports its save status. Validated edits save automatically to this site's `localStorage` in the current browser profile. Moving between native views does not require separate file handoffs, and the saved project can resume after reload using that browser storage. A failed or conflicting save is shown explicitly. Competing tabs require a deliberate choice of the saved or open version; Atlas does not silently merge concurrent work.
+
+This is a project shared across views, not a cloud-synced account or multiuser editing service. Browser profiles, devices and site origins have separate local storage, and clearing site data removes that local saved copy. **Download project** creates one restorable JSON file containing the baseline, degree draft, mapping, rotation/resources, workbench and evidence records, connection context, source provenance and review work. Use **Project options → Open saved work** to reopen it or move work to another browser. A malformed or unsupported import is rejected before replacement.
+
+The selected program and concentration's original published records travel with the project as well: full public fields and structured rows are retained with the snapshot date and catalog edition. Design's **Saved published requirements** disclosure reads that captured source separately from the converted baseline and the faculty's draft. The project therefore carries the source wording needed to revisit unresolved conditions after a file round trip.
+
+Earlier supported degree, comparison, mapping, rotation, workbench, evidence and planning-summary JSON files remain importable. Legacy freeform notes inside supported project records remain visible and editable. Imported worksheet content is not automatically assigned a published catalog identity. Optional worksheet JSON, CSV, Markdown and text downloads remain available for specific uses; the complete project file is the continuing record across all views. See [project architecture and compatibility](ATLAS_INTEGRATION.md).
+
 ## Data scope and curricular hierarchy
 
+- The common current source is the **2026–2027 public catalog snapshot captured December 9, 2026**. This is a captured source, not a live catalog feed. Primary history covers **2023–2024 through 2026–2027**; browsing an earlier edition does not replace the active current baseline.
 - Current 2026–2027 public catalog inventory: 598 parent program, credential and pathway records (163 undergraduate degrees, 143 graduate/professional and education specialist records, 125 minors, 122 certificates, 45 shared-credit/dual-degree pathways), two university-wide requirement frameworks, and 378 nested concentration records.
 - Concentrations, tracks, specializations and emphases are child records, not independently awarded credentials. The public hierarchy associates every concentration with its unique published parent using campus, title and catalog identity. All 978 underlying identities are retained. Parent-only composition, counts, filters and profiles must never add concentrations or university-wide requirement frameworks to credential totals.
 - Five published campus catalogs are represented. The historic 439-source-listing compilation in catalog-data.js is preserved for legacy evidence and attribution; it is not the current directory. The public catalog includes linked published program requirement fields; no restricted institutional exports, student records, unpublished proposals or personal working records are included.
@@ -43,9 +56,15 @@ Resources & Evidence and About & Acknowledgments connect these pathways to CEDAR
 
 ## Development
 
-Open index.html via a static local server or GitHub Pages. catalog-data.js stores the versioned source listings; catalog-app.js implements navigation, search, filtering, grouping and comparison; styles.css supplies responsive styling. Run node --check catalog-app.js and node tests/verify.cjs. Public releases are separate from the private development application and do not modify institutional datasets.
+Serve `index.html` through a static local server or GitHub Pages. `catalog-app.js` supplies the directory and main view behavior; `atlas-integration.js` mounts supporting native views and connects their project state. `atlas-project-model.js` validates the versioned record and supported imports; `atlas-project-store.js` owns browser persistence and conflict handling. `atlas-tool-project.js` binds worksheet controls without rebuilding a focused field on each edit. `atlas-catalog-model.js` and `atlas-catalog.js` connect current requirements to Design, while `atlas-planning-model.js` refreshes degree projections into mapping and rotation without discarding authored learning evidence or resource assumptions. Public catalog sources are read-only.
 
-The `degree-workspace` fragment is shared between `degree-design.html` and the Design hub in `index.html`; keep these copies identical when changing its markup. Both use the same degree controller and unchanged saved-record schema. The legacy `#view=navigator` route resolves to Review, so existing approval-process links continue to work without a second page.
+The `degree-workspace` fragment is shared between `degree-design.html` and the Design hub in `index.html`; keep these copies identical when changing its markup. `atlas-native-copy.js` applies native saved-project wording and optional-file presentation at runtime, leaving standalone compatibility wording intact. Both surfaces use the degree controller and compatible saved-record schemas.
+
+Run `node tests/verify.cjs` for the model/data/compatibility suite and existing browser journey, and `node tests/verify-integration-browser.cjs` for the native project journey. The required CI workflow sets `ATLAS_REQUIRE_BROWSER=1`; a local browser skip is not browser verification. The focused project/store, current-catalog and planning synchronization checks can also be run independently. See [the integration checklist](ATLAS_INTEGRATION.md) for exact checkpoints and pending acceptance work.
+
+### Compatible routes
+
+The legacy `#view=navigator` route resolves to Review. Previously shared worksheet filenames route into the corresponding native view; older `workspace/index.html#program=...` links open the matching native requirements record. Section anchors retain section context. `?standalone=1` explicitly opens the earlier worksheet surface for compatibility, where its original explicit-save behavior still applies. Official catalog and institutional-system links remain external. Navigation, related-program exploration and historical filtering preserve the active project's source baseline unless the user explicitly starts another baseline.
 
 ## Attribution
 
@@ -53,7 +72,7 @@ The design and implementation strategy of Fred Gibbs and the CEDAR project contr
 
 ## Historical curriculum
 
-See [historical methodology](HISTORY.md) and `history.html`. The reconciled public program and concentration inventories cover 2023–2024 through 2026–2027. Course totals are reconstructed and provisional. The earlier central-summary pilot (2021–2022 and 2022–2023) remains separately available with its narrower scope.
+See [historical methodology](HISTORY.md) and [Curriculum over time](index.html#view=history). The reconciled public program and concentration inventories cover 2023–2024 through 2026–2027. Course totals are reconstructed and provisional; an unavailable observation is not zero. The earlier central-summary pilot (2021–2022 and 2022–2023) remains separately available with its narrower scope. Historical browsing provides context without changing the current Design baseline.
 
 ## Curriculum landscape
 
@@ -65,18 +84,18 @@ See [visualization methodology and standards](VISUALIZATION.md) and `landscape.h
 
 The [Curricular connections map](index.html#view=collaboration) shows a selected program and a small set of related programs. Geography includes five sourced disciplinary connections plus the B.A./B.S. relationship; other programs can be explored through captured named-course references. Selecting a connection reveals its basis, curriculum comparison questions and sources. See [connection coverage and methodology](PROGRAM_CONNECTIONS.md).
 
-See [requirement comparison methodology](REQUIREMENTS.md) and `requirements.html`. The historical catalog pilot compares exact compulsory course codes and distinguishes elective choice rules and scope. It is not current advising or a whole-degree comparison. [Department affiliation reconciliation](AFFILIATIONS.md) records additional source-backed mappings.
+The native [current course-reference comparison](index.html#view=comparison) uses the 2026–2027 source layer. References can be required, optional, part of a choice, or specific to a concentration; a shared code alone does not establish a compulsory shared requirement, equivalence or applicable student credit. Open the linked published requirements to inspect the source rule. See [requirement comparison methodology](REQUIREMENTS.md). The earlier catalog pilot remains separately scoped to its historical editions, and [department affiliation reconciliation](AFFILIATIONS.md) records source-backed mappings.
 
 ### Cross-unit course use
-The expanded historical pilot contains 23 program versions across ten academic departments. The new course-use view counts distinct units and program versions requiring each captured code, with source-linked evidence. Counts are not enrollment or course ownership.
+The earlier historical pilot contains 23 program versions across ten academic departments. Its course-use index counts distinct units and program versions requiring each captured code, with source-linked evidence. Those historical counts are not current curriculum totals, enrollment or course ownership, and they do not supply the native current comparison.
 
-## Course-change consultation pilot
+## Course-change consultation and historical evidence
 
-The academic-unit profile's course-change evidence lookup now connects the historical required-course index with selected, explicitly dated Geography prerequisite rules and a separately dated General Education list. Its checklist supports cross-unit consultation rather than approval decisions. See [UNIT_PROFILES.md](UNIT_PROFILES.md) for scope and limitations.
+The native academic-unit profile and course-impact lookup use current captured course references, including optional and concentration-specific mentions. Their evidence points faculty to the applicable published requirements and potentially affected units; it does not infer enrollment, ownership or formal approval. Temporary checklist marks are discussion prompts. Record consultation and decisions in Review to retain them with the project. The earlier historical pilot, selected dated Geography prerequisite rules and separately dated General Education evidence remain scoped compatibility material. See [UNIT_PROFILES.md](UNIT_PROFILES.md) for the underlying methods and limitations.
 
 ## Guide Your Department Through Curricular Redesign
 
-Area 02 includes a ten-stage interactive faculty planning worksheet with discussion prompts, suggested deliverables, evidence links, self-reported status and a locally generated Markdown working brief. It is informed by faculty curricular redesign experience, including Escalera discussions, but is independent guidance, not an official Escalera or UNM template. Entries are held only in the page and cleared on refresh. See [DESIGN_WORKBENCH.md](DESIGN_WORKBENCH.md).
+The native [redesign workbench](index.html#view=workbench) includes ten planning stages, discussion prompts, suggested deliverables, evidence links, self-reported status and a focused faculty-session record. Its notes are part of the active saved project; a Markdown brief is an optional readable export. It is informed by faculty curricular redesign experience, including Escalera discussions, but remains independent guidance rather than an official template. The earlier standalone worksheet remains available for compatible working files. See [DESIGN_WORKBENCH.md](DESIGN_WORKBENCH.md) for its prompts and methods.
 
 ## Task-oriented resources
 
@@ -92,23 +111,23 @@ The four approved areas remain the primary navigation. Individual resource title
 - [Identify the Appropriate Curricular Approval Process](index.html#view=navigator)
 - [Develop Effective Curricular Proposals in Kuali](index.html#view=examples)
 
-The evidence worksheet includes seven sections, from identifying the curricular question through planning evaluation and continuous improvement. Eight core evidence-context fields are checked for completeness, not for evidence quality. The course impact tool remains a partial historical pilot. Confirm current requirements and official approval procedures with institutional sources.
+The native evidence worksheet includes seven sections, from identifying the curricular question through planning evaluation and continuous improvement. Eight core evidence-context fields are checked for completeness, not for evidence quality. Its record is saved with the project. Current relationship views and separately labeled historical pilots retain different scopes. Confirm requirement interpretation and official approval procedures with institutional sources.
 
 ## Map Courses to Program Learning Outcomes
 
-The [faculty curriculum mapping tool](curriculum-map.html) supports course-to-outcome alignment, separates required and elective coverage, records candidate assessment artifacts, and exports an editable JSON working copy or a CSV matrix. See [methods and limitations](CURRICULUM_MAPPING.md). All entries are locally authored and unsaved until exported; this tool complements CEDAR rather than duplicating its degree or student pathway analyses.
+The native [learning alignment view](index.html#view=mapping) supports course-to-outcome alignment, distinguishes required and elective coverage, and records candidate assessment artifacts. It refreshes selected named courses from the active Design draft while preserving authored learning outcomes and mapping evidence. These records save with the project. Optional worksheet JSON and CSV matrix exports remain available. See [methods and limitations](CURRICULUM_MAPPING.md). Faculty must review course roles, source conditions and assessment judgments; named candidates are not automatically universal requirements.
 
 ## Evaluate Course Rotation & Instructional Feasibility
 
-The [rotation and feasibility planner](rotation-feasibility.html) checks a faculty-authored pathway against an explicitly entered course rotation, prerequisite timing, student credit loads, section and seat assumptions, and aggregate instructional resource pools over four, six or eight regular terms. Known conflicts are distinguished from unresolved information. Users can save editable JSON scenarios and export rotation and findings CSVs. See [methods and limitations](ROTATION_FEASIBILITY.md). The planner does not estimate institutional course demand or certify degree feasibility; consult CEDAR and official institutional sources for underlying evidence.
+The native [rotation and resources view](index.html#view=rotation) checks an authored pathway against course rotation, prerequisite timing, student credit loads, section/seat assumptions and aggregate resource pools in up to 16 ordered planning slots. Slots may use regular terms or explicit custom labels. Degree course projections refresh without discarding authored resource assumptions; unsafe horizon or identity changes are flagged for review. Known conflicts remain distinct from unresolved information. The scenario saves with the project, with optional JSON and rotation/findings CSV exports. See [methods and limitations](ROTATION_FEASIBILITY.md). The planner does not estimate institutional demand or certify degree feasibility.
 
 ## Design Degree Requirements & Evaluate Student Pathways
 
-The [degree-design worksheet](degree-design.html) supports prospective requirement groups, unique credit accounting, prior-credit and planned-term scenarios, upper-division review and baseline comparison. It exports selected named courses as validated starter files for the rotation and learning alignment tools. See [methods and limitations](DEGREE_DESIGN.md). User-entered requirements are not an institutional degree audit; consult CEDAR and official catalog and advising sources for existing pathways and evidence.
+The native [Design workspace](index.html#view=plan) opens a starting draft from the selected current requirements and retains its baseline separately from faculty edits. It supports prospective requirement groups, unique credit accounting, prior-credit and planned-term scenarios, upper-division review and baseline comparison. Mapping and rotation use the same project's selected named-course projections, so no starter-file handoff is required inside Atlas. Existing starter files remain optional compatibility exports. Source wording and unresolved conditions remain available when a requirement cannot be represented by the supported model; optional, concentration-specific and prerequisite references are not flattened into universal requirements. See [methods and limitations](DEGREE_DESIGN.md). Neither the converted starting draft nor authored changes constitute an institutional degree audit.
 
 ## Prepare a Planning Summary
 
-The [Planning summary](project-review.html) starts with the change faculty are considering, its rationale, the decisions needed and the next steps. No files are required. Saved work from the faculty workbench, evidence note, degree design, curriculum mapping and rotation tools can be included when useful. Download a concise discussion summary, a separate detailed record, or an editable project that preserves the notes and optional source records. Earlier saved projects remain compatible. Checks on included records retain their source context and model limitations; this is a local planning aid, not an official proposal or approval determination. See [methods and file compatibility](PROJECT_REVIEW.md).
+The native [Review area](index.html#view=reviewers) brings together the proposed change, rationale, consultation, decisions and next steps with the active draft and baseline comparison. It also retains the useful approval-process navigator. The same project already carries the workbench, evidence, mapping and rotation records; no separate files are required to connect them. Download a readable planning summary when useful and use Download project for the full editable record. Earlier planning-summary projects remain importable. This is a planning aid, not a submitted proposal or approval determination. See [methods and legacy file compatibility](PROJECT_REVIEW.md).
 
 ## Faculty usability pilot
 
@@ -116,4 +135,4 @@ The [faculty pilot](faculty-pilot.html) is a 35-minute guided exercise using two
 
 ## Public program requirements (2026–2027)
 
-The public workspace displays the complete available catalog-facing fields from the December 9, 2026 matched catalog snapshot: 978 program and concentration records, 3,695 field occurrences, 3,884 field values and 30,715 line references. Descriptions are present in 969 records; 23 records lack course-selection rule text. All thirteen catalog-facing field types are retained, including admissions, descriptions, graduation, credits, concentration flags, and selection rules. Source wording and nested groups are preserved; course titles and readable credit labels are rendered, and all 378 concentrations are indexed to their parent program identities. Catalog markup is parsed inertly and recreated using a restricted element allowlist. Workflow fields, private exports and unpublished proposal records are excluded. The source was redacted before transfer. This snapshot has not been independently verified against every live catalog entry. The earlier filtered projection remains available for cached clients; the private v4 archive and encrypted workspace persistence are unchanged.
+The native published-requirements view displays the complete available catalog-facing fields from the December 9, 2026 matched snapshot: 978 program and concentration records, 3,695 field occurrences, 3,884 field values and 30,715 line references. Descriptions are present in 969 records; 23 records lack course-selection rule text. All thirteen catalog-facing field types are retained, including admissions, descriptions, graduation, credits, concentration flags and selection rules. Source wording and nested groups are preserved; course titles and readable credit labels are rendered, and all 378 concentrations are indexed to their parent program identities. Catalog markup is parsed inertly and recreated using a restricted element allowlist. Only the maintained public projection is used by this application. The snapshot has not been independently verified against every live catalog entry, and source availability does not imply that every narrative rule is machine-evaluated. The earlier filtered projection remains available for cached clients and compatible public links.

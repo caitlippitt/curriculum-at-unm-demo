@@ -1,10 +1,10 @@
 # Atlas project integration
 
-Status: in progress. This document is the implementation plan and release checklist, not a claim that the integration has shipped.
+Status: implemented on `integrate-atlas-project`; final acceptance and publication remain in progress. Required CI passed at `3ab2dc4f70f523c9badae28d09a679841dbfed7c`. Additional browser-restart, fresh-profile import, and meaningful workbench/evidence-note assertions are being added before the final release gate. This document does not claim that the integration has shipped.
 
 ## Goal and starting point
 
-Provide one continuous faculty workflow across Explore, Design, Collaborate, and Review, with the existing visual presentation retained. Use the 2026–2027 catalog as the common current baseline and 2023–2024 through 2026–2027 as the primary history series. A selected program, its source baseline, and the faculty's work should remain part of the same project as the user changes views or resumes a session.
+Provide one continuous faculty workflow across Explore, Design, Collaborate, and Review, with the existing visual presentation retained. The common current baseline is the **2026–2027 catalog snapshot captured December 9, 2026**. The primary history series is **2023–2024 through 2026–2027**. A selected program, its source baseline, and the faculty's work belong to the same project across native views and saved sessions. A captured snapshot is not a live catalog feed.
 
 Implementation branch: `integrate-atlas-project`. Starting published baseline: [PR18](https://github.com/caitlippitt/curriculum-at-unm-demo/pull/18), commit `5ea080d74057f696f8ac4b31edb406e0762a0da7`. The preceding workflow simplification and program-connections experience remain the behavioral and visual baseline. Update the checkpoint section below as changes are verified.
 
@@ -13,29 +13,48 @@ Implementation branch: `integrate-atlas-project`. Starting published baseline: [
 | Area | Primary source and scope | Required behavior |
 | --- | --- | --- |
 | Current program selection | `program-directory-data.js`, 2026–2027 | Retain stable program identity, campus, academic affiliation, and catalog edition. Main and North Campus remain the default scope; branch campuses are selectable. |
-| Current requirements | `workspace/public-requirements-full/` and its concentration index, 2026–2027 | Preserve full source fields, nested choices, credit rules, concentration associations, unresolved conditions, and source links. Opening requirements must provide a direct path into Design using this baseline. |
+| Current requirements | Structured `workspace/public-requirements/` plus `workspace/public-requirements-full/` and the concentration index; 2026–2027, December 9, 2026 snapshot | Preserve full source fields, nested choices, credit rules, concentration associations, unresolved conditions, and source links. The native requirements view provides a direct path into Design using this baseline. |
 | Primary history | `history-inventory-data.js`, 2023–2024 through 2026–2027 | Keep the four editions explicit and preserve missing-coverage semantics. Reconstructed course counts remain distinct from reconciled program and concentration listings. |
 | Current relationships | Current catalog-backed program and course-reference evidence | Distinguish required, optional/choice, concentration-specific, and prerequisite scope. A shared reference does not by itself establish a compulsory shared requirement, course equivalence, or student credit applicability. |
 | Legacy evidence | `requirements-data.js`, `history-data.js`, and compatible legacy routes | Retain the historical pilot with its own edition and coverage. It must not silently supply a current-catalog view or replace the current project baseline. |
 
 Use published source metadata and the maintained public projections. Keep unpublished proposals, raw restricted institutional exports, and private recovery material outside the public repository. Historical comparison is contextual evidence; changing a history filter must not silently change a project's current baseline.
 
-## One project and one recovery path
+## Implemented project and recovery path
 
-The main shell should own a versioned project record. Existing degree, mapping, rotation, evidence, and review models can remain responsible for their own validation, with adapters that synchronize their records into that project. Preserve an unchanged source baseline separately from faculty-authored proposals.
+The shell owns one validated `atlas-curriculum-project` version 1 record. It contains the selected program/concentration and catalog context, source provenance and unresolved conditions, a separately retained baseline, the authored degree draft, learning mapping, rotation/resources, workbench and evidence notes, selected connection, and consultation/review work. Existing worksheet models validate their records. Opening another program's requirements is exploration; replacing an authored baseline is an explicit action with a backup download.
 
-The project should carry program and catalog context, the baseline, degree-design work, learning alignment, rotation and resource assumptions, collaboration notes or selections, evidence and review work, and enough route context to resume meaningfully. View changes must not create unrelated copies or reset an existing record. Adopting a different baseline must be an explicit action that preserves or clearly resolves existing work.
+Changes autosave to `localStorage` for this site's origin in the current browser profile. The visible status distinguishes a completed save from unavailable storage, an unreadable saved record, or a competing tab. Reload/resume uses that same browser storage. This is one project shared across application views, not cloud account storage, cross-device synchronization, or multiuser collaborative editing. Clearing the site's browser data removes its local saved copy. A complete project JSON download is the portable backup and transfer format.
 
-Autosave and resume must survive ordinary navigation, reload, and a new browser session using the same storage. Persist validated project data and a schema version; a failed write must not be reported as saved. Restore validation must be atomic: an invalid or unsupported import leaves the current project intact. Preserve existing readable exports and legacy import compatibility where supported, while providing one editable export that restores the complete project.
+`Download project` includes the baseline, draft, attached planning records, source context and notes. Import validates the entire replacement before changing the active project. A stale tab cannot silently overwrite a different saved version: the user can export its open work, reload the saved copy, or explicitly keep the open version. Optional worksheet JSON, CSV and readable exports remain available, but moving between native views does not require file handoffs.
 
-## Implementation sequence
+The original selected published sources travel with that file: `sourceSnapshot` retains the exact selected program/concentration records, including their full public fields, structured rows, snapshot date and edition. Design exposes this captured copy under **Saved published requirements**. It remains distinct from the converted starting baseline and the authored draft, so later editing does not replace the source with an inferred summary. The source disclosure stays open while draft fields are edited.
 
-1. Establish the shared project schema, validation, persistence, migrations, and import/export contract. Keep existing source models and saved records compatible.
-2. Join program selection and current requirements to the main shell. Preserve existing program and connection deep links, browser Back/Forward, and explicit official-catalog links.
-3. Connect Design to the chosen current baseline without flattening optional or concentration-specific rules. Retain source text and unresolved conditions that cannot yet be evaluated.
-4. Connect learning alignment, rotation/resources, collaboration, and Review to the same project. Use native internal navigation and retain each view's state.
-5. Ensure primary history and current relationship views use their declared catalog layers. Keep legacy evidence available with its original scope and labels.
-6. Run the acceptance workflow, fix failures, record the verified checkpoint, and release only after required CI and browser gates pass. Verify the deployed entry points after publication.
+Earlier degree, comparison, mapping, rotation, workbench, evidence and planning-summary JSON formats are recognized through their existing validators. An imported legacy worksheet is not automatically claimed to match a published catalog identity. Older freeform workbench/evidence text retained inside supported project records remains visible and editable without conversion to an empty structured form. Standalone compatibility pages retain their original explicit-save behavior.
+
+## Architecture and source interpretation
+
+| Component | Responsibility |
+| --- | --- |
+| `atlas-project-model.js` / `atlas-project-store.js` | Validate the complete project, adapt supported saved formats, autosave, import/export, reload and detect competing saved versions. |
+| `atlas-integration.js` / `atlas-navigation.js` | Native view mounting, program and connection context, internal routes, project actions and Review summaries. Atlas views are mounted into the main document; they do not embed a second Atlas interface in an iframe. |
+| `atlas-catalog-model.js` / `atlas-catalog.js` | Load matched current source records, show complete available published fields, create a source-grounded starting draft and retain unresolved interpretation. |
+| `atlas-planning-model.js` | Refresh selected named courses from Design into mapping and rotation while retaining authored learning outcomes, assessment evidence and resource assumptions. Unsafe horizon or identity changes require review rather than a destructive partial update. |
+| `atlas-tool-project.js` and worksheet controllers | Bind controls to their project records, preserve focus on local edits, apply externally changed records, reset for new projects and flush pending changes. |
+| `atlas-native-copy.js` / `atlas-legacy-route.js` | Explain native project saving, keep worksheet files optional, and carry older public tool links into the same native application. `?standalone=1` retains an explicit compatibility surface. |
+
+The catalog handoff preserves source wording, nested groups and concentration associations. Only supported rule structures become modeled requirement groups. Named references inside choices remain candidates; a mention is not proof that every student must complete that course. Admissions conditions, prerequisites, minimum-grade conditions, substitutions and other unmodeled qualifications remain source evidence or explicit unresolved items. The source baseline and authored draft are distinct, and neither is an institutional degree audit. The local catalog test covers 978 complete named-candidate imports, with no capacity exceptions and a largest selected candidate set of 153; that result does not mean every source rule has been normalized or evaluated.
+
+Compatibility routing retains `#view=navigator` as an alias for Review. Earlier worksheet paths enter their native views, and older public `workspace/index.html#program=...` links enter the matching native requirements record. Section links are carried as section context. Source hyperlinks to official institutional systems remain explicit external links. Historical filters and related-program exploration do not silently change the active current baseline.
+
+## Implemented workflow and remaining release work
+
+1. Program selection opens the captured current requirements inside the shell, retaining catalog identity and provenance.
+2. Starting Design creates a separate baseline and draft, with source conditions available for review.
+3. Learning alignment, rotation/resources, redesign notes, collaboration and Review read and update the same project. Local control updates do not rebuild focused fields on each keystroke.
+4. Historical exploration retains its own selected edition; current relationships use their declared 2026–2027 evidence. Earlier pilots remain explicitly historical compatibility evidence.
+5. Autosave and whole-project export/import provide the continuing working record. Optional worksheet exports support focused exchange and earlier files.
+6. Complete the strengthened acceptance workflow, rerun every required gate, merge/publish only after success, and verify the deployed entry points. Record the exact final commit and deployment references below.
 
 ## Acceptance checklist
 
@@ -59,7 +78,10 @@ Record each durable checkpoint with its commit, implemented scope, commands/resu
 | Checkpoint | Reference | Status |
 | --- | --- | --- |
 | Published baseline | PR18 / `5ea080d74057f696f8ac4b31edb406e0762a0da7` | Published before this integration |
-| Integration plan and documentation | This file; `HISTORY.md`; `REQUIREMENTS.md` | Prepared; implementation and acceptance results to be recorded |
-| Integrated project release | Add verified PR, commit, CI, and deployment links here | In progress |
+| Integration plan and source-scope documentation | `577c54bc73222abc99a7c7e5bd72ff435547e1f6`; this file, `HISTORY.md`, `REQUIREMENTS.md` | Architecture and source boundaries recorded before implementation |
+| Native shared-project implementation | [PR19](https://github.com/caitlippitt/curriculum-at-unm-demo/pull/19), [`3d75d7bca3ef19326a2a84b300e0cc48cc7919a6`](https://github.com/caitlippitt/curriculum-at-unm-demo/commit/3d75d7bca3ef19326a2a84b300e0cc48cc7919a6) | Durable implementation checkpoint; subsequent fixes remain part of the release candidate |
+| Legacy-record preservation and recovery checks | [`8ce07a9374b9da9f97d34421fef5a69edd980e52`](https://github.com/caitlippitt/curriculum-at-unm-demo/commit/8ce07a9374b9da9f97d34421fef5a69edd980e52); [run 49142254408](https://github.com/caitlippitt/curriculum-at-unm-demo/actions/runs/49142254408) | New integrated-browser journey passed; the existing compatibility gate failed on phone/hash navigation. This was not a complete gate pass. |
+| Native navigation and selected-curriculum comparison fix | [`3ab2dc4f70f523c9badae28d09a679841dbfed7c`](https://github.com/caitlippitt/curriculum-at-unm-demo/commit/3ab2dc4f70f523c9badae28d09a679841dbfed7c); [run 49142513572](https://github.com/caitlippitt/curriculum-at-unm-demo/actions/runs/49142513572) | All required checks passed at this commit. Browser-restart, isolated-profile import, and meaningful workbench/evidence-note assertions are being strengthened before final acceptance. |
+| Integrated project release | Final commit, merge, CI and Pages references pending | Not yet recorded as published; live verification pending |
 
-Existing checks to extend include `tests/verify.cjs`, `tests/verify-browser.cjs`, `tests/verify-workspace-routing.cjs`, `tests/verify-program-connections.cjs`, and `tests/verify-historical-inventory.cjs`. Keep the legacy pilot tests as compatibility coverage. New acceptance tests should exercise actual user transitions and persisted data, including browser restart and a complete project round trip, rather than only matching implementation strings.
+The new checks are `tests/verify-project-store.cjs`, `tests/verify-catalog-integration.cjs`, `tests/verify-planning-integration.cjs` and `tests/verify-integration-browser.cjs`. They complement `tests/verify.cjs`, the existing `tests/verify-browser.cjs` journey, routing/connection/history checks and legacy saved-file coverage. The release workflow in `.github/workflows/public-checks.yml` sets `ATLAS_REQUIRE_BROWSER=1`; a missing browser is a failure there, not a successful browser test. Local runs without Chromium can verify model behavior but cannot establish DOM, routing, layout or session-recovery acceptance. Keep the acceptance boxes above open until the final enhanced gate and deployment evidence have been reviewed.

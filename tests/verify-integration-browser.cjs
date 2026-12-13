@@ -31,28 +31,44 @@ const server=http.createServer((req,res)=>{
 let child,socket,stderr='',runDiagnostics;
 async function run(){
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));const origin='http://127.0.0.1:'+server.address().port;
- child=spawn(chrome,['--headless=new','--no-sandbox','--disable-dev-shm-usage','--disable-background-networking','--disable-default-apps','--no-first-run','--no-default-browser-check','--remote-debugging-port=0','--user-data-dir='+profile,'about:blank'],{stdio:['ignore','ignore','pipe']});
- child.stderr.on('data',chunk=>stderr=(stderr+chunk.toString()).slice(-6000));let spawnError;child.on('error',error=>spawnError=error);
- const portFile=path.join(profile,'DevToolsActivePort');
- const port=await until(()=>{if(spawnError)throw spawnError;if(child.exitCode!==null)throw Error('Chromium exited: '+stderr);if(!fs.existsSync(portFile))return null;return Number(fs.readFileSync(portFile,'utf8').split('\n')[0]);},'Chromium debugging port');
- const target=await until(async()=>{const targets=await(await fetch('http://127.0.0.1:'+port+'/json/list')).json();return targets.find(t=>t.type==='page');},'page target');
- socket=new WebSocket(target.webSocketDebuggerUrl);await new Promise((resolve,reject)=>{socket.addEventListener('open',resolve,{once:true});socket.addEventListener('error',reject,{once:true});});
- let serial=0;const pending=new Map(),errors=[],missing=[],external=[];runDiagnostics={errors,missing,external};
+ let serial=0,port;const pending=new Map(),errors=[],missing=[],external=[];runDiagnostics={errors,missing,external};
  function cmd(method,params={}){
+  if(!socket||socket.readyState!==1)return Promise.reject(Error('Chromium is not connected: '+method));
   return new Promise((resolve,reject)=>{const id=++serial,timer=setTimeout(()=>{pending.delete(id);reject(Error('CDP timeout: '+method));},20000);pending.set(id,{resolve,reject,timer});socket.send(JSON.stringify({id,method,params}));});
  }
- socket.addEventListener('message',event=>{
+ function received(event){
   const message=JSON.parse(String(event.data));
   if(message.id){const request=pending.get(message.id);if(request){clearTimeout(request.timer);pending.delete(message.id);if(message.error)request.reject(Error(message.error.message));else request.resolve(message.result);}}
   else if(message.method==='Page.javascriptDialogOpening')cmd('Page.handleJavaScriptDialog',{accept:true}).catch(error=>errors.push(error.message));
   else if(message.method==='Runtime.exceptionThrown'){const detail=message.params.exceptionDetails;errors.push(detail.exception?.description||detail.text);}
   else if(message.method==='Network.responseReceived'&&message.params.response.url.startsWith(origin)&&message.params.response.status>=400)missing.push(message.params.response.url+' '+message.params.response.status);
   else if(message.method==='Network.requestWillBeSent'){const url=message.params.request.url;if(/^https?:/.test(url)&&!url.startsWith(origin+'/'))external.push(url);}
- });
- for(const method of ['Page.enable','DOM.enable','Runtime.enable','Network.enable'])await cmd(method);
- await cmd('Page.bringToFront');await cmd('Emulation.setFocusEmulationEnabled',{enabled:true});
- await cmd('Emulation.setDeviceMetricsOverride',{width:1280,height:960,deviceScaleFactor:1,mobile:false});
- await cmd('Page.setDownloadBehavior',{behavior:'allow',downloadPath:downloads});
+ }
+ async function launch(profileDirectory){
+  fs.mkdirSync(profileDirectory,{recursive:true});const portFile=path.join(profileDirectory,'DevToolsActivePort');
+  fs.rmSync(portFile,{force:true}); // A restarted profile must publish a new debugger endpoint.
+  child=spawn(chrome,['--headless=new','--no-sandbox','--disable-dev-shm-usage','--disable-background-networking','--disable-default-apps','--no-first-run','--no-default-browser-check','--remote-debugging-port=0','--user-data-dir='+profileDirectory,'about:blank'],{stdio:['ignore','ignore','pipe']});
+  const browserProcess=child;browserProcess.stderr.on('data',chunk=>stderr=(stderr+chunk.toString()).slice(-6000));let spawnError;browserProcess.on('error',error=>spawnError=error);
+  port=await until(()=>{if(spawnError)throw spawnError;if(browserProcess.exitCode!==null||browserProcess.signalCode!==null)throw Error('Chromium exited: '+stderr);if(!fs.existsSync(portFile))return null;return Number(fs.readFileSync(portFile,'utf8').split('\n')[0]);},'Chromium debugging port');
+  const target=await until(async()=>{const targets=await(await fetch('http://127.0.0.1:'+port+'/json/list')).json();return targets.find(t=>t.type==='page');},'page target');
+  const connection=new WebSocket(target.webSocketDebuggerUrl);socket=connection;
+  await new Promise((resolve,reject)=>{connection.addEventListener('open',resolve,{once:true});connection.addEventListener('error',reject,{once:true});});
+  connection.addEventListener('message',received);
+  connection.addEventListener('close',()=>{if(socket!==connection)return;for(const [id,request] of pending){clearTimeout(request.timer);request.reject(Error('Chromium connection closed'));pending.delete(id);}});
+  for(const method of ['Page.enable','DOM.enable','Runtime.enable','Network.enable'])await cmd(method);
+  await cmd('Page.bringToFront');await cmd('Emulation.setFocusEmulationEnabled',{enabled:true});
+  await cmd('Emulation.setDeviceMetricsOverride',{width:1280,height:960,deviceScaleFactor:1,mobile:false});
+  await cmd('Page.setDownloadBehavior',{behavior:'allow',downloadPath:downloads});
+ }
+ async function closeBrowser(){
+  const browserProcess=child,connection=socket;
+  // Browser.close lets Chromium finish writing its profile. This is a process restart, not a new tab or reload.
+  try{await cmd('Browser.close');}catch(error){if(!/connection closed/i.test(error.message))throw error;}
+  await until(()=>browserProcess.exitCode!==null||browserProcess.signalCode!==null,'Chromium process closes and releases its profile');
+  assert.equal(browserProcess.signalCode,null,'The persistence check closes Chrome normally rather than killing it');
+  try{connection.close();}catch{}if(socket===connection)socket=null;
+ }
+ await launch(profile);
  async function evaluate(expression){const response=await cmd('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true,userGesture:true});if(response.exceptionDetails)throw Error(response.exceptionDetails.exception?.description||response.exceptionDetails.text);return response.result?.value;}
  const browser=(fn,...args)=>evaluate('('+fn.toString()+')(...'+JSON.stringify(args)+')');
  const project=()=>evaluate('window.AtlasProject.get()');
@@ -63,6 +79,10 @@ async function run(){
  async function click(id){await reveal(id);return browser(key=>document.getElementById(key).click(),id);}
  async function set(id,value,event='input'){
   await reveal(id);return browser((key,next,type)=>{const node=document.getElementById(key);node.value=String(next);if(node.value!==String(next))throw Error('Control rejected value: '+key);node.dispatchEvent(new Event(type,{bubbles:true}));return node.value;},id,value,event);
+ }
+ async function focusedInput(id,value){
+  await reveal(id);
+  assert(await browser((key,next)=>{const node=document.getElementById(key);node.focus();node.value=String(next);if(node.value!==String(next))throw Error('Control rejected value: '+key);node.dispatchEvent(new Event('input',{bubbles:true}));return document.activeElement===node&&document.getElementById(key)===node;},id,value),'Typing preserves the focused control: '+id);
  }
  async function ready(){await until(()=>evaluate('document.readyState==="complete"&&document.documentElement.dataset.atlasHub==="true"&&window.AtlasShell?.ready===true&&!!window.AtlasProject'),'native Atlas shell ready',30000);}
  async function main(view){
@@ -104,8 +124,10 @@ async function run(){
  assert(candidate,'Catalog conversion retains an editable named course');
  const credit=candidate.credits===4?5:4,draftName='Geography integrated browser draft';
  await set('ap-title','One connected faculty project');await set('degree-program',draftName);
- await set(candidate.id+'-placement','Unplaced','change');await set(candidate.id+'-credits',credit,'change');
+ await set(candidate.id+'-placement','Unplaced','change');await focusedInput(candidate.id+'-credits',credit);
  await until(async()=>{const p=await project(),c=p.degree?.courses.find(row=>row.id===candidate.id);return p.degree?.program===draftName&&c?.placement==='Unplaced'&&c.credits===credit;},'degree edits reach the shared project');
+ await saved();
+ assert.equal(await browser(()=>document.activeElement.id),candidate.id+'-credits','The valid numeric input is in the project before any blur or change event');
  const editedDegree=(await project()).degree;assert.deepEqual((await project()).baseline,originalBaseline,'Draft edits leave the catalog baseline unchanged');
 
  // Select an actual connection and inspect its requirements without replacing this document or project.
@@ -149,6 +171,26 @@ async function run(){
  const assumption='Discuss annual field-course capacity before assigning terms.';await set('rot-assumptions',assumption);
  await until(async()=>(await project()).rotation?.assumptions===assumption,'rotation assumptions reach the shared project');
 
+ const workbenchNotes={evidence:'The current requirements present several field-methods choices.\nDiscuss their place in the pathway.',decision:'Compare the two proposed field-methods pathways at the next faculty meeting.'};
+ await route('workbench');await until(()=>visible('workbench-stage-diagnose-evidence'),'native workbench editor loaded');
+ await focusedInput('workbench-stage-diagnose-evidence',workbenchNotes.evidence);
+ await set('workbench-stage-diagnose-status','In discussion','change');
+ await focusedInput('workbench-stage-diagnose-decision',workbenchNotes.decision);
+ await until(async()=>{const record=(await project()).workbench;return record&&typeof record==='object'&&record.records.diagnose.evidence===workbenchNotes.evidence&&record.records.diagnose.decision===workbenchNotes.decision&&record.records.diagnose.status==='In discussion';},'workbench notes reach the same project');
+ assert.equal(await browser(()=>document.activeElement.id),'workbench-stage-diagnose-decision','Workbench input does not rebuild its focused editor');
+ const evidenceNotes={question:'Which requirement choices shape entry into field methods?',source:'Published 2026–2027 Geography B.S. requirements.',finding:'The candidate courses need a deliberate pathway selection before sequencing.'};
+ await route('evidence');await until(()=>visible('evidence-question'),'native evidence editor loaded');
+ for(const [key,value] of Object.entries(evidenceNotes))await focusedInput('evidence-'+key,value);
+ await until(async()=>{const record=(await project()).evidence;return record&&typeof record==='object'&&Object.entries(evidenceNotes).every(([key,value])=>record.values[key]===value);},'evidence interpretation reaches the same project');
+ assert.equal(await browser(()=>document.activeElement.id),'evidence-finding','Evidence input does not rebuild its focused editor');
+ async function verifyNativeNotes(){
+  await route('workbench');await until(()=>visible('workbench-stage-diagnose-evidence'),'saved workbench hydrated');
+  for(const [key,value] of Object.entries(workbenchNotes))assert.equal(await browser(id=>document.getElementById(id).value,'workbench-stage-diagnose-'+key),value);
+  assert.equal(await browser(()=>document.getElementById('workbench-stage-diagnose-status').value),'In discussion');
+  await route('evidence');await until(()=>visible('evidence-question'),'saved evidence note hydrated');
+  for(const [key,value] of Object.entries(evidenceNotes))assert.equal(await browser(id=>document.getElementById(id).value,'evidence-'+key),value);
+ }
+
  // Historical exploration has an explicit earlier-year selection; it cannot change the current catalog baseline.
  await route('history');await until(()=>visible('hist-year'),'native history controls loaded');
  const years=await browser(()=>[...document.getElementById('hist-year').options].map(option=>option.value).sort());
@@ -176,6 +218,7 @@ async function run(){
  assert.equal(await browser(id=>document.getElementById(id).value,'map-stage-'+mapCourse.id+'-'+outcome.id),'D');
  assert.equal(await browser(id=>document.getElementById(id).value,'map-artifact-'+mapCourse.id+'-'+outcome.id),artifact);
  await route('rotation');await until(()=>visible('rot-assumptions'),'saved rotation hydrated');assert.equal(await browser(()=>document.getElementById('rot-assumptions').value),assumption);
+ await verifyNativeNotes();
  assert.deepEqual(await project(),complete,'Reopening native tools does not replace saved records');
  await click('ap-new');await until(async()=>{const p=await project();return p.id!==complete.id&&p.degree===null&&p.programId==='';},'explicit new project');
  await selectFile('ap-import-file',path.join(downloads,'atlas-project.json'));await click('ap-import');
@@ -183,6 +226,29 @@ async function run(){
  assert.deepEqual(await project(),complete,'One file restores degree, baseline, source, connections, review, map and rotation together');
  await main('plan');assert.equal(await browser(()=>document.getElementById('degree-program').value),draftName);
  await main('reviewers');assert.equal(await browser(()=>document.getElementById('review-consultations').value),review.consultations);
+ await verifyNativeNotes();assert.deepEqual(await project(),complete,'Whole-project import hydrates workbench and evidence controls without changing records');
+
+ // Terminate Chrome, reopen the same on-disk profile, and load the same local origin.
+ // A surviving JavaScript document or browser cache cannot satisfy this persistence check.
+ await saved();const firstProcessId=child.pid;await closeBrowser();await launch(profile);
+ assert.notEqual(child.pid,firstProcessId,'Persistence is checked in a new Chrome process');
+ await cmd('Page.navigate',{url:origin+'/index.html#view=plan'});await ready();
+ await until(async()=>(await project()).id===complete.id,'same project resumes after Chrome restart');await saved();
+ assert.deepEqual(await project(),complete,'Browser restart with the same profile retains every project record and baseline');
+ assert.equal(await browser(id=>document.getElementById(id).value,candidate.id+'-credits'),String(credit),'The numeric input-only edit survives browser restart');
+ await verifyNativeNotes();assert.deepEqual(await project(),complete);
+
+ // A different profile has no saved project. Restore solely from the downloaded portable file.
+ const freshProfile=path.join(temp,'fresh-profile');assert(!fs.existsSync(freshProfile),'The import profile has never been used');
+ await closeBrowser();await launch(freshProfile);
+ await cmd('Page.navigate',{url:origin+'/index.html'});await ready();
+ const emptyProfile=await project();assert.notEqual(emptyProfile.id,complete.id);assert.equal(emptyProfile.programId,'');
+ for(const key of ['degree','baseline','mapping','rotation','workbench','evidence'])assert.equal(emptyProfile[key],null,'Fresh profile has no '+key+' record');
+ assert.equal(emptyProfile.review.change,'');assert.equal(emptyProfile.review.consultations,'');
+ await selectFile('ap-import-file',path.join(downloads,'atlas-project.json'));await click('ap-import');
+ await until(async()=>(await project()).id===complete.id,'project file opens in the fresh browser profile');await saved();
+ assert.deepEqual(await project(),complete,'Portable import reconstructs the complete project with no prior browser storage');
+ await verifyNativeNotes();assert.deepEqual(await project(),complete,'Fresh-profile import restores both native note editors');
 
  // A legacy learning map is real authored work even when it has no degree record.
  // Merely reading requirements must not label it as current; replacing it must retain a complete backup.
@@ -232,7 +298,7 @@ async function run(){
  await until(()=>evaluate('performance.timeOrigin!=='+JSON.stringify(comparisonEpoch)),'reload after asynchronous file restore');await ready();
  assert.deepEqual(await project(),comparisonProject,'Asynchronous legacy file restore is saved before any later worksheet interaction');
  assert.deepEqual(errors,[],'Browser runtime exceptions');assert.deepEqual(missing,[],'Missing local resources');assert.deepEqual(external,[],'Unexpected page-initiated external requests');
- console.log('INTEGRATED BROWSER PASS: current catalog → editable draft → related program requirements → review → learning evidence → rotation → historical comparison; one document, no iframe/extra tab, unchanged source baseline, autosave/reload, whole-project export/new/import, map-only backup before baseline replacement, new-program navigation, and legacy comparison identity.');
+ console.log('INTEGRATED BROWSER PASS: current catalog → editable draft → related program requirements → review → learning evidence → rotation → workbench → evidence → historical comparison; focused numeric input, one document, unchanged source baseline, autosave/reload, real Chrome restart, fresh-profile portable import, map-only backup before baseline replacement, new-program navigation, and legacy comparison identity.');
 }
 run().catch(error=>{console.error(error);if(runDiagnostics)console.error('Atlas browser diagnostics: '+JSON.stringify(runDiagnostics));if(stderr)console.error('Chromium diagnostics: '+stderr);process.exitCode=1;}).finally(async()=>{
  try{socket?.close();}catch{}if(child&&!child.killed)child.kill('SIGKILL');server.close();await sleep(100);try{fs.rmSync(temp,{recursive:true,force:true});}catch{}

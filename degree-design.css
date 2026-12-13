@@ -1,2 +1,92 @@
-/* Prospective degree design: readable metrics and requirement choices. */
-.degree-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px;margin:12px 0 20px}.degree-metric{min-width:0;border:1px solid var(--line);border-radius:8px;padding:12px 14px;background:#fff}.degree-metric p{margin:0;font-size:13px;line-height:1.5;overflow-wrap:anywhere}.degree-metric strong{display:block;font-size:clamp(24px,3vw,32px);line-height:1.2;margin:5px 0;color:#007a86}.degree-members{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:6px 12px;margin:10px 0 14px}.degree-members label{display:flex;align-items:flex-start;gap:8px;padding:8px;border:1px solid var(--line);border-radius:5px;min-width:0;overflow-wrap:anywhere;font-size:14px;line-height:1.4}.degree-members input{width:auto;flex:0 0 auto;margin:3px 0 0}.degree-members span{min-width:0}.degree-members input:focus-visible{outline:3px solid #007a86;outline-offset:3px}#degree-assumptions,#degree-overlap,#degree-restore-text{display:block;width:100%;box-sizing:border-box;min-width:0;resize:vertical;padding:10px;font:inherit;color:#25252a;background:white;border:1px solid #a9adb1;border-radius:5px;margin:6px 0 14px}#degree-results-heading{scroll-margin-top:15px}#degree-status{min-height:1.5em}#degree-issues td:last-child{min-width:260px}#degree-overlaps{overflow:auto;max-width:100%}#degree-issues td{white-space:normal}@media(max-width:600px){.degree-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.degree-metric{padding:10px}.degree-members{grid-template-columns:1fr}}@media(max-width:340px){.degree-metrics{grid-template-columns:1fr}}@media print{.degree-metric{break-inside:avoid}.degree-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}#degree-issues td:last-child{min-width:0}.degree-members{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* The degree workspace is self-contained when mounted in the Atlas hub. */
+#degree-workspace{container:degree / inline-size;color:var(--ink);min-width:0}
+#degree-workspace *{box-sizing:border-box}
+#degree-workspace>section{padding:18px;margin:0 0 16px}
+#degree-workspace h2{font-size:22px;line-height:1.25;margin:0 0 8px}
+#degree-workspace h3{font-size:17px;line-height:1.3;margin:16px 0 8px}
+#degree-workspace h4{font-size:15px;line-height:1.4;margin:16px 0 6px}
+#degree-workspace p{line-height:1.5;margin:7px 0}
+#degree-workspace .muted,#degree-workspace .degree-save-note,#degree-workspace .degree-empty{color:#586664;font-size:14px}
+#degree-workspace .degree-save-note{margin:9px 0 16px}
+#degree-workspace .degree-empty{padding:12px;background:#f5f8f7;border-radius:6px}
+#degree-workspace label{display:block;font-size:14px;font-weight:600;line-height:1.4}
+#degree-workspace input,#degree-workspace select,#degree-workspace textarea{display:block;width:100%;min-width:0;max-width:100%;min-height:44px;margin:5px 0 0;padding:9px;border:1px solid #a9b6b3;border-radius:5px;background:#fff;color:#203c3c;font:inherit}
+#degree-workspace textarea{resize:vertical;margin-bottom:14px}
+#degree-workspace input[type=file]{font-size:14px;padding:8px}
+#degree-workspace button{min-height:44px;font-size:14px;line-height:1.4;padding:9px 12px;white-space:normal}
+#degree-workspace :is(button,input,select,textarea,summary,a):focus-visible{outline:3px solid #007a86;outline-offset:3px}
+#degree-workspace .rotation-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+#degree-workspace .degree-file-actions{margin:14px 0 4px}
+#degree-workspace .rotation-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px;margin:12px 0 16px}
+#degree-workspace .degree-basics{grid-template-columns:repeat(4,minmax(0,1fr))}
+#degree-workspace .rotation-field{min-width:0;margin:5px 0 10px}
+#degree-workspace .rotation-field label{margin-bottom:5px}
+#degree-workspace .degree-editor-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;align-items:start}
+#degree-workspace .degree-editor-columns>div{min-width:0}
+#degree-workspace .rotation-list{display:grid;gap:8px;margin:10px 0}
+#degree-workspace .rotation-editor{min-width:0;border:1px solid #d3dfdc;border-radius:7px;padding:0 12px;background:#fff}
+#degree-workspace .rotation-editor>summary{padding:11px 0;min-height:48px;font-size:15px;font-weight:600;line-height:1.35;cursor:pointer;overflow-wrap:anywhere}
+#degree-workspace .rotation-editor[open]>summary{border-bottom:1px solid #e1e9e6;margin-bottom:10px}
+#degree-workspace .rotation-editor[open]>button:last-child{margin:0 0 12px}
+#degree-workspace .degree-item-name{color:#204747}
+#degree-workspace .degree-item-meta{display:block;margin:4px 0 0;font-size:12px;font-weight:400;color:#536360}
+#degree-workspace .degree-disclosure{margin:12px 0 0;padding:0 0 8px;border:0;border-top:1px solid #dce6e2;border-radius:0}
+#degree-workspace .degree-disclosure>summary{min-height:44px;padding:11px 0;font-weight:600;font-size:14px;line-height:1.45;cursor:pointer;color:#18585b}
+#degree-workspace .degree-disclosure[open]>summary{margin-bottom:6px}
+#degree-workspace .degree-disclosure .degree-disclosure{margin:10px 0}
+#degree-workspace .rotation-rule-box{border:0;border-left:3px solid #a7c5bc;background:#f5f8f7;padding:0 10px;margin:12px 0;border-radius:0}
+#degree-workspace .rotation-rule-box>summary{cursor:pointer;font-size:14px;line-height:1.45;font-weight:600;padding:10px 0;min-height:44px;color:#18585b}
+#degree-workspace .rotation-rule-box[open]{padding-bottom:10px}
+#degree-workspace .degree-members{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:6px;margin:10px 0 14px}
+#degree-workspace .degree-members label{display:flex;align-items:flex-start;gap:8px;padding:9px;border:1px solid #dce6e2;border-radius:5px;min-width:0;min-height:44px;overflow-wrap:anywhere;font-size:14px;font-weight:400;line-height:1.4}
+#degree-workspace .degree-members input{width:auto;min-width:0;max-width:none;min-height:0;flex:0 0 auto;margin:3px 0 0;padding:0}
+#degree-workspace .degree-members span{min-width:0}
+#degree-workspace .degree-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0}
+#degree-workspace .degree-metric{min-width:0;border:1px solid #d3dfdc;border-radius:7px;padding:12px;background:#f5f9f7}
+#degree-workspace .degree-metric p{margin:0;font-size:13px;line-height:1.4;overflow-wrap:anywhere}
+#degree-workspace .degree-metric strong{display:block;font-size:28px;line-height:1.2;margin:5px 0;color:#00565e}
+#degree-workspace .degree-metrics-detail .degree-metric{background:#fff}
+#degree-workspace .degree-metrics-detail .degree-metric strong{font-size:23px}
+#degree-workspace .rotation-scroll,#degree-workspace #degree-overlaps{overflow:auto;max-width:100%;padding:3px 0 8px}
+#degree-workspace .rotation-table{border-collapse:collapse;width:max-content;min-width:100%;font-size:14px;line-height:1.45}
+#degree-workspace .rotation-table caption{text-align:left;font-weight:600;padding:4px 0 10px}
+#degree-workspace .rotation-table th,#degree-workspace .rotation-table td{text-align:left;vertical-align:top;border:1px solid #dce6e2;padding:9px;min-width:100px;max-width:350px;overflow-wrap:anywhere;white-space:normal}
+#degree-workspace .rotation-table th{background:#f3f7f5}
+#degree-workspace #degree-terms .rotation-table{width:100%;table-layout:fixed}
+#degree-workspace #degree-terms .rotation-table th,#degree-workspace #degree-terms .rotation-table td{min-width:0;max-width:none}
+#degree-workspace #degree-terms .rotation-table th:first-child{width:31%}
+#degree-workspace #degree-issues td:last-child{min-width:240px}
+#degree-workspace #degree-status{color:#18585b;font-size:14px}
+#degree-workspace #degree-status:empty{margin:0}
+#degree-workspace [hidden]{display:none!important}
+@container degree (max-width:900px){
+ #degree-workspace .degree-basics{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #degree-workspace .degree-editor-columns{grid-template-columns:minmax(0,1fr);gap:10px}
+}
+@container degree (max-width:580px){
+ #degree-workspace>section{padding:14px}
+ #degree-workspace .rotation-fields{grid-template-columns:minmax(0,1fr);gap:10px}
+ #degree-workspace .degree-basics{grid-template-columns:minmax(0,1fr)}
+ #degree-workspace .degree-metrics{gap:7px}
+ #degree-workspace .degree-metric{padding:9px 7px}
+ #degree-workspace .degree-metric p{font-size:12px}
+ #degree-workspace .degree-metric strong{font-size:24px}
+ #degree-workspace .degree-members{grid-template-columns:minmax(0,1fr)}
+ #degree-workspace #degree-terms .rotation-table{font-size:12px}
+ #degree-workspace #degree-terms .rotation-table th,#degree-workspace #degree-terms .rotation-table td{padding:7px 5px}
+}
+@container degree (max-width:340px){
+ #degree-workspace .degree-metrics{grid-template-columns:minmax(0,1fr)}
+ #degree-workspace .rotation-actions{align-items:stretch}
+ #degree-workspace .rotation-actions button{width:100%}
+}
+@media print{
+ #degree-workspace .rotation-actions,#degree-workspace button,#degree-workspace #degree-reopen,#degree-workspace .degree-save-note{display:none!important}
+ #degree-workspace .rotation-scroll,#degree-workspace #degree-overlaps{overflow:visible}
+ #degree-workspace .rotation-table{width:100%;min-width:0;font-size:9pt}
+ #degree-workspace .rotation-table th,#degree-workspace .rotation-table td,#degree-workspace #degree-issues td:last-child{min-width:0;max-width:none;padding:4px}
+ #degree-workspace .degree-editor-columns{grid-template-columns:minmax(0,1fr)}
+ #degree-workspace .degree-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #degree-workspace .degree-metric{break-inside:avoid}
+ #degree-workspace .rotation-editor{break-inside:auto}
+}

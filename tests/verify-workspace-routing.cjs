@@ -8,3 +8,19 @@ assert(js.includes("window.addEventListener('hashchange',routeProgram)")&&js.inc
 assert(js.includes("a91e99e446768e4276e4fd9d5021bd21563c42408ce66f9267fd6a89131e3a09"));
 assert(!html.match(/script-src[^;]*unsafe-inline/));
 console.log('Workspace route controls, exact child script authorization and pinned archive checks passed.');
+
+const vm=require('node:vm'),sandbox={window:{}};vm.runInNewContext(fs.readFileSync('program-directory-data.js','utf8'),sandbox);
+const ids=new Set(sandbox.window.AtlasProgramDirectory.map(x=>x.id)),seen=new Set();let namedCourses=0,ruleCount=0;
+for(const prefix of '0123456789abcdef'){
+ const shard=JSON.parse(fs.readFileSync('workspace/public-requirements/'+prefix+'.json','utf8'));assert.equal(shard.schema,1);assert.equal(shard.edition,'2026–2027');
+ for(const [id,item] of Object.entries(shard.records)){
+  assert(id.startsWith(prefix)&&ids.has(id)&&!seen.has(id));seen.add(id);assert.deepEqual(Object.keys(item).sort(),['credits','groups','parent','unresolved']);assert(item.parent===null||ids.has(item.parent));assert.equal(typeof item.unresolved,'boolean');
+  for(const [label,value] of item.credits){assert(['Degree hours','Minimum major hours','Emphasis hours'].includes(label));assert(/^(?:(?:a minimum of|at least) )?\d{1,3}(?:\.\d)?(?:\s*[-–]\s*\d{1,3}(?:\.\d)?)?(?:\s*(?:credits?|credit hours?|hours?))?$|^(?:varies|varies by program of study)$/i.test(value));}
+  for(const [label,rows] of item.groups){assert(['Certificate requirements','Concentration requirements','Emphasis rules','Graduation requirements','Minor requirements','Program requirements'].includes(label));for(const row of rows){assert(Number.isInteger(row[0])&&row[0]>=0&&row[0]<=20);assert(['rule','course','note'].includes(row[1]));if(row[1]==='course'){assert.equal(row.length,4);assert(/^[A-Z][A-Z&]{1,14} \d{2,4}[A-Z]{0,3}$/.test(row[2]));assert(/^\d{1,2}(?:\.\d)?(?:\s*[-–]\s*\d{1,2}(?:\.\d)?)?$|^$/.test(row[3]));namedCourses++;}else if(row[1]==='rule'){assert.equal(row.length,3);assert(!/[<>@]/.test(row[2]));ruleCount++;}else assert.equal(row.length,2);}}
+ }
+}
+assert.equal(seen.size,978);assert.equal(namedCourses,11550);assert.equal(ruleCount,7613);
+const geo=JSON.parse(fs.readFileSync('workspace/public-requirements/8.json','utf8')).records['868266ab8d980aa6'];
+assert(geo.credits.some(r=>r[0]==='Degree hours'&&r[1]==='120'));assert(geo.credits.some(r=>r[0]==='Minimum major hours'&&r[1]==='34'));assert(geo.groups.some(g=>g[1].some(r=>r[2]==='GEOG 1115')));
+assert(html.includes('public-requirements.js?v=1')&&html.includes('id="selected-requirements"'));assert(js.includes('AtlasPublicRequirements.render'));
+console.log('All 978 public requirement records, structured rule groups, and Geography credit summary validated.');

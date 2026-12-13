@@ -13,7 +13,8 @@ function selectionPanel(force=false,fragment=location.hash){
  if(!show)return;
  $('selected-title').textContent=r.name;$('selected-meta').textContent=[r.campus,r.unit,r.department,r.award,r.parent?'Parent: '+r.parent:''].filter(Boolean).join(' · ');
  $('selected-catalog').href=r.catalog;$('selected-catalog').textContent=r.direct?(r.parent?'Open official parent catalog entry':'Open official catalog requirements'):'Open official campus catalog';
- $('selected-help').textContent=force?'The full profile could not load. Open the official catalog or reopen your Atlas archive.':'The official 2026–2027 catalog is available now. To see the expanded course and credit groups in Atlas, open your existing archive or saved workspace.';
+ $('selected-help').textContent=force?'The private profile could not load. The public structured summary and official catalog remain available.':'Read the official catalog for the complete requirements. To view expanded local fields and edit content, open your existing Atlas archive or saved workspace.';
+ if(window.AtlasPublicRequirements)window.AtlasPublicRequirements.render(r,$('selected-requirements'));else $('selected-requirements').textContent='The requirements viewer could not load. Use the official catalog link below.';
 }
 function routeProgram(){
  const next=programForHash(location.hash)?location.hash:'';pendingProgram=next;

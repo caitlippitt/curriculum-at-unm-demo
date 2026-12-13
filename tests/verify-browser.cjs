@@ -54,6 +54,37 @@ async function run(){
   await cmd('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:false});
   for(const file of pages){await nav(file);assert(await evaluate('Boolean(document.querySelector("h1")?.textContent.trim()&&document.getElementById("main-content"))'),file+' missing heading/main');assert(await evaluate('(()=>{const m=document.getElementById("main-content");return !!m.getClientRects().length&&getComputedStyle(m).visibility!=="hidden"&&m.getBoundingClientRect().height>0;})()'),file+' main content is hidden at '+width+'px');const metrics=await evaluate('({width:innerWidth,scroll:document.documentElement.scrollWidth})');if(metrics.scroll>metrics.width+3)overflow.push(file+' at '+width+' px: '+metrics.scroll);const labels=await evaluate('[...document.querySelectorAll("label[for]")].filter(x=>!document.getElementById(x.htmlFor)).map(x=>x.htmlFor)');assert.deepEqual(labels,[],file+' orphan form label');}
  }
+ // A phone visitor can reach the visual dashboard immediately, including from a shared link.
+ await cmd('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
+ await cmd('Emulation.setTouchEmulationEnabled',{enabled:true});
+ await nav('index.html');
+ const dashboardTap=await evaluate('(()=>{const a=document.getElementById("openDashboard"),r=a.getBoundingClientRect();return {href:a.getAttribute("href"),top:r.top,bottom:r.bottom,width:r.width,height:r.height,x:r.x+r.width/2,y:r.y+r.height/2,viewport:innerHeight,unobstructed:a.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))};})()');
+ assert.equal(dashboardTap.href,'#dashboard');
+ assert(dashboardTap.top>=0&&dashboardTap.bottom<=dashboardTap.viewport&&dashboardTap.width>0&&dashboardTap.height>=44&&dashboardTap.unobstructed,'Dashboard shortcut must be visible and tappable in the first phone viewport');
+ await cmd('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:dashboardTap.x,y:dashboardTap.y}]});
+ await cmd('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+ const dashboardInView='(()=>{const d=document.getElementById("dashboard"),p=document.querySelector("#av-treemap-panel .av-tile");if(!d||!p)return false;const r=d.getBoundingClientRect(),t=p.getBoundingClientRect();return location.hash==="#dashboard"&&!document.getElementById("hub-home").classList.contains("hidden")&&r.top>=-2&&r.top<=48&&t.width>0&&t.height>0&&t.top>=0&&t.top<innerHeight;})()';
+ await until(()=>evaluate(dashboardInView),'phone dashboard shortcut reveals the first chart');
+ assert(await evaluate('document.activeElement.id==="dashboard"'),'Dashboard shortcut moves focus to its destination');
+ await evaluate('Array.from(document.querySelectorAll("#av-treemap-panel .av-tile")).find(b=>b.dataset.homeValue==="Undergraduate degrees").click()');
+ await until(()=>evaluate('location.hash==="#view=workspace"&&!document.getElementById("hub-workspace").classList.contains("hidden")'),'phone chart drill-down');
+ await evaluate('history.back()');
+ await until(()=>evaluate(dashboardInView),'Back returns to the dashboard chart');
+ await nav('index.html?dashboard-direct-check=1#dashboard');
+ await until(()=>evaluate(dashboardInView),'direct dashboard link reveals the first chart');
+ const dashboardLoadTime=await evaluate('performance.timeOrigin');await cmd('Page.reload');
+ await until(()=>evaluate('document.readyState==="complete"&&document.documentElement.dataset.reviewReady==="true"&&performance.timeOrigin!=='+JSON.stringify(dashboardLoadTime)),'dashboard reload completes');
+ await until(()=>evaluate(dashboardInView),'dashboard reload keeps the chart visible');
+ assert(await evaluate('document.documentElement.scrollWidth<=innerWidth+3'),'Dashboard entry has no whole-page phone overflow');
+ // A script-disabled page still exposes the static homepage and an explanation instead of a blank main.
+ await cmd('Emulation.setScriptExecutionDisabled',{value:true});
+ try{
+  await nav('index.html?static-fallback-check=1#dashboard');
+  assert(await evaluate('document.documentElement.dataset.reviewReady!=="true"&&document.querySelectorAll("#homeVisuals .av-tile").length===0'),'Fallback check must run without application scripts');
+  assert(await evaluate('(()=>{const m=document.getElementById("main-content"),s=document.getElementById("atlasLoadStatus");return m.getClientRects().length>0&&m.getBoundingClientRect().height>0&&getComputedStyle(m).visibility!=="hidden"&&s.getClientRects().length>0&&getComputedStyle(s).visibility!=="hidden"&&s.textContent.trim().length>0;})()'),'Static homepage and loading help remain visible before readiness');
+  assert(await evaluate('(()=>{const a=Array.from(document.querySelectorAll("#hub-home a")).find(a=>a.getAttribute("href")==="landscape.html");return !!a&&a.getClientRects().length>0&&getComputedStyle(a).visibility!=="hidden";})()'),'Static exploration links remain accessible without scripts');
+ }finally{await cmd('Emulation.setScriptExecutionDisabled',{value:false});await cmd('Emulation.setTouchEmulationEnabled',{enabled:false});}
+ console.log('MOBILE DASHBOARD CHECK: first-screen touch shortcut, direct link, reload, browser Back and script-disabled fallback passed.');
  await cmd('Emulation.setDeviceMetricsOverride',{width:1280,height:900,deviceScaleFactor:1,mobile:false});
  await nav('unit-profiles.html');
  assert((await text('up-profile-heading')).includes('Geography & Environmental Studies'));

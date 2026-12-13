@@ -436,6 +436,26 @@ require('./verify-workspace-routing.cjs');
 
 // Run a real browser smoke test when a compatible installed browser is available.
 require('./verify-visuals.cjs');
+/* Current academic-unit dashboard: source identities, coverage and exact evidence. */
+{
+ const U=require(root+'/unit-profile-model.js'),H=require(root+'/program-hierarchy.js'),V=require(root+'/atlas-visual-model.js'),ctx={window:{}};
+ for(const f of ['program-directory-data.js','atlas-connections-data.js','history-inventory-data.js'])vm.runInNewContext(fs.readFileSync(root+'/'+f,'utf8'),ctx);
+ const h=H.build(ctx.window.AtlasProgramDirectory),i=U.index(h,ctx.window.AtlasVisualCourseReferences),scopes=U.scopes(h.parents);
+ const campuses=scopes.filter(s=>s.kind==='campus'),groups=scopes.filter(s=>s.kind==='group'),departments=scopes.filter(s=>s.kind==='department');
+ assert.equal(h.parents.length,598);assert.equal(ctx.window.AtlasProgramDirectory.length,978);assert.equal(i.byParent.size,598);assert.equal(i.codes.length,3993);
+ assert.equal(campuses.reduce((n,s)=>n+s.rows.length,0),598);assert.equal(groups.reduce((n,s)=>n+s.rows.length,0),598);assert.equal(departments.reduce((n,s)=>n+s.rows.length,0),459);
+ assert.equal(campuses.reduce((n,s)=>n+U.summary(s,i).children,0),378);assert.equal(campuses.reduce((n,s)=>n+U.summary(s,i).covered,0),539);
+ assert.equal(campuses.find(s=>s.campus==='UNM-Gallup').rows.length,40);
+ const g=departments.find(s=>s.department==='Geography & Environmental Studies');
+ assert.deepEqual(U.summary(g,i),{parents:7,children:2,codes:35,covered:g.rows.filter(r=>i.byParent.get(r.id).all.size).length,mapped:7});
+ for(const c of U.rankedCodes(g.rows,i)){const hits=U.hits(g.rows,i,c.id);assert.equal(hits.length,c.n);assert(hits.every(x=>x.direct||x.children.length));}
+ for(const p of U.peers(g,h.parents,i)){assert(p.rows.every(r=>!g.rows.includes(r)));const a=U.combined(g.rows,i),b=U.combined(p.rows,i);assert.equal(p.shared.length,[...a].filter(x=>b.has(x)).length);}
+ const hist=U.cohort(g,ctx.window.AtlasHistoricalInventory,V);assert.equal(hist.series.length,4);assert(hist.series.every(s=>s.n<=hist.denominator));
+ for(const s of campuses){const t=U.cohort(s,ctx.window.AtlasHistoricalInventory,V);assert.equal(t.series[t.series.length-1].n,s.rows.length);}
+ const ph=fs.readFileSync(root+'/unit-profiles.html','utf8');assert(ph.includes('id="up-impact-code"')&&ph.includes('id="up-scope"'));assert.equal(new Set([...ph.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1])).size,[...ph.matchAll(/\bid="([^"]+)"/g)].length);
+ console.log('Academic-unit profiles: current scope partition, concentration nesting, exact references, peer intersections and historical cohort evidence passed.');
+}
+
 require('node:child_process').execFileSync(process.execPath,[root+'/tests/verify-browser.cjs'],{cwd:root,stdio:'inherit',timeout:180000});
 
 require('./verify-program-directory.cjs');

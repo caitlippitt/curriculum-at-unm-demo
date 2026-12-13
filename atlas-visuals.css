@@ -238,21 +238,29 @@ html[data-atlas-hub="true"] .atlas-dashboard-home{max-width:none}
 @media(prefers-reduced-motion:reduce){.av-tile{transition:none}}
 
 /* All academic portfolios share a count scale and credential-family legend. */
-.av-portfolio{margin-top:18px}
-.av-portfolio>.av-description{margin:0 0 12px!important;max-width:none}
-.av-portfolio .av-legend{margin:12px 0 8px}
-.av-portfolio-scale{font-size:12px;line-height:1.4;color:#526b61;margin:0 0 8px!important;text-align:right}
+.av-portfolio{margin-top:10px}
+.av-portfolio .av-legend{margin:0 0 8px}
 .av-portfolio-rows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 25px;border-top:1px solid #d6e4dc;padding-top:7px}
-.av-portfolio-row.av-tile{position:static;display:grid;grid-template-columns:minmax(130px,1.05fr) minmax(80px,1fr) 30px;gap:10px;align-items:center;min-height:62px;width:auto;height:auto;max-width:100%;padding:9px 7px;margin:0;border:0;border-bottom:1px solid #e2ebe5;border-radius:5px;background:transparent;color:#174e47;box-shadow:none;text-decoration:none;overflow:visible;white-space:normal;line-height:1.35;transition:none}
+.av-portfolio-row.av-tile{position:static;display:grid;grid-template-columns:minmax(130px,1.05fr) minmax(80px,1fr) max-content;gap:10px;align-items:center;min-height:52px;width:auto;height:auto;max-width:100%;padding:8px 7px;margin:0;border:0;border-bottom:1px solid #e2ebe5;border-radius:5px;background:transparent;color:#174e47;box-shadow:none;text-decoration:none;overflow:visible;white-space:normal;line-height:1.35;transition:none}
 .av-portfolio-row.av-tile:hover{filter:none;background:#eaf4ee;box-shadow:none}
-.av-portfolio-row .av-portfolio-label{font-size:14px;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+.av-portfolio-row .av-portfolio-label{min-width:0;font-size:14px;font-weight:600;line-height:1.35;overflow-wrap:normal}
 .av-portfolio-row .av-portfolio-label small{display:block;font-size:12px;font-weight:400;line-height:1.4;margin-top:3px;color:#526b61}
 .av-portfolio-row .av-portfolio-track{display:flex;gap:0;align-items:stretch;min-width:0;width:100%;height:24px;background:#e8efea;border-radius:4px;overflow:hidden}
 .av-portfolio-track>i{display:block;height:100%;flex:0 0 auto;min-width:0}
-.av-portfolio-row .av-portfolio-total{font-size:20px;line-height:1;letter-spacing:0;font-variant-numeric:tabular-nums;text-align:right}
+.av-portfolio-row .av-portfolio-total{min-width:3ch;font-size:20px;line-height:1;letter-spacing:0;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap;overflow-wrap:normal;word-break:normal}
 .av-portfolio-row.av-tile:focus-visible{outline:3px solid #9a6e23!important;outline-offset:2px!important}
 .av-portfolio-table{min-width:680px!important}
 .av-portfolio-table th:first-child{min-width:190px}
 .av-portfolio-table th small{display:block;font-weight:400;font-size:12px;color:#526b61}
-@media(max-width:1000px){.av-portfolio-rows{grid-template-columns:minmax(0,1fr)}.av-portfolio-row.av-tile{grid-template-columns:minmax(180px,.8fr) minmax(120px,1.3fr) 36px;min-height:48px}}
-@media(max-width:600px){.av-portfolio-row.av-tile{grid-template-columns:minmax(0,1.1fr) minmax(65px,1fr) 28px;gap:8px;min-height:58px;padding:9px 2px}.av-portfolio-row .av-portfolio-label{font-size:13px}.av-portfolio-row .av-portfolio-total{font-size:18px}.av-portfolio-row .av-portfolio-track{height:22px}.av-portfolio-scale{text-align:left}.av-portfolio{margin-top:14px}}
+@media(max-width:1000px){.av-portfolio-rows{grid-template-columns:minmax(0,1fr)}.av-portfolio-row.av-tile{grid-template-columns:minmax(180px,.8fr) minmax(120px,1.3fr) max-content;min-height:48px}}
+@media(max-width:600px){
+ .av-treemap-panel.av-portfolio-panel{padding:12px}
+ .av-portfolio-panel .av-map-controls{margin-top:4px}
+ .av-portfolio-panel .av-modes{margin-bottom:2px}
+ .av-portfolio .av-legend{row-gap:4px}
+ .av-portfolio-row.av-tile{grid-template-columns:minmax(0,1fr) max-content;grid-template-areas:"label total" "bar bar";gap:5px 8px;min-height:56px;padding:8px 2px}
+ .av-portfolio-row .av-portfolio-label{grid-area:label;font-size:13px}
+ .av-portfolio-row .av-portfolio-total{grid-area:total;font-size:18px}
+ .av-portfolio-row .av-portfolio-track{grid-area:bar;height:17px}
+ .av-portfolio{margin-top:4px}
+}

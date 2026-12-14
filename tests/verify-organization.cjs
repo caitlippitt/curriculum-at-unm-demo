@@ -68,15 +68,15 @@ const expectedLabels=[...new Set(parents.filter(record=>record.campus===campus&&
 const units=actual.children(as).flatMap(division=>actual.children(division));
 assert.deepEqual(units.map(unit=>unit.label).sort(),expectedLabels);
 assert.equal(units.length,34,'All 34 recorded A&S unit labels retain a confirmed placement');
-assert.deepEqual(Object.fromEntries(actual.children(as).map(division=>[division.label,actual.children(division).length])),{Humanities:15,'Social Sciences':11,'Natural Sciences':8},'The confirmed placements preserve the complete division rosters');
+assert.deepEqual(Object.fromEntries(actual.children(as).map(division=>[division.label,actual.children(division).length])),{Humanities:13,'Social Sciences':13,'Natural Sciences':8},'The confirmed placements preserve the complete division rosters');
 assert(units.every(unit=>unit.mappingStatus!=='unconfirmed'),'The current A&S roster has no unresolved division placement');
 assert.equal(actual.find({campus,college:'College of Arts & Sciences',unit:'Geography & Environmental Studies'}).division,'social-sciences');
 assert.equal(actual.find({campus,college:'College of Arts & Sciences',unit:'Psychology'}).division,'natural-sciences','Published UNM grouping takes precedence over a generic disciplinary assumption');
 const ownerConfirmed=[
  ['Anthropology','humanities'],
  ['Spanish & Portuguese','humanities'],
- ['Public Administration; Economics; Public Administration','humanities'],
- ['Public Administration; Sociology & Criminology; Public Administration','humanities'],
+ ['Public Administration; Economics; Public Administration','social-sciences'],
+ ['Public Administration; Sociology & Criminology; Public Administration','social-sciences'],
  ['Earth & Planetary Sciences','natural-sciences']
 ];
 for(const [department,division] of ownerConfirmed){

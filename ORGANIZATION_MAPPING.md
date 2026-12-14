@@ -26,13 +26,13 @@ On December 14, 2026, the project owner explicitly confirmed these placements fo
 | --- | --- |
 | Anthropology | Humanities |
 | Spanish & Portuguese | Humanities |
-| Public Administration; Economics; Public Administration | Humanities |
-| Public Administration; Sociology & Criminology; Public Administration | Humanities |
+| Public Administration; Economics; Public Administration | Social Sciences |
+| Public Administration; Sociology & Criminology; Public Administration | Social Sciences |
 | Earth & Planetary Sciences | Natural Sciences |
 
-These five placements carry the `owner-confirmed` status and their own dated confirmation source. The public portfolio roster retains its original provenance; the confirmed placements are not attributed to the roster's dean-oversight exceptions. Combined affiliations remain intact as recorded catalog units.
+The Public Administration placements incorporate the project owner's subsequent correction to Social Sciences on the same date. These five placements carry the `owner-confirmed` status and their own dated confirmation source. The public portfolio roster retains its original provenance; the confirmed placements are not attributed to the roster's dean-oversight exceptions. Combined affiliations remain intact as recorded catalog units.
 
-All 34 current A&S unit labels now have placements: 15 in Humanities, 11 in Social Sciences, and eight in Natural Sciences. The current A&S view therefore has no **Division not yet confirmed** group. The model retains that group for any future record without an explicit assignment, so new or unresolved records remain visible.
+All 34 current A&S unit labels now have placements: 13 in Humanities, 13 in Social Sciences, and eight in Natural Sciences. The current A&S view therefore has no **Division not yet confirmed** group. The model retains that group for any future record without an explicit assignment, so new or unresolved records remain visible.
 
 ## CEDAR relationship
 
@@ -44,4 +44,4 @@ This file is a small, source-backed Atlas navigation crosswalk. It does not chan
 
 The next data review should obtain an updated college division roster and reconcile it with the recorded project-owner confirmations. Each change should retain the source URL, source content date, review date, exact matching label, and the basis for the assignment. Unknown, published, and project-owner-confirmed relationships retain their separate provenance; an access date alone does not make an old source current.
 
-The data exports `version`, `reviewedOn`, a concise `note`, source records, and college mappings. Every assignment carries `sourceIds`, `sourceDate`, and `basis`; any explanatory text used by the interface is in `note`. The current version is `20261214-division-confirmation-7`, reviewed December 14, 2026.
+The data exports `version`, `reviewedOn`, a concise `note`, source records, and college mappings. Every assignment carries `sourceIds`, `sourceDate`, and `basis`; any explanatory text used by the interface is in `note`. The current version is `20261214-public-administration-8`, reviewed December 14, 2026.

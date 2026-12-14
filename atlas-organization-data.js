@@ -62,8 +62,8 @@
  const confirmedAssignments=[
   ['Anthropology','humanities'],
   ['Spanish & Portuguese','humanities'],
-  ['Public Administration; Economics; Public Administration','humanities'],
-  ['Public Administration; Sociology & Criminology; Public Administration','humanities'],
+  ['Public Administration; Economics; Public Administration','social-sciences'],
+  ['Public Administration; Sociology & Criminology; Public Administration','social-sciences'],
   ['Earth & Planetary Sciences','natural-sciences']
  ];
  for(const [department,division] of confirmedAssignments)assignments.push({
@@ -73,7 +73,7 @@
   note:'Placement confirmed by the project owner. Combined catalog affiliations retain their complete labels.'
  });
  return {
-  version:'20261214-division-confirmation-7',
+  version:'20261214-public-administration-8',
   reviewedOn:'2026-12-14',
   note:'A&S groupings combine the published July 2024 roster, explicit catalog unit labels, and five placements confirmed by the project owner on December 14, 2026.',
   sources:[
@@ -82,7 +82,7 @@
     title:'Atlas division placements confirmed by the project owner',
     url:'https://github.com/caitlippitt/curriculum-at-unm-demo/blob/main/ORGANIZATION_MAPPING.md#project-owner-confirmation',
     date:'2026-12-14',kind:'owner-confirmation',
-    note:'Confirms Humanities for Anthropology, Spanish & Portuguese, and both combined Public Administration affiliations; Natural Sciences for Earth & Planetary Sciences.'
+    note:'Confirms Humanities for Anthropology and Spanish & Portuguese; Social Sciences for both combined Public Administration affiliations; Natural Sciences for Earth & Planetary Sciences.'
    },
    {
     id:'unm-as-bylaws-2024',

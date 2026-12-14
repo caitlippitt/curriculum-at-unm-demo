@@ -253,6 +253,25 @@
       lines.push('## Saved responses outside the current selection', 'These responses are retained from another option or preparation stage. Check whether they apply before using them in the current proposal.', '');
       for (const [id, value] of hidden) lines.push('### ' + fields.get(id).label, value, '');
     }
+    // Project-level planning notes are distinct from responses entered for this proposal type.
+    // Include only recorded material and never present it as a verified Kuali form field.
+    const related=[
+      ['Proposed change',project.review?.change],
+      ['Student and curricular rationale',project.review?.rationale],
+      ['Consultation and affected units',project.review?.consultations],
+      ['Decisions to document',project.review?.decisions],
+      ['Next steps',project.review?.nextSteps]
+    ].filter(([,value])=>typeof value==='string'&&value.trim());
+    const unresolved=project.sourceBasis?.unresolved||[];
+    if(related.length||unresolved.length){
+      lines.push('## Supporting planning context (not Kuali form responses)','The following notes are retained separately from the proposal fields above. Confirm their accuracy, relevance and status before incorporating them into an official submission.','');
+      for(const [label,value] of related)lines.push('### '+label,value.trim(),'');
+      if(unresolved.length){
+        lines.push('### Published requirements requiring interpretation');
+        for(const condition of unresolved)lines.push('- '+(typeof condition==='string'?condition:condition.message||condition.text||'Unresolved source condition'));
+        lines.push('');
+      }
+    }
     lines.push('## Source and status note', D.note, D.institutionalScope, 'Guide sources:');
     const ids = new Set([t.source, 'flow', ...t.fields.map(f => f.source)]);
     for (const id of ids) { const s = D.sources[id]; if (s) lines.push('- ' + s.label + ' (' + s.date + '): ' + s.url); }

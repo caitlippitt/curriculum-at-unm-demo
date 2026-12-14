@@ -6,7 +6,7 @@ Independent faculty-facing workspace for prospective curricular planning, learni
 
 ## Five connected views
 
-The main navigation is **Home, Explore, Design, Collaborate and Review**. All five views use the same page frame, visible navigation and active-project context. The current interface release is `20261214-campus-labels-1`; its footer reads “Interface updated December 14, 2026.” Use the stable site root, without a release query in the entry URL.
+The main navigation is **Home, Explore, Design, Collaborate and Review**. All five views use the same page frame and visible navigation. Project setup, saved-project status and file controls appear only in Design. The current interface release is `20261214-design-project-1`; its footer reads “Interface updated December 14, 2026.” Use the stable site root, without a release query in the entry URL.
 
 - **Home** opens with the proportional credential landscape and one program search. Curriculum over time appears at the bottom of Home. Additional campus, pathway and course-reference visuals are available within “More of the curricular landscape.”
 - **Explore** opens the searchable program directory directly. Academic-area and credential filters are optional; program names open published requirements inside the same application.
@@ -20,7 +20,7 @@ Campus names appear in navigation and scope controls rather than repeated page h
 
 ## One project, browser saving and portable files
 
-The project bar identifies the active curriculum and reports its save status. Validated edits save automatically to this site's `localStorage` in the current browser profile. Moving between native views does not require separate file handoffs, and the saved project can resume after reload using that browser storage. A failed or conflicting save is shown explicitly. Competing tabs require a deliberate choice of the saved or open version; Atlas does not silently merge concurrent work.
+In Design, the project panel identifies the active curriculum and reports its save status. Project options, opening saved work, downloading the complete project, and starting a new project are available there. The other pages do not repeat this panel; their work remains connected to the same saved project. Validated edits save automatically to this site's `localStorage` in the current browser profile. Moving between native views does not require separate file handoffs, and the saved project can resume after reload using that browser storage. A failed or conflicting save still displays an alert with a link to Design for resolution. Competing tabs require a deliberate choice of the saved or open version; Atlas does not silently merge concurrent work.
 
 This is a project shared across views, not a cloud-synced account or multiuser editing service. Browser profiles, devices and site origins have separate local storage, and clearing site data removes that local saved copy. **Project options → Download project** creates one restorable JSON file containing the baseline, degree draft, mapping, rotation/resources, workbench and evidence records, connection context, source provenance and review work. Use **Project options → Open saved work** to reopen it or move work to another browser. A malformed or unsupported import is rejected before replacement.
 

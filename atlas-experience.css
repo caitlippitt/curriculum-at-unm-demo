@@ -13,7 +13,7 @@ html[data-atlas-hub="true"] .atlas-nav button{padding:10px 17px;min-height:44px}
 .atlas-project-actions{gap:7px}
 .atlas-project-actions button{font-size:14px}
 .atlas-project-options[open]>div{padding:8px 0}
-.atlas-project-bar .atlas-project-notice[hidden]{display:none}
+.atlas-project-notice[hidden]{display:none}
 html[data-atlas-hub="true"] main{padding-top:16px}
 #hub-home>.atlas-dashboard-home{border:0;border-radius:0;background:transparent;padding:0}
 .atlas-home-lead{margin:0 0 16px}
@@ -223,6 +223,7 @@ html[data-atlas-hub="true"] .atlas-simple .atlas-brand>p:not(.atlas-brand-title)
 .atlas-simple #hub-nav button[aria-current="page"]::before{display:none}
 .atlas-simple #hub-nav button:hover{background:#f1f6f2}
 .atlas-simple .atlas-project-bar{max-width:1280px;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:8px 20px;padding:9px 24px;background:#f0f5f0;border-bottom:1px solid #d6e0d8}
+.atlas-simple #hub-plan .atlas-project-bar{max-width:100%;margin:0 0 20px;border:1px solid #d6e0d8;border-radius:8px}
 .atlas-simple .atlas-project-context{min-width:0}
 .atlas-simple .atlas-project-context strong{font-size:14px;line-height:1.35}
 .atlas-simple .atlas-project-context small{font-size:12px;line-height:1.4}

@@ -204,6 +204,15 @@ async function run(){
  assert.equal(await evaluate('document.getElementById("publicQ").value'),'Geography');
  assert.equal(await evaluate('document.getElementById("publicCampus").value'),'Main + North Campus');
  assert(await evaluate('document.querySelectorAll("#publicResults .public-record").length>0'));
+ await set('publicCourseCode','GEOG 381L','input');await click('publicCourseFind');
+ assert(await evaluate('(()=>{const n=document.getElementById("publicCourseResults");return !n.hidden&&n.textContent.includes("GEOG 381L")&&n.querySelectorAll(".atlas-course-match").length>0;})()'),'Exact code lookup finds published program references');
+ assert(await evaluate('[...document.querySelectorAll("#publicCourseResults .atlas-course-match a")].every(a=>a.getAttribute("href").startsWith("?program="))'),'Course references open their source program requirements');
+ await set('publicCourseCode','GEOG 99999','input');await click('publicCourseFind');
+ assert((await text('publicCourseResults')).includes('does not establish'),'Uncaptured code is not described as an absent course');
+ await set('publicCourseCode','GEOG 381L','input');await click('publicCourseFind');
+ await set('publicSortOrder','credential','change');
+ assert(await evaluate('document.querySelectorAll("#publicResults .public-record").length>0'),'Sorted directory preserves actual matches');
+ assert(await evaluate('document.querySelector("#publicContext .atlas-scope-crumbs")!==null'),'Explore shows the selected catalog scope');
  await set('publicLevel','Undergraduate degrees');
  const geo=await evaluate('window.AtlasProgramDirectory.find(r=>r.id==="868266ab8d980aa6")');
  assert(geo&&geo.direct&&geo.catalog==='https://catalog.unm.edu/#/programs/rJxaQlQci5');

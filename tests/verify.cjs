@@ -521,7 +521,7 @@ console.log('Persistent baseline/proposal comparison and explicit change review 
   const tag=html.match(new RegExp('<details\\b[^>]*\\bid="'+id+'"[^>]*>'))?.[0];assert(tag,'Optional content has a native disclosure: '+id);assert(!/\bopen(?:\s|=|>)/.test(tag),'Optional content starts closed: '+id);
  }
  assert(explore.includes('id="publicQ"')&&explore.includes('id="publicResults"'),'Explore contains the actual searchable program directory');
- assert(html.includes('id="atlas-release" data-release="20261214-pedagogy-studio-4"')&&html.includes('Interface updated December 14, 2026'),'The visible release marker identifies the tested interface');
+ assert(html.includes('id="atlas-release" data-release="20261214-project-footer-5"')&&html.includes('Interface updated December 14, 2026'),'The visible release marker identifies the tested interface');
  for(const path of ['design-workbench.html','degree-design.html','curriculum-map.html','rotation-feasibility.html','project-review.html','evidence-note.html'])assert(!home.includes('href="'+path+'"'),'Home opens a work area rather than an earlier worksheet: '+path);
  assert(home.includes('href="landscape.html"'),'The static homepage retains a usable exploration link');
  assert.deepEqual([...nav.matchAll(/<button[^>]*>([^<]+)<\/button>/g)].map(m=>m[1]),['Home','Explore','Design','Collaborate','Review']);

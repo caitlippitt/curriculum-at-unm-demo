@@ -42,7 +42,6 @@
     const n = $('pg-message'); if (n) { n.textContent = text; n.hidden = !text; n.classList.toggle('pg-error', error); }
   }
   function saveStatus(status = P.status()) {
-    const n = $('pg-save-status'); if (n) { n.textContent = status.message; n.dataset.state = status.state; }
     if (previewOpen && $('pg-preview-text')) $('pg-preview-text').value = previewText();
     const s = studioState();
     for (const section of s.studio.sections) {
@@ -215,9 +214,8 @@
     const toolbar = el('div', undefined, 'pg-toolbar'), toggle = button('Review draft', 'pg-preview-toggle', showPreview);
     toggle.setAttribute('aria-controls', 'pg-preview'); toggle.setAttribute('aria-expanded', String(previewOpen));
     toolbar.append(toggle);
-    const status = el('p', undefined, 'pg-save-status'); status.id = 'pg-save-status'; status.setAttribute('role', 'status');
     const msg = el('p', message, 'pg-message' + (messageError ? ' pg-error' : '')); msg.id = 'pg-message'; msg.setAttribute('role', 'status'); msg.hidden = !message;
-    intro.append(toolbar, status, msg); host.append(intro);
+    intro.append(toolbar, msg); host.append(intro);
     const layout = el('div', undefined, 'pg-studio'); layout.id = 'pg-studio';
     const nav = el('nav', undefined, 'pg-nav'); nav.id = 'pg-nav'; nav.setAttribute('aria-label', 'Proposal preparation sections');
     nav.append(el('p', 'Work on a section', 'pg-nav-label')); const links = el('div', undefined, 'pg-nav-links');

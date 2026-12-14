@@ -63,7 +63,7 @@ async function run(){
  await cmd('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
  await cmd('Emulation.setTouchEmulationEnabled',{enabled:true});
  await nav('index.html');
- const openingMap=await evaluate('(()=>{const m=document.querySelector("#av-treemap-panel .av-credential-treemap"),r=m?.getBoundingClientRect();return r?{top:r.top,bottom:r.bottom,width:r.width,height:r.height,viewport:innerHeight}:null;})()');
+ const openingMap=await evaluate('(()=>{const m=document.querySelector("#av-treemap-panel .av-home-proportions"),r=m?.getBoundingClientRect();return r?{top:r.top,bottom:r.bottom,width:r.width,height:r.height,viewport:innerHeight}:null;})()');
  assert(openingMap&&openingMap.width>200&&openingMap.height>100&&openingMap.top<openingMap.viewport-100,'The credential map is visible on the initial phone screen without a separate dashboard action');
  const tileTap=await evaluate('(()=>{const b=Array.from(document.querySelectorAll("#av-treemap-panel .av-tile")).find(b=>b.dataset.homeValue==="Undergraduate degrees");b.scrollIntoView({block:"center"});const r=b.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2,width:r.width,height:r.height,unobstructed:b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))};})()');
  assert(tileTap.width>=44&&tileTap.height>=44&&tileTap.unobstructed,'The opening map tile has a usable native touch target');
@@ -150,18 +150,15 @@ async function run(){
  await evaluate('history.back()');await until(()=>evaluate('!document.getElementById("hub-profiles").classList.contains("hidden")'),'Back restores native profile');
  console.log('UNIT PROFILE CHECK: current counts, filters, concentration search, exact evidence, missing-history state, branch-campus mobile layout and native program navigation passed.');
  await nav('index.html');await set('homeCampus','');
- assert(await reveal('av-campus-panel'),'Detailed campus charts remain reachable through the Home disclosure');
- await evaluate('document.querySelector("[data-av-action=tree][data-av-value=level]").click()');
- assert.equal(await evaluate('document.querySelectorAll("#av-treemap-panel .av-tile").length'),5);
- assert.equal(await evaluate('Array.from(document.querySelectorAll("#av-treemap-panel .av-tile")).reduce((n,b)=>n+Number(b.dataset.avCount),0)'),598);
- assert.equal(await evaluate('Array.from(document.querySelectorAll("#av-campus-panel .av-stack button")).reduce((n,b)=>n+Number(b.dataset.avCount),0)'),598);
+ assert(await reveal('av-campus-panel'),'Compact campus comparison is available');
+ assert.equal(await evaluate('document.querySelectorAll("#av-treemap-panel .av-home-credential").length'),6);
+ assert.equal(await evaluate('Array.from(document.querySelectorAll("#av-treemap-panel .av-home-credential")).reduce((n,b)=>n+Number(b.dataset.avCount),0)'),598);
+ assert.equal(await evaluate('Array.from(document.querySelectorAll("#av-campus-panel .av-home-campus")).reduce((n,b)=>n+Number(b.querySelector("strong").textContent),0)'),598);
  assert(await evaluate('document.querySelector("#av-trend-panel svg")&&document.querySelector("#av-path-panel .av-path-root")&&document.querySelector("#av-connections-panel .av-matrix")'));
  await evaluate('document.querySelector("[data-av-action=tree][data-av-value=unit]").click()');
- assert.equal(await evaluate('Array.from(document.querySelectorAll("#av-treemap-panel .av-tile")).reduce((n,b)=>n+Number(b.dataset.avCount),0)'),598);
+ assert(await evaluate('document.querySelectorAll("#homePortfolio .av-home-area").length>10'),'Academic areas offer college and school labels');
+ assert(await evaluate('[...document.querySelectorAll("#homePortfolio .av-home-area")].every(b=>!b.textContent.includes("Interdepartmental")&&!b.textContent.includes(";"))'),'Compound affiliations do not appear in first-level academic-area labels');
  await evaluate('document.querySelector("[data-av-action=tree][data-av-value=level]").click()');
- await evaluate('document.querySelector("[data-av-action=campus-mode][data-av-value=percent]").click()');
- assert(await evaluate('Array.from(document.querySelectorAll(".av-stack")).every(s=>Math.abs(Array.from(s.children).reduce((n,b)=>n+parseFloat(b.style.width),0)-100)<.001)'));
- await evaluate('document.querySelector("[data-av-action=campus-mode][data-av-value=count]").click()');
  await evaluate('document.querySelector("[data-av-action=path][data-av-value=dual]").click()');
  assert.equal(await evaluate('document.querySelectorAll("#av-path-panel .av-path-list li").length'),18);
  await evaluate('document.querySelector("[data-av-action=path][data-av-value=shared]").click()');
@@ -169,23 +166,24 @@ async function run(){
  assert(await evaluate('Array.from(document.querySelectorAll(".av-heat-cell")).some(b=>Number(b.dataset.avCount)>0)'));
  await evaluate('document.querySelector("#hub-nav [data-hub=collaboration]").click()');
  await until(()=>evaluate('!document.getElementById("hub-collaboration").classList.contains("hidden")'),'Collaborate opens the moved matrix');
+ assert(await evaluate('document.getElementById("av-path-panel").closest("#hub-collaboration")!==null'),'Degree pathway details live in Collaborate');
  await evaluate('Array.from(document.querySelectorAll(".av-heat-cell")).find(b=>Number(b.dataset.avCount)>0).click()');
  assert(await evaluate('document.querySelectorAll(".av-reference-lists a").length>0'));
  await evaluate('document.querySelector("#hub-nav [data-hub=home]").click()');
  await until(()=>evaluate('!document.getElementById("hub-home").classList.contains("hidden")'),'Home returns after matrix exploration');
- await evaluate('Array.from(document.querySelectorAll("#av-treemap-panel .av-tile")).find(b=>b.dataset.homeValue==="Undergraduate degrees").click()');
- await until(()=>evaluate('location.hash==="#view=explore"'),'treemap opens exact degree subset');
+ await evaluate('Array.from(document.querySelectorAll("#av-treemap-panel .av-home-credential")).find(b=>b.dataset.homeValue==="Undergraduate degrees").click()');
+ await until(()=>evaluate('location.hash==="#view=explore"'),'credential category opens exact degree subset');
  assert.equal(await evaluate('Number(document.querySelector("#publicStats .public-stat strong").textContent.replace(/,/g,""))'),163);
  await nav('index.html');await set('homeCampus','UNM-Los Alamos');
- assert.equal(await evaluate('Array.from(document.querySelectorAll("#av-treemap-panel .av-tile")).reduce((n,b)=>n+Number(b.dataset.avCount),0)'),27);
+ assert.equal(await evaluate('Array.from(document.querySelectorAll("#av-treemap-panel .av-home-credential")).reduce((n,b)=>n+Number(b.dataset.avCount),0)'),27);
  await nav('index.html');await set('homeCampus','');
- assert.equal(await evaluate('document.querySelectorAll("#hub-home #homeMetrics,#hub-home #homeSummary,#hub-home #homeChartStatus,#hub-home .atlas-overview-details,#hub-home .atlas-data-note,#hub-home .atlas-support-links").length'),0,'The supplementary counts, data note, status and link row are absent from Home');
+ assert.equal(await evaluate('document.querySelectorAll("#hub-home #homeMetrics,#hub-home #homeSummary,#hub-home #homeChartStatus,#hub-home .atlas-overview-details,#hub-home .atlas-data-note,#hub-home .atlas-support-links").length'),0,'Supplementary widgets remain absent from Home');
  await evaluate('document.querySelector("#av-treemap-panel [data-av-action=tree][data-av-value=level]").click()');
- assert(await evaluate('(()=>{const records=window.AtlasProgramHierarchy.build(window.AtlasProgramDirectory).parents,tiles=[...document.querySelectorAll("#av-treemap-panel .av-tile[data-home-key=level]")];return tiles.length===5&&tiles.every(b=>Number(b.dataset.avCount)===records.filter(r=>r.level===b.dataset.homeValue).length);})()'),'Retained credential tiles show the exact parent-record counts');
+ assert(await evaluate('(()=>{const records=window.AtlasProgramHierarchy.build(window.AtlasProgramDirectory).parents,tiles=[...document.querySelectorAll("#av-treemap-panel .av-home-credential")];return tiles.length===6&&tiles.every(b=>Number(b.dataset.avCount)===records.filter(r=>b.dataset.homeKey==="award"?r.award===b.dataset.homeValue:r.level===b.dataset.homeValue).length);})()'),'Six categories retain exact parent counts');
  for(const campus of ['UNM-Valencia','UNM-Taos']){
   await nav('index.html');await set('homeCampus',campus);
   await evaluate('document.querySelector("#av-treemap-panel [data-av-action=tree][data-av-value=level]").click()');
-  const selector='#av-treemap-panel .av-tile[data-home-key="level"]';
+  const selector='#av-treemap-panel .av-home-credential:not([data-av-count="0"])';
   const choice=await evaluate('document.querySelector('+JSON.stringify(selector)+').dataset.homeValue');
   const count=await evaluate('Number(document.querySelector('+JSON.stringify(selector)+').dataset.avCount)');
   await evaluate('document.querySelector('+JSON.stringify(selector)+').click()');
@@ -193,6 +191,13 @@ async function run(){
   assert.equal(await evaluate('document.getElementById("publicCampus").value'),campus);
   assert.equal(await evaluate('document.getElementById("publicLevel").value'),choice);
   assert.equal(await evaluate('Number(document.querySelector("#publicStats .public-stat strong").textContent.replace(/,/g,""))'),count);
+ }
+ await nav('index.html');await set('homeCampus','Main + North Campus');
+ for(const [name,n] of [['Shared Credit',27],['Dual Degree',18]]){
+  await evaluate('document.querySelector(\'#av-treemap-panel .av-home-credential[data-home-value="'+name+'"]\').click()');
+  await until(()=>evaluate('location.hash==="#view=explore"'),'Specific pathway catalog filter');
+  assert.equal(await evaluate('Number(document.querySelector("#publicStats .public-stat strong").textContent.replace(/,/g,""))'),n);
+  await nav('index.html');await set('homeCampus','Main + North Campus');
  }
  await nav('index.html');await set('homeCampus','Main + North Campus');await set('hubSearch','Geography','input');await click('hubSearchGo');
  await until(()=>evaluate('location.hash==="#view=explore"'),'dashboard search');
@@ -279,7 +284,7 @@ async function run(){
   const visibleWorksheets=view=>evaluate('Array.from(document.querySelectorAll('+JSON.stringify('#hub-'+view+' a[href]')+')).filter(a=>a.checkVisibility({checkVisibilityCSS:true,checkOpacity:true})&&'+JSON.stringify(legacyPaths)+'.includes(a.getAttribute("href").split(/[?#]/)[0])).map(a=>a.getAttribute("href"))');
   await nav('index.html');
   assert.deepEqual(await evaluate('Array.from(document.querySelectorAll("#hub-nav [data-hub]")).map(b=>b.dataset.hub)'),['home','explore','plan','collaboration','reviewers']);
-  assert(await evaluate('document.querySelectorAll(".atlas-home-pathways").length===0&&!document.getElementById("home-more").open'),'Home keeps one primary navigation and its additional landscape tools closed');
+  assert(await evaluate('document.querySelectorAll(".atlas-home-pathways").length===0&&!document.querySelector("#hub-home #av-path-panel")'),'Home keeps one primary navigation and its additional landscape tools closed');
   assert.deepEqual(await evaluate('Array.from(document.querySelectorAll("footer button[data-hub],footer a[href]")).map(a=>a.dataset.hub||a.getAttribute("href"))'),['sources'],'One About and help action replaces the footer resource menu');
   assert.equal(await evaluate('document.getElementById("atlas-release").dataset.release'),'20261214-home-focus-1','The working interface identifies its release');
   assert(await evaluate('document.getElementById("earlier-atlas-tools").closest("#hub-resources")&&!document.getElementById("earlier-atlas-tools").open'),'Earlier worksheets are grouped in an optional Resources disclosure');

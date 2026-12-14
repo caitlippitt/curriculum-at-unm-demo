@@ -404,7 +404,7 @@ async function run(){
 
  // Retain the explicit Collaborate route as well as the new evidence links.
  stage('Native visual routes preserve the working project');
- await main('home');
+ await main('collaboration');await reveal('#collab-course-map');
  const link=await browser(()=>document.getElementById('homeConnectionOpen').href),targetUrl=new URL(link),focusId=targetUrl.searchParams.get('connectionsFor');
  assert.equal(focusId,'868266ab8d980aa6','The explicit Collaborate link identifies the focus curriculum');
  await click('#homeConnectionOpen',true);await until(()=>visible('hub-collaboration'),'the connection explorer opens Collaborate');

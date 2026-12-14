@@ -85,8 +85,13 @@ async function run(){
   assert(await browser((key,next)=>{const node=document.getElementById(key);node.focus();node.value=String(next);if(node.value!==String(next))throw Error('Control rejected value: '+key);node.dispatchEvent(new Event('input',{bubbles:true}));return document.activeElement===node&&document.getElementById(key)===node;},id,value),'Typing preserves the focused control: '+id);
  }
  async function ready(){await until(()=>evaluate('document.readyState==="complete"&&document.documentElement.dataset.atlasHub==="true"&&window.AtlasShell?.ready===true&&!!window.AtlasProject'),'native Atlas shell ready',30000);}
+ async function enter(selector){
+  assert(await browser(s=>{const node=document.querySelector(s);if(!node||node.disabled||!node.checkVisibility({checkVisibilityCSS:true,checkOpacity:true}))return false;node.scrollIntoView({block:'center'});node.focus();return document.activeElement===node;},selector),'The visible control receives keyboard focus: '+selector);
+  await cmd('Input.dispatchKeyEvent',{type:'keyDown',key:'Enter',code:'Enter',windowsVirtualKeyCode:13,nativeVirtualKeyCode:13,text:'\r',unmodifiedText:'\r'});
+  await cmd('Input.dispatchKeyEvent',{type:'keyUp',key:'Enter',code:'Enter',windowsVirtualKeyCode:13,nativeVirtualKeyCode:13});
+ }
  async function main(view){
-  await browser(name=>{const button=document.querySelector('#hub-nav button[data-hub="'+name+'"]');if(!button)throw Error('Missing primary navigation '+name);button.click();},view);
+  await enter('#hub-nav button[data-hub="'+view+'"]');
   await until(()=>visible('hub-'+view),'visible primary view '+view);
  }
  async function route(view,params={}){
@@ -108,15 +113,28 @@ async function run(){
   await until(()=>fs.existsSync(dest)&&fs.statSync(dest).size>0&&!fs.existsSync(dest+'.crdownload'),'complete project download');return JSON.parse(fs.readFileSync(dest,'utf8'));
  }
  const bs='868266ab8d980aa6';
- await cmd('Page.navigate',{url:origin+'/index.html?program='+bs+'#view=program'});await ready();
+ // Enter through the same clean URL and visible navigation used by a new faculty visitor.
+ await cmd('Page.navigate',{url:origin+'/'});await ready();
+ assert(await visible('hub-home'),'The clean canonical entry displays Home');
+ assert.equal(await evaluate('location.search'),'','The normal entry needs no cache-busting query');
+ assert.equal(await browser(()=>document.getElementById('atlas-release')?.dataset.release),'20261213-five-views-1','The rendered interface identifies the expected release');
+ const fresh=await project();assert.equal(fresh.baseline,null);assert.equal(fresh.programId,'');
+ await main('explore');
+ assert(await browser(()=>document.getElementById('publicQ')?.closest('#hub-explore')&&document.getElementById('publicQ').checkVisibility({checkVisibilityCSS:true,checkOpacity:true})),'Explore opens the usable program directory directly');
+ await browser(()=>document.getElementById('publicQ').focus());await cmd('Input.insertText',{text:'Geography'});
+ const titleSelector='#publicResults h3 a[href="?program='+bs+'#view=program"]';
+ await until(()=>browser(s=>document.querySelector(s)?.checkVisibility({checkVisibilityCSS:true,checkOpacity:true}),titleSelector),'the visible search returns Geography B.S.');
+ await enter(titleSelector);
  await until(()=>visible('catalog-start'),'native published program start action');
  await until(()=>browser(()=>!document.getElementById('catalog-start').disabled&&document.getElementById('catalog-body').textContent.trim().length>40),'published requirements loaded and available for design');
  assert(await visible('hub-program'),'Requirements are rendered in the hub');
+ assert.equal(await browser(()=>document.querySelector('#hub-nav [aria-current="page"]')?.dataset.hub),'explore','Published requirements keep Explore as their primary parent');
+ assert.deepEqual(await project(),fresh,'Reading published requirements has not chosen or changed the working project');
  assert.equal(await evaluate('document.querySelectorAll("iframe").length'),0,'Native hub has no nested Atlas iframe');
- const documentEpoch=await evaluate('performance.timeOrigin');
- await click('catalog-start');
+ let documentEpoch=await evaluate('performance.timeOrigin');
+ await enter('#catalog-start');
  await until(()=>evaluate('window.AtlasProject.get().programId==='+JSON.stringify(bs)+'&&!!window.AtlasProject.get().degree&&!!window.AtlasProject.get().baseline'),'catalog curriculum becomes an editable project',30000);
- await until(()=>visible('degree-program'),'Design editor opened');
+ await until(()=>visible('hub-plan'),'Design opens with the selected catalog curriculum');
  const started=await project();assert.equal(started.catalogEdition,'2026–2027');assert.equal(started.programId,bs);
  assert(started.sourceSnapshot&&Object.keys(started.sourceBasis).length,'Published source provenance accompanies the baseline');
  const originalBaseline=started.baseline,sourceSnapshot=started.sourceSnapshot,sourceBasis=started.sourceBasis;
@@ -152,6 +170,29 @@ async function run(){
  const review={change:'Revise the field-course pathway.',rationale:'Make the progression visible.',consultations:'Discuss the shared course with its academic unit.',decisions:'Confirm the proposed credit value.',nextSteps:'Bring the draft to the faculty meeting.'};
  for(const [key,value] of Object.entries(review))await set('review-'+key,value);
  await until(async()=>{const p=await project();return Object.entries(review).every(([key,value])=>p.review[key]===value);},'review notes saved with the curriculum');
+ await saved();const fiveViewProject=await project();
+ await main('home');
+ assert.deepEqual(await project(),fiveViewProject,'Returning Home retains the source, baseline, draft, selected relationship and review notes');
+ const beforeEntryChecks=await evaluate('performance.timeOrigin');
+ assert.equal(beforeEntryChecks,documentEpoch,'The five-view journey stays in one native document');
+ // Cait's actual shared entry must identify the same current interface as the clean URL.
+ const sharedEntry=origin+'/?v=20261213-visual-2-release#view=home';
+ await cmd('Page.navigate',{url:sharedEntry});
+ await until(()=>browser((url,previous)=>location.href===url&&performance.timeOrigin!==previous&&document.readyState==='complete',sharedEntry,beforeEntryChecks),'the actual shared URL loads a new document');await ready();
+ assert.equal(await evaluate('location.href'),sharedEntry);
+ assert(await visible('hub-home'),'The previously supplied visual-2 URL opens the current Home');
+ assert.equal(await browser(()=>document.getElementById('atlas-release')?.dataset.release),'20261213-five-views-1');
+ assert.deepEqual(await project(),fiveViewProject,'The actual shared entry retains the complete saved project');
+ const beforeCleanReload=await evaluate('performance.timeOrigin');
+ const cleanEntry=origin+'/';await cmd('Page.navigate',{url:cleanEntry});
+ await until(()=>browser((url,previous)=>location.href===url&&performance.timeOrigin!==previous&&document.readyState==='complete',cleanEntry,beforeCleanReload),'clean canonical URL starts a new document');await ready();
+ assert.equal(await evaluate('location.href'),cleanEntry);
+ assert(await visible('hub-home'),'The clean entry resumes through Home');
+ assert.equal(await evaluate('location.search'),'');
+ assert.equal(await browser(()=>document.getElementById('atlas-release')?.dataset.release),'20261213-five-views-1');
+ assert.deepEqual(await project(),fiveViewProject,'The clean canonical entry resumes the complete saved project');
+ await saved();
+ documentEpoch=await evaluate('performance.timeOrigin');
  await route('mapping');await until(()=>visible('map-add-outcome'),'learning map loaded');
  await until(async()=>!!(await project()).mapping,'learning map attached to the project');
  assert.deepEqual((await project()).mapping.degreeContext,editedDegree,'Learning map starts from the active draft');

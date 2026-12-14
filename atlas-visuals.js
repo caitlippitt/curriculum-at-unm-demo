@@ -6,7 +6,7 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const fmt=n=>n.toLocaleString('en-US'), pct=(n,t)=>t?100*n/t:0,round=n=>Number(n.toFixed(5));
 const glyphs={compass:'<circle cx="12" cy="12" r="9"/><path d="m16 8-2.5 5.5L8 16l2.5-5.5L16 8Z"/>',layers:'<path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5"/>',network:'<circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="19" r="2.5"/><circle cx="19" cy="19" r="2.5"/><path d="M11 7.5 6 16.5m7-9 5 9m-10.5 2.5h9"/>',check:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2m-6 8 2 2 4-4m-6 7h6"/>'};
 const icon=name=>'<svg class="atlas-work-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">'+glyphs[name]+'</svg>';
-const state={tree:'unit',campusMode:'count',trend:'all',path:'shared',pair:[],code:null};
+const state={tree:'level',campusMode:'count',trend:'all',path:'shared',pair:[],code:null};
 let all=[],rows=[],hierarchy=null,campus='',groups=[],bound=false,openDirectory=null;
 let stopTreeWatch=()=>{},stopMatrixWatch=()=>{};
 function watchSize(node,update){update();if(root.ResizeObserver){const observer=new root.ResizeObserver(update);observer.observe(node);return ()=>observer.disconnect();}root.addEventListener('resize',update);root.addEventListener('atlas:view',update);return ()=>{root.removeEventListener('resize',update);root.removeEventListener('atlas:view',update);};}

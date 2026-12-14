@@ -28,7 +28,7 @@
    else {move(d,root.querySelector('label[for="evidence-output"]'));move(d,$('evidence-output'));}
   }
   if(view==='plan'){
-   for(const note of root.querySelectorAll('.degree-save-note, #degree-save-note'))note.textContent='Your degree draft and published baseline stay in the active project. Check the save status above; use Download project to keep all planning views together or resume on another device. The degree worksheet download below is an optional copy of this part of the project.';
+   for(const note of root.querySelectorAll('.degree-save-note, #degree-save-note'))note.textContent='Drafts save automatically in this browser. Download project in Project options keeps the full project; the worksheet below contains only the degree draft.';
    if($('degree-save'))$('degree-save').textContent='Download degree worksheet (.json)';
   }
   if(view==='mapping'){

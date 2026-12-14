@@ -116,7 +116,7 @@
   function design(v,p){
    const out=el('section',null,'pv-design');out.setAttribute('aria-label','Visual degree pathway');
    const head=v.candidateOnly?heading('CURRICULUM STARTING POINT',p.sourceBasis?.records?.length?'Start from the published curriculum.':'Begin with the recorded candidates.','Review the source, choose the courses, then shape the student pathway.'):heading('DEGREE PATHWAY','See the degree take shape.','Course placements and credit totals follow your working draft. Select an entry to edit it.');
-   head.append(routeButton('Learning alignment','mapping'));out.append(head);
+   out.append(head);
    if(!v.hasDegree||!v.scenario.courses.length){
     const empty=el('div',null,'pv-empty');empty.append(el('h4','Start with a curriculum, then build its pathway.'),el('p','Your course selections, term placements and credit balance will appear here as the draft develops.'));
     const rail=el('div',null,'pv-empty-rail');for(const text of ['Foundations','Development','Advanced study','Culminating learning'])rail.append(el('span',text));empty.append(rail,routeButton('Choose published requirements',p.programId?'program':'workspace'));out.append(empty);return out;
@@ -138,7 +138,7 @@
     const optional=disclosure('candidates','Unselected candidates · '+v.candidates.length);optional.classList.add('pv-candidates');optional.append(el('p','These entries remain outside the selected-credit totals. Review the published requirement and choice rules before selecting an entry.','pv-note'));
     if(v.candidates.length){const list=el('div',null,'pv-candidate-grid');for(const c of v.candidates)list.append(chip(c));optional.append(list);}else optional.append(el('p','No unselected candidates are recorded.','pv-note'));out.append(optional);
    }
-   const foot=el('div',null,'pv-design-footer'),checks=editButton(v.analysis.conflicts+' conflicts · '+v.analysis.reviews+' review items','degree-issues');foot.append(checks,routeButton('Test rotation & resources','rotation'));
+   const foot=el('div',null,'pv-design-footer'),checks=editButton(v.analysis.conflicts+' conflicts · '+v.analysis.reviews+' review items','degree-issues');foot.append(checks);
    out.append(foot,el('p','Credit totals use the degree checks. Duplicate identities and extra enrollments with unresolved repeat-credit rules are excluded as specified in those checks. Course cards show the placements you entered.','pv-note'));
    if(v.sourceConditions)out.append(el('p',v.sourceConditions+' published requirement conditions still need interpretation. The original source remains available in Saved published requirements.','pv-source-note'));
    return out;
@@ -149,18 +149,18 @@
   }
   function deltaBar(label,known,unknown,max,kind){const row=el('div',null,'pv-delta-bar pv-delta-'+kind),track=el('span',null,'pv-delta-track'),fill=el('i'),value=el('strong',fmt(known)+' cr');fill.style.width=(known/max*100)+'%';track.append(fill);track.setAttribute('aria-hidden','true');if(unknown)value.append(el('small',unknown+' unknown'));row.append(el('span',label,'pv-delta-label'),track,value);return row;}
   function review(v,p){
-   const out=el('div',null,'pv-review');out.append(projectMap(v));
+   const out=el('div',null,'pv-review'),recorded=disclosure('recorded-work','Recorded planning work');recorded.id='review-recorded-work';recorded.classList.add('atlas-secondary');recorded.append(projectMap(v));
    const box=el('section',null,'pv-change-overview');box.append(heading('BASELINE → WORKING DRAFT','Make the proposed changes visible.','Compare the saved starting draft with the current selections and rules.'));
-   if(!v.hasDegree||!p.baseline){const empty=el('div',null,'pv-empty');empty.append(el('p','A saved baseline and a working draft are needed to visualize changes.'),routeButton('Open degree design','plan'));box.append(empty);out.append(box);return out;}
+   if(!v.hasDegree||!p.baseline){const empty=el('div',null,'pv-empty');empty.append(el('p','A saved baseline and a working draft are needed to visualize changes.'),routeButton('Open degree design','plan'));box.append(empty);out.append(box,recorded);return out;}
    const b=v.baselineAnalysis,a=v.analysis,compare=el('div',null,'pv-comparison-cards');
    for(const [label,number,note,cls] of [[v.sourceLabel,b.total.known,b.total.unknown+' unknown credit values','pv-baseline'],['Working draft',a.total.known,a.total.unknown+' unknown credit values','pv-proposal']]){const c=el('div',null,'pv-comparison-card '+cls);c.append(el('p',label),el('strong',fmt(number)),el('span','known selected credits'),el('small',note));compare.append(c);}box.append(compare);
    const counts=el('div',null,'pv-change-counts');for(const c of v.changeCounts){const n=el('div',null,'pv-change-count');n.append(el('strong',String(c.count)),el('span',c.name==='Review identity'?'Identity checks':c.name));counts.append(n);}box.append(counts,el('p','Counts refer to recorded course entries, requirement groups, scope rules and calendar changes. They are not program approvals or course equivalencies.','pv-note'));
    const stages=el('div',null,'pv-stage-comparison'),max=Math.max(1,...a.stageRows.map(r=>r.known),...b.stageRows.map(r=>r.known));
    for(const [i,r] of a.stageRows.entries()){const left=b.stageRows[i];if(!r.count&&!left.count)continue;const row=el('div',null,'pv-stage-pair'),h=el('h4',r.stage);h.style.setProperty('--pv-stage',colors[i]);row.append(h,deltaBar('Baseline',left.known,left.unknown,max,'baseline'),deltaBar('Draft',r.known,r.unknown,max,'draft'));stages.append(row);}if(stages.children.length)box.append(el('h4','Selected credits by educational function'),stages);
    if(v.changes.length){const detail=disclosure('changes','Inspect '+v.changes.length+' recorded '+(v.changes.length===1?'difference':'differences'));const list=el('ul',null,'pv-change-list');for(const row of v.changes){const li=el('li'),badge=el('span',row.change,'pv-change-badge');li.append(badge,el('strong',row.identity),el('span',row.category));list.append(li);}detail.append(list);box.append(detail);}else box.append(el('p','No differences in the compared fields yet.','pv-no-changes'));
-   const actions=el('div',null,'pv-design-footer');actions.append(routeButton('Review the degree draft','plan'),routeButton('Document evidence','evidence'));box.append(actions);
+   const actions=el('div',null,'pv-design-footer');actions.append(routeButton('Review the degree draft','plan'));box.append(actions);
    if(v.sourceConditions)box.append(el('p',v.sourceConditions+' source requirement conditions remain identified for interpretation. A visual comparison does not resolve them.','pv-source-note'));
-   out.append(box);return out;
+   out.append(box,recorded);return out;
   }
   let project=P.get(),queued=false;
   const keys=new Map(),openDetails=new Map();

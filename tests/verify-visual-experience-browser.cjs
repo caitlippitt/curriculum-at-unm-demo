@@ -162,7 +162,7 @@ async function run(){
    if(headingStyle)assert.deepEqual(state.headingStyle,headingStyle,'Primary headings share typography at '+width+'px');else headingStyle=state.headingStyle;
    if(view!=='home')assert(state.title.startsWith(label+' |'),'The document title agrees with the current view');
    assert(state.details.every(d=>d.exists&&d.open===false),'Optional choices start closed in '+label+': '+JSON.stringify(state.details));
-   assert.deepEqual(state.release,{data:'20261214-division-confirmation-7',meta:'20261214-division-confirmation-7',text:'Interface updated December 14, 2026'},'The visible release and document metadata agree');
+   assert.deepEqual(state.release,{data:'20261214-public-administration-8',meta:'20261214-public-administration-8',text:'Interface updated December 14, 2026'},'The visible release and document metadata agree');
    const projectView=view==='plan'||view==='reviewers';
    assert.deepEqual(state.projectPanel,{count:1,visible:projectView,view:view==='reviewers'?'hub-reviewers':'hub-plan',footer:view==='reviewers'?'review-project-footer':'design-project-footer',last:true,afterContent:projectView?true:null},'One set of project controls follows the content at the bottom of Design or Review');
    assert.equal(state.notice,'');assert.equal(state.options,false);assert.equal(state.exportVisible,projectView,'The complete project download is directly available at the bottom of Design and Review');
@@ -525,7 +525,7 @@ async function run(){
  assert(await browser(()=>{const roster=document.getElementById('av-organization-roster');return !roster.classList.contains('av-org-scroll')&&roster.querySelectorAll('.av-org-tile').length===3&&roster.scrollHeight<=roster.clientHeight+1;}),'All three division tiles remain fully displayed without a nested roster scroller');
  await screenshot('collaborate-divisions-desktop.png','#av-connections-panel');
  await viewport(390,844,true);await screenshot('collaborate-divisions-mobile.png','#av-connections-panel');await noOverflow('A&S divisions on phone');await viewport(1280,900);
- const allUnitTiles=[],divisionUnitCounts={Humanities:15,'Social Sciences':11,'Natural Sciences':8},confirmedRoster={Humanities:['Anthropology','Spanish & Portuguese','Public Administration; Economics; Public Administration','Public Administration; Sociology & Criminology; Public Administration'],'Natural Sciences':['Earth & Planetary Sciences']};
+ const allUnitTiles=[],divisionUnitCounts={Humanities:13,'Social Sciences':13,'Natural Sciences':8},confirmedRoster={Humanities:['Anthropology','Spanish & Portuguese'],'Social Sciences':['Public Administration; Economics; Public Administration','Public Administration; Sociology & Criminology; Public Administration'],'Natural Sciences':['Earth & Planetary Sciences']};
  for(const division of divisions){
   await click(await orgSelector(division.id),true);await stable();
   assert.equal(await browser(()=>document.activeElement.id),'av-organization-title','Drilling into an organization focuses its heading');

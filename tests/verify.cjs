@@ -106,7 +106,10 @@ assert(atlasEvidence.note({evaluation:'Reassess after implementation'}).includes
 assert.equal(fs.readFileSync(root+'/EVIDENCE_NOTE_TEMPLATE.txt','utf8').trimEnd(),atlasEvidence.note({}).trimEnd());
 const atlasTaskPages={"evidence-guide.html":"Evidence guide","evidence-note.html":"Evidence &amp; decisions","design-workbench.html":"Faculty design workbench","unit-profiles.html":"Academic-unit profiles","requirements.html":"Shared course requirements","history.html":"Curriculum over time","landscape.html":"Curricular landscape","curriculum-map.html":"Curriculum mapping","rotation-feasibility.html":"Course rotation &amp; resources","degree-design.html":"Degree design &amp; pathways","project-review.html":"Planning summary","faculty-pilot.html":"Practice with Atlas","start-here.html":"Using Atlas"};
 for(const [path,title] of Object.entries(atlasTaskPages)){const page=fs.readFileSync(root+'/'+path,'utf8');assert(page.includes('<h1>'+title+'</h1>'),path);}
-assert(html.includes('Approval process')&&html.includes('Proposal examples'));
+const reviewApproval=html.match(/<section\b[^>]*\bid="review-approval"[\s\S]*?<\/section>/)?.[0];
+assert(reviewApproval&&/<select\b[^>]*\bid="hub-type"/.test(reviewApproval)&&reviewApproval.includes('id="hub-path-result"'),'Review provides the proposal selector and approval-route result');
+assert(reviewApproval.includes('href="https://unm.kuali.co/cm/"')&&reviewApproval.includes('href="https://registrar.unm.edu/faculty--staff-resources/index.html"'),'Review links to Kuali and official instructions');
+assert(/<input\b[^>]*\bid="examplesQ"/.test(html)&&/<div\b[^>]*\bid="examplesList"/.test(html),'Proposal examples retain their search and results controls');
 assert(fs.readFileSync(root+'/unit-profiles.html','utf8').includes('<h2>Course change impact</h2>'));
 console.log('Atlas task titles, evidence worksheet and route checks passed.');
 

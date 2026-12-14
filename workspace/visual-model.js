@@ -5,7 +5,7 @@ const VisualModel=(()=>{
  const MAIN='Main Campus',BRANCH_NAMES=['Gallup Campus','Los Alamos Campus','Taos Campus','Valencia Campus'],RIO='Health Sciences Center Branch Campus (Rio Rancho)',UNKNOWN='Not recorded';
  const MAIN_UNITS=['College of Arts & Sciences','College of Education & Human Sciences','College of Fine Arts','College of Nursing','College of Pharmacy','College of Population Health','College of University Libraries & Learning Sciences','Honors College','Ellis School of Business Leadership','School of Architecture & Planning','School of Engineering','School of Law','School of Medicine','School of Public Administration','University College'];
  const CROSS='Cross-unit affiliations',REQ='University-wide requirements',SPA='School of Public Administration';
- const campusLabel=c=>c===MAIN?'Main + North Campus':c===RIO?'Health Sciences Rio Rancho':c===UNKNOWN?'Campus not recorded':BRANCH_NAMES.includes(c)?'UNM-'+c.replace(' Campus',''):c;
+ const campusLabel=c=>c===MAIN?'Albuquerque':c===RIO?'Health Sciences Rio Rancho':c===UNKNOWN?'Campus not recorded':BRANCH_NAMES.includes(c)?'UNM-'+c.replace(' Campus',''):c;
  const sort=(a,b)=>a.localeCompare(b,undefined,{numeric:true});
  const family=r=>families.find(f=>f.cats.includes(r[11]))||families.at(-1);
  const uniq=a=>[...new Set(a)];

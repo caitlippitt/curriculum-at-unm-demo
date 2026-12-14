@@ -10,7 +10,7 @@
  const campuses=['Main + North Campus','UNM-Gallup','UNM-Los Alamos','UNM-Taos','UNM-Valencia'];
  const count=(a,key)=>{const m=new Map();for(const r of a){const k=key(r);m.set(k,(m.get(k)||0)+1);}return m;};
  const area=r=>r.unit.includes(';')?'Cross-unit affiliations':r.unit;
- const shortArea=s=>s.replace(/^College of /,'').replace(/^School of /,'').replace(/^The James and Gail Ellis School of Business Leadership$/,'Ellis Business').replace(/^Interdepartmental Shared Credit and Dual Degrees$/,'Interdepartmental pathways').replace(/^University Libraries & Learning Sciences$/,'Libraries & learning sciences').replace(/^Main \+ North Campus$/,'Main + North').replace(/^UNM-/,'');
+ const shortArea=s=>s.replace(/^College of /,'').replace(/^School of /,'').replace(/^The James and Gail Ellis School of Business Leadership$/,'Ellis Business').replace(/^Interdepartmental Shared Credit and Dual Degrees$/,'Interdepartmental pathways').replace(/^University Libraries & Learning Sciences$/,'Libraries & learning sciences').replace(/^Main \+ North Campus$/,'Albuquerque').replace(/^UNM-/,'');
  function categoryCounts(rows){const counts=count(rows,r=>r.level);return categories.map(c=>({...c,n:counts.get(c.key)||0}));}
  function campusComposition(rows){return campuses.map(campus=>{const scoped=rows.filter(r=>r.campus===campus);return {campus,n:scoped.length,parts:categoryCounts(scoped)};});}
  function portfolioComposition(rows){

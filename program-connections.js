@@ -9,7 +9,7 @@
   const label=p=>p.name.replace(/^(Bachelor of (?:Science|Arts)(?: in)?|Master of (?:Science|Arts)(?: in)?|Doctor of Philosophy(?: in)?)\s+/,'');
   const award=p=>({'Bachelor of Science':'B.S.','Bachelor of Arts':'B.A.'}[p.award]||p.award||p.level);
   const requirements=id=>'?program='+encodeURIComponent(id)+'#view=program';
-  for(const p of model.programs){const option=document.createElement('option');option.value=p.id;option.textContent=p.name+' · '+p.campus;select.append(option);}
+  for(const p of model.programs){const option=document.createElement('option');option.value=p.id;option.textContent=p.name+' · '+window.AtlasProgramHierarchy.campusLabel(p.campus);select.append(option);}
   function routeUrl(focus,selected){const url=new URL(window.location.href);url.searchParams.set('connectionsFor',focus);if(selected)url.searchParams.set('connection',selected);else url.searchParams.delete('connection');url.hash='view=collaboration';return url;}
   function writeRoute(){const url=routeUrl(focusId,selectedId);if(url.href!==window.location.href)window.history.pushState(null,'',url);window.dispatchEvent(new CustomEvent('atlas:connection',{detail:{programId:focusId,relatedId:selectedId}}));}
   function draw(){
@@ -52,7 +52,7 @@
     const focus=model.program(id);if(!focus){get('pcInvalid').hidden=false;focusId=model.defaultId;}else{get('pcInvalid').hidden=true;focusId=focus.id;}
     const p=model.program(focusId);select.value=focusId;connections=model.related(focusId);
     const disciplines=new Set(connections.filter(x=>x.kind==='discipline').map(x=>x.discipline));
-    get('pcContext').textContent='2026–27 catalog · '+p.campus+(disciplines.size?' · '+disciplines.size+' disciplinary connections':'');
+    get('pcContext').textContent='2026–27 catalog'+(disciplines.size?' · '+disciplines.size+' disciplinary connections':'');
     map.innerHTML='<svg class="pc-lines" aria-hidden="true"></svg><div class="pc-focus"><strong>'+escape(label(p))+'</strong><span>'+escape(award(p))+'</span></div>'+connections.map(item=>'<button class="pc-node" type="button" data-pc-program="'+escape(item.program.id)+'" aria-pressed="false" aria-controls="pcDetail"><strong>'+escape(label(item.program))+'</strong><span class="pc-award">'+escape(award(item.program))+'</span><span class="pc-basis">'+escape(item.label)+'</span></button>').join('');
     get('pcEmpty').hidden=!!connections.length;get('pcLegend').hidden=!connections.length;map.hidden=!connections.length;
     get('pcEmptyRequirements').href=requirements(focusId);

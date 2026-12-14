@@ -27,7 +27,7 @@ console.log('All 978 public requirement records, structured rule groups, and Geo
 
 const publicViewer=fs.readFileSync('workspace/public-requirements.js','utf8'),visualViewer=fs.readFileSync('workspace/visual-app.js','utf8');assert(!publicViewer.includes("+' cr'")&&!visualViewer.includes("+' cr'"));assert(!publicViewer.includes('structured summary from the December'));assert(fs.readFileSync('index.html','utf8').includes('About program requirements'));
 
-assert(html.includes('workspace.js?v=20261213-connections-1')&&html.includes('../index.html?v=20261212-4'));assert(fs.readFileSync('catalog-app.js','utf8').includes("'?program='+r.id+'#view=program'"));
+assert(html.includes('workspace.js?v=20261214-campus-labels-1')&&html.includes('../index.html?v=20261212-4'));assert(fs.readFileSync('catalog-app.js','utf8').includes("'?program='+r.id+'#view=program'"));
 assert(html.includes('id="selected-connections"')&&js.includes("connectionsFor='+encodeURIComponent(r.id)+'#view=collaboration'"),'Selected program has an identity-preserving connections route');
 
 const expectedFields=['Admissions Requirements','Certificate Requirements','Concentration Description','Concentration Required','Concentration Requirements','Degree Hours','Emphasis Hours','Emphasis Rules','Graduation Requirements','Minimum Major Hours','Minor Requirements','Program Description','Requirements'];
@@ -77,7 +77,7 @@ assert(!/<script\b[^>]*\ssrc="(?:\.\.\/program-directory-data\.js|public-require
 assert(defaultDocument.includes('href="../#view=explore"'),'A readable native fallback is available if redirection cannot run.');
 assert(defaultDocument.includes('../atlas-legacy-route.js?v=20261213-five-views-1'),'The entry requests the current redirect asset.');
 const archivedSources=[...html.matchAll(/data-atlas-standalone-src="([^"]+)"/g)].map(match=>match[1]);
-assert.deepEqual(archivedSources,['../program-directory-data.js','public-requirements.js?v=20261212-4','workspace.js?v=20261213-connections-1']);
+assert.deepEqual(archivedSources,['../program-directory-data.js','public-requirements.js?v=20261212-4','workspace.js?v=20261214-campus-labels-1']);
 let mounted=false,removed=false;const activated=[],fragment={};
 const standaloneDocument={
  getElementById:id=>id==='atlas-standalone-workspace'?{content:{cloneNode:deep=>{assert.equal(deep,true);return fragment;}},remove:()=>{removed=true;}}:id==='atlas-workspace-entry'?{replaceWith:node=>{assert.equal(node,fragment);mounted=true;}}:null,

@@ -70,7 +70,7 @@
     const refs=model.courseReferences(p.id),allRelated=model.exactRelated(p.id,{campus:p.campus});if(!refs.some(ref=>ref.code===selectedCourse))selectedCourse='';
     courseSelect.replaceChildren(new Option('All named courses ('+refs.length+')',''),...refs.map(ref=>new Option(ref.code+(ref.concentrationOnly?' · concentration only':''),ref.code)));courseSelect.value=selectedCourse;courseSelect.disabled=!refs.length;
     const project=window.AtlasProject?.get(),isProject=project?.programId===p.id,context=isProject?(project.concentrationId?'Your project’s parent curriculum':'Your project'):'Exploring '+shortName(p)+' · '+award(p);
-    get('homeConnectionContext').textContent=context+' · '+p.campus+' · 2026–2027 catalog · '+refs.length+' named course codes · '+allRelated.length+' other offerings with a shared reference';
+    get('homeConnectionContext').textContent=context+' · 2026–2027 catalog · '+refs.length+' named course codes · '+allRelated.length+' other offerings with a shared reference';
     get('homeConnectionOpen').href=connectionUrl(p.id);get('homeConnectionRequirements').href=requirementsUrl(p.id);
     map.classList.add('atlas-course-map');map.classList.remove('atlas-preview-empty');map.replaceChildren();delete map.dataset.mode;delete map.dataset.totalTargets;legend.replaceChildren();more.hidden=true;
     if(!refs.length){map.classList.add('atlas-preview-empty');map.append(el('strong',p.name),el('p','No exact named course codes are captured for this offering. Its published requirements and the disciplinary connection view remain available.'));return;}
@@ -87,7 +87,7 @@
   }
   function populate(preferred){
     const campus=get('homeCampus').value,options=model.programs.filter(p=>!campus||p.campus===campus);
-    if(lastCampus!==campus||!select.options.length){select.replaceChildren(...options.map(p=>new Option(p.name+(campus?'':' · '+p.campus),p.id)));lastCampus=campus;}
+    if(lastCampus!==campus||!select.options.length){select.replaceChildren(...options.map(p=>new Option(p.name+(campus?'':' · '+window.AtlasProgramHierarchy.campusLabel(p.campus)),p.id)));lastCampus=campus;}
     const next=options.some(p=>p.id===preferred)?preferred:options.some(p=>p.id===focusId)?focusId:options.some(p=>p.id===model.defaultId)?model.defaultId:options[0]?.id||'';
     if(next!==focusId){selectedCourse='';showAll=false;}focusId=next;render();
   }

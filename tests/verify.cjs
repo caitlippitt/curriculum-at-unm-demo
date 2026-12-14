@@ -13,7 +13,7 @@ assert(html.includes('Fred Gibbs'));assert(html.includes('Content-Security-Polic
 console.log('Public source, disclosure and DOM checks passed: '+d.records.length+' published listings.');
 
 // Atlas navigation, reachable views and attribution
-assert(html.includes('Curriculum Atlas at UNM')&&html.includes('Mapping pathways, connections, and possibilities.'));
+assert(html.includes('Curriculum Atlas at UNM'));
 const nav=html.match(/<nav id="hub-nav"[\s\S]*?<\/nav>/)[0];
 assert.deepEqual([...nav.matchAll(/data-hub="([^"]+)"/g)].map(m=>m[1]),['home','explore','plan','collaboration','reviewers']);
 for(const [,view] of html.matchAll(/data-hub="([^"]+)"/g)){assert(ids.includes('hub-'+view),'Missing hub: '+view);assert(ids.includes('hub-'+view+'-heading'),'Missing heading: '+view);}
@@ -69,7 +69,7 @@ assert(designBrief.includes('Not entered'));
 assert(designModel.stages.every(s=>designBrief.includes(s.title)));
 const workbenchHtml=fs.readFileSync(root+'/design-workbench.html','utf8');
 assert(workbenchHtml.indexOf('src="design-model.js"')<workbenchHtml.indexOf('src="design-workbench.js"'));
-assert(legacyTools.includes('href="design-workbench.html"'));
+assert(legacyTools.includes('href="#view=workbench"'));
 const focusedSession={evidence:'Dated evidence\\nScope and limits',outcome:'Revised learning outcome and artifact',pathway:'Transfer pathway barrier',decision:'Consult affected unit',owner:'Curriculum coordinator',date:'2027-02-15'};
 assert.equal(designModel.sessionSteps.reduce((n,s)=>n+s.minutes,0),45);
 const sessionExport=designModel.sessionBrief({unit:'Fictional unit',scope:'Fictional program'},focusedSession);
@@ -83,7 +83,7 @@ console.log('Design workbench model, focused faculty session, local exports and 
 
 /* Action-oriented resources, route integrity, and evidence worksheet. */
 const atlasRoutes=require(root+'/atlas-navigation.js');
-for(const view of atlasRoutes.views){assert.equal(atlasRoutes.fromHash(atlasRoutes.hash(view)),view);assert(ids.includes('hub-'+view));}
+for(const view of atlasRoutes.views){const normalized=atlasRoutes.normalize(view);assert.equal(atlasRoutes.fromHash(atlasRoutes.hash(view)),normalized);assert(ids.includes('hub-'+normalized));}
 assert.equal(atlasRoutes.fromHash('#main-content'),null);
 assert(!atlasRoutes.views.includes('navigator'),'Approval process is the Review workspace, not a duplicate hub');
 assert.equal(atlasRoutes.valid('navigator'),true);
@@ -92,6 +92,10 @@ assert.equal(atlasRoutes.fromHash('#view=navigator'),'reviewers','Existing share
 assert.equal(atlasRoutes.hash('navigator'),'#view=reviewers');
 assert.equal(atlasRoutes.parent('navigator'),'reviewers');
 assert(!ids.includes('hub-navigator'));
+assert.equal(atlasRoutes.normalize('workspace'),'explore');
+assert.equal(atlasRoutes.fromHash('#view=workspace'),'explore','Existing directory links open Explore directly');
+assert.equal(atlasRoutes.hash('workspace'),'#view=explore');
+assert(!ids.includes('hub-workspace'),'Explore is the directory rather than a second directory hub');
 assert(app.includes("window.addEventListener('hashchange',applyRoute)")&&app.includes("window.addEventListener('popstate',applyRoute)"));
 const homeScripts=[...html.matchAll(/<script\b[^>]*\bsrc="([^"]+)"/g)].map(m=>m[1].split(/[?#]/)[0]);
 assert(html.includes('id="atlas-breadcrumb"')&&homeScripts.includes('atlas-navigation.js')&&homeScripts.includes('catalog-app.js')&&homeScripts.indexOf('atlas-navigation.js')<homeScripts.indexOf('catalog-app.js'));
@@ -126,7 +130,7 @@ mc.code='=1+1';assert(mapping.csv(ms).includes("\"'=1+1\""));mc.code='EX 101';mc
 assert.equal(mapping.csv(ms).trim().split('\r\n').length,5);
 const mapHtml=fs.readFileSync(root+'/curriculum-map.html','utf8'), mapApp=fs.readFileSync(root+'/curriculum-map.js','utf8');
 assert(mapHtml.indexOf('src="curriculum-map-model.js"')<mapHtml.indexOf('src="curriculum-map.js"'));
-assert(legacyTools.includes('href="curriculum-map.html"'));
+assert(legacyTools.includes('href="#view=mapping"'));
 assert(workbenchHtml.includes('href="curriculum-map.html"'));
 assert(mapHtml.includes("connect-src 'none'")&&mapHtml.includes('id="map-restore-text"'));
 console.log('Curriculum mapping model, role distinctions, exports, restore validation and navigation checks passed.');
@@ -165,7 +169,7 @@ assert.deepEqual(rotation.validate(rc()),rs);
 rt=rc();rt.unit='=SUM(1,2)';assert(rotation.csv(rt).includes("\"'=SUM(1,2)\""));
 const rotationHtml=fs.readFileSync(root+'/rotation-feasibility.html','utf8'),rotationApp=fs.readFileSync(root+'/rotation-feasibility.js','utf8');
 assert(rotationHtml.indexOf('src="rotation-model.js"')<rotationHtml.indexOf('src="rotation-feasibility.js"'));
-assert(legacyTools.includes('href="rotation-feasibility.html"'));
+assert(legacyTools.includes('href="#view=rotation"'));
 assert(fs.readFileSync(root+'/design-model.js','utf8').includes('"rotation-feasibility.html"'));
 assert(rotationHtml.includes("connect-src 'none'"));
 console.log('Rotation feasibility scenarios, unknowns, prerequisite timing, resource capacity, exports and integration checks passed.');
@@ -198,7 +202,7 @@ const degreeHtml=fs.readFileSync(root+'/degree-design.html','utf8');
 const degreeScripts=[...degreeHtml.matchAll(/<script\b[^>]*\bsrc="([^"]+)"/g)].map(m=>m[1].split(/[?#]/)[0]);
 assert(degreeScripts.includes('degree-design.js'));
 for(const script of ['degree-design-model.js','rotation-model.js','curriculum-map-model.js'])assert(degreeScripts.includes(script)&&degreeScripts.indexOf(script)<degreeScripts.indexOf('degree-design.js'),'Standalone degree editor loads its model before its controller: '+script);
-assert(legacyTools.includes('href="degree-design.html"'));assert(fs.readFileSync(root+'/design-model.js','utf8').includes('"degree-design.html"'));
+assert(legacyTools.includes('href="#view=plan"'));assert(fs.readFileSync(root+'/design-model.js','utf8').includes('"degree-design.html"'));
 assert(html.includes('id="degree-workspace"'),'Design mounts its editable degree workspace in the hub');
 for(const script of ['degree-design-model.js','rotation-model.js','curriculum-map-model.js'])assert(homeScripts.includes(script)&&homeScripts.indexOf(script)<homeScripts.indexOf('degree-design.js'),'Embedded degree editor loads its model before its controller: '+script);
 assert(homeScripts.includes('degree-design.js'));
@@ -209,7 +213,15 @@ function degreeWorkspaceMarkup(source){
  for(let tag;(tag=tags.exec(source));){depth+=tag[0].startsWith('</')?-1:1;if(depth===0)return source.slice(start.index,tags.lastIndex);}
  assert.fail('Unclosed degree workspace wrapper');
 }
-assert(degreeWorkspaceMarkup(html)===degreeWorkspaceMarkup(degreeHtml),'Native and standalone degree editors share exactly the same controls and supporting text');
+function degreeControlManifest(source){
+ const markup=degreeWorkspaceMarkup(source),fields=['id','type','min','max','step','maxlength','accept','multiple','required','readonly'];
+ return [...markup.matchAll(/<(input|select|textarea|button)\b[^>]*\bid="([^"]+)"[^>]*>/g)].map(m=>{
+  const attributes=Object.fromEntries([...m[0].matchAll(/\b([\w-]+)(?:="([^"]*)")?/g)].filter(a=>fields.includes(a[1])).map(a=>[a[1],a[2]??true]));
+  const options=m[1]==='select'?markup.slice(m.index+m[0].length,markup.indexOf('</select>',m.index)).replace(/\s+/g,' ').trim():null;
+  return {id:m[2],tag:m[1],attributes,options};
+ }).sort((a,b)=>a.id.localeCompare(b.id));
+}
+assert.deepEqual(degreeControlManifest(html),degreeControlManifest(degreeHtml),'Native and standalone layouts retain the same editable controls, input limits and offered choices');
 console.log('Degree design, unique credits, requirement groups, comparison, starter compatibility and navigation checks passed.');
 
 /* Explicit curricular complexity: overlap, repeatable credit, linked selections, and legacy files. */
@@ -360,7 +372,7 @@ console.log('Persistent baseline/proposal comparison and explicit change review 
  assert.equal(p.artifacts.rotation.courses[1].credits,4);
  const projectHtml=fs.readFileSync(root+'/project-review.html','utf8');
  for(const [,href] of projectHtml.matchAll(/href="((?!https?:|#|mailto:)[^"#]+)(?:#[^"]*)?"/g))assert(fs.existsSync(root+'/'+href),'Missing local resource: '+href);
- assert(legacyTools.includes('href="project-review.html"'));
+ assert(legacyTools.includes('href="#view=reviewers"'));
  assert(projectHtml.indexOf('src="degree-design-model.js"')<projectHtml.indexOf('src="project-review-model.js"'));
  console.log('Project bundle validation, source preservation, comparison, mapping artifacts and reconciliation findings passed.');
 }
@@ -488,18 +500,27 @@ console.log('Persistent baseline/proposal comparison and explicit change review 
  console.log('Full worksheet round trip passed: typed workbench/evidence records, legacy note compatibility, validation and consistent navigation.');
 }
 
-/* The dashboard retains the visual data and one clear action for each work area. */
+/* Five consistent primary views retain the data while optional tools stay secondary. */
 {
- const home=html.slice(html.indexOf('id="hub-home"'),html.indexOf('id="hub-explore"'));
+ const boundaries=[...html.matchAll(/<div\b[^>]*\bclass="[^"]*\bhub-view\b[^"]*"[^>]*>/g)];
+ const section=view=>{const i=boundaries.findIndex(m=>new RegExp('\\bid="hub-'+view+'"').test(m[0]));assert(i>=0,'Missing view '+view);return html.slice(boundaries[i].index,boundaries[i+1]?.index??html.indexOf('</main>',boundaries[i].index));};
+ const home=section('home'),explore=section('explore');
  assert(home.includes('id="homeCampus"')&&home.includes('id="homeSummary"'));
  assert(app.includes('By academic area')&&app.includes('By program & credential type'));
  assert(!home.includes('atlas-card-marker')&&!home.includes('Faculty preview')&&!home.includes('Use CEDAR to understand'));
- assert(home.indexOf('class="atlas-home-pathways"')<home.indexOf('id="homeSummary"'));
- assert.deepEqual([...home.matchAll(/<h4><button type="button" data-hub="([^"]+)"/g)].map(m=>m[1]),['explore','plan','collaboration','reviewers']);
+ assert(!home.includes('class="atlas-home-pathways"'),'Home does not repeat the primary navigation as a second workflow menu');
+ for(const [view,label] of [['home','Home'],['explore','Explore'],['plan','Design'],['collaboration','Collaborate'],['reviewers','Review']]){
+  assert(new RegExp('<header class="atlas-view-heading">[\\s\\S]*?<h1\\b[^>]*id="hub-'+view+'-heading"[^>]*>'+label+'</h1>').test(section(view)),'Shared heading structure for '+label);
+ }
+ for(const id of ['home-more','explore-filters','explore-more','design-tools','design-settings','design-pathway-details','review-approval']){
+  const tag=html.match(new RegExp('<details\\b[^>]*\\bid="'+id+'"[^>]*>'))?.[0];assert(tag,'Optional content has a native disclosure: '+id);assert(!/\bopen(?:\s|=|>)/.test(tag),'Optional content starts closed: '+id);
+ }
+ assert(explore.includes('id="publicQ"')&&explore.includes('id="publicResults"'),'Explore contains the actual searchable program directory');
+ assert(html.includes('id="atlas-release" data-release="20261213-five-views-1"')&&html.includes('Interface updated December 13, 2026'),'The visible release marker identifies the tested interface');
  for(const path of ['design-workbench.html','degree-design.html','curriculum-map.html','rotation-feasibility.html','project-review.html','evidence-note.html'])assert(!home.includes('href="'+path+'"'),'Home opens a work area rather than an earlier worksheet: '+path);
  assert(home.includes('href="landscape.html"'),'The static homepage retains a usable exploration link');
  assert.deepEqual([...nav.matchAll(/<button[^>]*>([^<]+)<\/button>/g)].map(m=>m[1]),['Home','Explore','Design','Collaborate','Review']);
- console.log('Compact dashboard, five main destinations, four work-area actions and optional legacy files passed.');
+ console.log('Five consistent primary headings, direct Explore directory, secondary disclosures, release identity and retained visual data passed.');
 }
 
 require('./verify-workspace-routing.cjs');

@@ -69,7 +69,7 @@ async function run(){
  async function viewport(width,height,mobile=false){await cmd('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile});await stable();}
  async function ready(){await until(()=>evaluate('document.readyState==="complete"&&window.AtlasShell?.ready===true&&!!window.AtlasProject'),'native Atlas shell ready',30000);await stable();}
  async function reveal(selector){
-  return browser(s=>{const node=document.querySelector(s);if(!node)throw Error('Missing control '+s);const ancestors=[];for(let p=node.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')ancestors.unshift(p);for(const d of ancestors)d.open=true;node.scrollIntoView({block:'center',behavior:'instant'});if(!node.checkVisibility({checkVisibilityCSS:true,checkOpacity:true})||node.disabled)throw Error('Control is unavailable: '+s);return true;},selector);
+  return browser(s=>{const node=document.querySelector(s);if(!node)throw Error('Missing control '+s);const ancestors=[];for(let p=node.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS'&&!(node.tagName==='SUMMARY'&&p===node.parentElement))ancestors.unshift(p);for(const d of ancestors)d.open=true;node.scrollIntoView({block:'center',behavior:'instant'});if(!node.checkVisibility({checkVisibilityCSS:true,checkOpacity:true})||node.disabled)throw Error('Control is unavailable: '+s);return true;},selector);
  }
  async function click(selector,keyboard=false){
   observations.lastAction={type:keyboard?'keyboard Enter':'click',selector};
@@ -85,10 +85,10 @@ async function run(){
   observations.lastAction={type,id};
   await reveal('#'+id);return browser((key,next,event)=>{const node=document.getElementById(key);node.focus();node.value=String(next);if(node.value!==String(next))throw Error('Control rejected value: '+key);node.dispatchEvent(new Event(event,{bubbles:true}));return document.activeElement===node;},id,value,type);
  }
- async function main(view){
+ async function main(view,keyboard=false){
   const selector='#hub-nav button[data-hub="'+view+'"]';
   if(!await browser(s=>document.querySelector(s)?.checkVisibility({checkVisibilityCSS:true,checkOpacity:true}),selector))await click('#mobileNav');
-  await click(selector);await until(()=>visible('hub-'+view),'primary view '+view);await stable();
+  await click(selector,keyboard);await until(()=>visible('hub-'+view),'primary view '+view);await stable();
  }
  async function saved(){await until(()=>evaluate('window.AtlasProject.status().state==="saved"&&!window.AtlasProject.status().dirty'),'project autosave');}
  async function top(){await browser(()=>window.scrollTo({top:0,left:0,behavior:'instant'}));await stable();}
@@ -102,7 +102,7 @@ async function run(){
  }
  captureFailure=()=>screenshot('failure.png');
  inspectFailure=()=>browser(()=>{const n=document.activeElement;return {url:location.href,focused:{tag:n?.tagName,id:n?.id,className:n?.className,text:(n?.textContent||'').trim().slice(0,240)},visibleViews:[...document.querySelectorAll('.hub-view')].filter(v=>v.checkVisibility({checkVisibilityCSS:true,checkOpacity:true})).map(v=>v.id),scrollY};});
- async function geometry(){return browser(()=>{const n=document.querySelector('#homePortfolio .av-portfolio-rows'),r=n?.getBoundingClientRect();return {width:innerWidth,height:innerHeight,scrollY,documentWidth:document.documentElement.scrollWidth,graphic:r?{top:r.top,bottom:r.bottom,width:r.width,height:r.height,visible:n.checkVisibility({checkVisibilityCSS:true,checkOpacity:true})}:null};});}
+ async function geometry(){return browser(()=>{const n=document.querySelector('#av-treemap-panel .av-credential-treemap'),r=n?.getBoundingClientRect();return {width:innerWidth,height:innerHeight,scrollY,documentWidth:document.documentElement.scrollWidth,graphic:r?{top:r.top,bottom:r.bottom,width:r.width,height:r.height,visible:n.checkVisibility({checkVisibilityCSS:true,checkOpacity:true})}:null};});}
  async function credentialGeometry(){return browser(()=>{
   const chart=document.querySelector('#av-treemap-panel .av-credential-treemap'),box=n=>{const r=n.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height};};
   if(!chart)throw Error('The credential treemap is unavailable');
@@ -119,11 +119,43 @@ async function run(){
  async function noOverflow(label){const dims=await browser(()=>({content:document.documentElement.scrollWidth,viewport:innerWidth}));assert(dims.content<=dims.viewport+2,label+' has no whole-page horizontal overflow: '+JSON.stringify(dims));}
  const essential=p=>({id:p.id,programId:p.programId,concentrationId:p.concentrationId,catalogEdition:p.catalogEdition,degree:p.degree,baseline:p.baseline,sourceBasis:p.sourceBasis,sourceSnapshot:p.sourceSnapshot});
 
- // A fresh CI-only browser profile opens Home with real public data. Capture before assertions.
- stage('Opening landscape on desktop and phone');
- await viewport(1280,900);await cmd('Page.navigate',{url:origin+'/index.html'});await ready();
- await until(()=>browser(()=>document.querySelectorAll('#homePortfolio .av-portfolio-row').length>0&&document.querySelectorAll('#homeConnectionMap a.atlas-course-target').length>0),'homepage portfolios and course-reference explorer');
+ // Inspect default choices before any compatibility helper opens optional tools.
+ stage('Five coherent primary views from a clean canonical entry');
+ await viewport(1280,900);await cmd('Page.navigate',{url:origin+'/'});await ready();
+ await until(()=>browser(()=>document.querySelectorAll('#av-treemap-panel .av-tile[data-home-key="level"]').length===5),'the opening credential landscape');
  assert.equal((await project()).baseline,null,'The fresh test profile has no authored baseline');
+ const beforeDefaults=essential(await project()),primaryViews=[['home','Home'],['explore','Explore'],['plan','Design'],['collaboration','Collaborate'],['reviewers','Review']];
+ const defaultDetails={home:['home-more'],explore:['explore-filters','explore-more'],plan:['design-tools','design-settings','design-pathway-details','degree-exports'],collaboration:[],reviewers:['review-recorded-work','review-approval']};
+ observations.primaryViews={};
+ for(const [width,height,mobile,size] of [[1280,900,false,'desktop'],[390,844,true,'mobile']]){
+  await viewport(width,height,mobile);let headingStyle;
+  for(const [view,label] of primaryViews){
+   await main(view,true);await top();await screenshot('primary-'+view+'-'+size+'.png');
+   const state=await browser((name,details)=>{
+    const shown=n=>!!n&&n.checkVisibility({checkVisibilityCSS:true,checkOpacity:true}),host=document.getElementById('hub-'+name),h=host.querySelector('.atlas-view-heading h1'),font=h&&getComputedStyle(h);
+    return {simple:document.body.classList.contains('atlas-simple'),views:[...document.querySelectorAll('.hub-view')].filter(shown).map(n=>n.id),headings:[...document.querySelectorAll('h1')].filter(shown).map(n=>n.textContent.trim()),heading:h?.textContent.trim(),headingStyle:font&&[font.fontFamily,font.fontSize,font.fontWeight],focused:document.activeElement.id,title:document.title,nav:[...document.querySelectorAll('#hub-nav button[data-hub]')].map(n=>({view:n.dataset.hub,label:n.textContent.trim(),visible:shown(n),height:n.getBoundingClientRect().height,current:n.getAttribute('aria-current')})),details:details.map(id=>({id,exists:!!document.getElementById(id),open:document.getElementById(id)?.open})),release:{data:document.getElementById('atlas-release')?.dataset.release,meta:document.querySelector('meta[name="atlas-release"]')?.content,text:document.getElementById('atlas-release')?.textContent},notice:document.getElementById('ap-message').textContent,options:document.querySelector('.atlas-project-options')?.open,exportVisible:shown(document.getElementById('ap-export')),fields:Object.fromEntries(['publicQ','publicCampus','publicLevel','degree-program','review-change','hub-type','homeConnectionProgram'].map(id=>[id,shown(document.getElementById(id))]))};
+   },view,defaultDetails[view]);
+   observations.primaryViews[view+'-'+size]=state;
+   assert(state.simple,'The simplified shell is active');assert.deepEqual(state.views,['hub-'+view],'Only the selected primary view is visible');
+   assert.deepEqual(state.headings,[label],'The visible page has one clear heading');assert.equal(state.heading,label);assert.equal(state.focused,'hub-'+view+'-heading','Native navigation focuses the matching page heading');
+   assert.deepEqual(state.nav.map(n=>[n.view,n.label]),primaryViews,'All five primary choices have stable names and order');
+   assert(state.nav.every(n=>n.visible&&n.height>=44),'All five primary controls are visible and tappable at '+width+'px');
+   assert.deepEqual(state.nav.filter(n=>n.current==='page').map(n=>n.view),[view],'The current primary navigation agrees with the page');
+   if(headingStyle)assert.deepEqual(state.headingStyle,headingStyle,'Primary headings share typography at '+width+'px');else headingStyle=state.headingStyle;
+   if(view!=='home')assert(state.title.startsWith(label+' |'),'The document title agrees with the current view');
+   assert(state.details.every(d=>d.exists&&d.open===false),'Optional choices start closed in '+label+': '+JSON.stringify(state.details));
+   assert.deepEqual(state.release,{data:'20261213-five-views-1',meta:'20261213-five-views-1',text:'Interface updated December 13, 2026'},'The visible release and document metadata agree');
+   assert.equal(state.notice,'');assert.equal(state.options,false);assert.equal(state.exportVisible,false,'Project file actions remain available through Project options');
+   if(view==='home')assert.equal(state.fields.homeConnectionProgram,false,'Detailed course exploration starts inside More of the curricular landscape');
+   if(view==='explore')assert(state.fields.publicQ&&state.fields.publicCampus&&!state.fields.publicLevel,'Explore starts with search and campus, with secondary filters closed');
+   if(view==='plan')assert.equal(state.fields['degree-program'],false,'Program settings are secondary to the working curriculum');
+   if(view==='reviewers')assert(state.fields['review-change']&&!state.fields['hub-type'],'Review starts with the proposal rather than the approval questionnaire');
+   await noOverflow(label+' default '+size);
+  }
+ }
+ assert.deepEqual(essential(await project()),beforeDefaults,'The default five-view journey preserves the source and working degree');
+ await main('home',true);await viewport(1280,900);
+ stage('Opening landscape on desktop and phone');
  await top();await screenshot('home-desktop.png');observations.homeDesktop=await geometry();
  await viewport(390,844,true);await top();await screenshot('home-mobile.png');observations.homeMobile=await geometry();
  fs.writeFileSync(path.join(artifacts,'layout-observations.json'),JSON.stringify(observations,null,2)+'\n');
@@ -134,12 +166,15 @@ async function run(){
   assert(g.documentWidth<=g.width+2,name+' has no whole-page horizontal overflow: '+JSON.stringify(g));
  }
  for(const id of ['av-treemap-panel','av-campus-panel','av-trend-panel','av-path-panel','av-connections-panel'])assert((await text('#'+id)).trim().length>40,'Data visual is populated: '+id);
- await click('#openDashboard',true);await until(()=>browser(()=>document.activeElement.id==='dashboard'),'legacy dashboard link retains keyboard destination');
- assert(await visible('hub-home'),'The dashboard link remains inside Home');
+ await cmd('Page.navigate',{url:origin+'/#dashboard'});await ready();
+ await until(()=>browser(()=>location.hash==='#dashboard'&&document.activeElement.id==='dashboard'),'the legacy dashboard deep link retains its focus destination');
+ assert(await visible('hub-home'),'The legacy dashboard deep link remains inside Home');
  await viewport(1280,900);await top();
 
  // Every current academic portfolio is visible, with a consistent credential breakdown.
  stage('Complete academic-portfolio composition and exact profile drill-down');
+ await click('#av-treemap-panel [data-av-action="tree"][data-av-value="unit"]',true);
+ await until(()=>browser(()=>document.querySelectorAll('#homePortfolio .av-portfolio-row').length>0),'Academic area opens the complete portfolio alternative');
  const epoch=await evaluate('performance.timeOrigin'),beforePortfolio=await project();
  const portfolioEvidence=await browser(()=>{
   const campus=document.getElementById('homeCampus').value,parents=window.AtlasProgramHierarchy.build(window.AtlasProgramDirectory).parents.filter(r=>!campus||r.campus===campus),groups=new Map();
@@ -195,7 +230,7 @@ async function run(){
  await viewport(1280,900);
  stage('Keyboard navigation from a credential tile');
  const tile=await browser(()=>{const b=document.querySelector('#av-treemap-panel .av-tile[data-home-key="level"]');return {key:b.dataset.homeKey,value:b.dataset.homeValue};});
- await click('#av-treemap-panel .av-tile[data-home-key="level"]',true);await until(()=>visible('hub-workspace'),'treemap opens the directory');
+ await click('#av-treemap-panel .av-tile[data-home-key="level"]',true);await until(()=>visible('hub-explore'),'treemap opens Explore directly');
  assert.equal(await browser(()=>document.getElementById('publicLevel').value),tile.value,'The directory carries the selected credential category');
  assert.equal(await evaluate('performance.timeOrigin'),epoch,'The tile opens a native view');
 
@@ -234,7 +269,9 @@ async function run(){
  await until(async()=>Number((await text('#review-visual-overview .pv-proposal strong')).replace(/,/g,''))===expectedKnown,'Review displays the current draft');
  assert.equal(Number((await text('#review-visual-overview .pv-baseline strong')).replace(/,/g,'')),baselineKnown,'Review retains the original baseline total');
  assert(/1 unknown/.test(await text('#review-visual-overview .pv-proposal small')),'Review does not display an unknown credit value as known zero');
- assert.equal(await browser(()=>document.querySelectorAll('#review-visual-overview .pv-journey button[data-pv-view]').length),7,'The project journey exposes seven connected records');
+ assert.equal(await browser(()=>document.getElementById('review-recorded-work').open),false,'Recorded planning work is secondary to the comparison');
+ await click('#review-recorded-work > summary',true);
+ assert.equal(await browser(()=>[...document.querySelectorAll('#review-visual-overview .pv-journey button[data-pv-view]')].filter(n=>n.checkVisibility({checkVisibilityCSS:true,checkOpacity:true})).length),7,'Opening Recorded planning work exposes all seven connected records');
  await set('review-consultations','Discuss the fictional methods sequence with the participating faculty.');
  await set('review-change','Compare the entered methods credits and unresolved elective block.');
  await until(async()=>/Consultation notes recorded/.test(await text('#review-visual-overview .pv-journey'))&&/Review notes recorded/.test(await text('#review-visual-overview .pv-journey')),'journey reflects recorded notes');
@@ -244,13 +281,15 @@ async function run(){
  await viewport(390,844,true);await screenshot('review-mobile.png','#review-visual-overview');await noOverflow('Phone Review');await viewport(1280,900);
 
  // A recorded-work route uses the existing Design view, retaining the authored scenario.
- const reviewState=essential(await project());await click('#review-visual-overview button[data-pv-view="plan"]',true);await until(()=>visible('hub-plan'),'project journey opens Design');
+ const reviewState=essential(await project());await click('#review-recorded-work button[data-pv-view="plan"]',true);await until(()=>visible('hub-plan'),'project journey opens Design');
  assert.deepEqual(essential(await project()),reviewState,'The connected-work diagram is read-only');
 
  // Author learning evidence through the existing worksheet, then follow the visual back to it.
  stage('Learning evidence: stages, role filters, missing artifacts and exact editor focus');
  const beforeLearning=essential(await project());
- await click('#degree-visual-overview button[data-pv-view="mapping"]',true);
+ assert.equal(await browser(()=>document.getElementById('design-tools').open),false,'Specialist planning tools begin behind their one Design disclosure');
+ await click('#design-tools > summary',true);
+ await click('#design-tools button[data-hub="mapping"]',true);
  await until(()=>visible('hub-mapping'),'Design opens native learning alignment');
  await until(()=>browser(()=>document.querySelector('#native-mapping[data-ready="true"]')&&document.querySelector('#learning-visual-overview .lv-empty')),'learning starter has no invented outcome links');
  assert.deepEqual(essential(await project()),beforeLearning,'Connecting selected degree courses to learning preserves source and degree');
@@ -302,7 +341,7 @@ async function run(){
 
  // Keep unknown offering counts, explicit zero and planned sections distinct in the same scenario.
  stage('Rotation offerings and resource assumptions from actual worksheet edits');
- await main('plan');const beforeRotationLoad=await project();await click('#degree-visual-overview button[data-pv-view="rotation"]',true);
+ await main('plan');const beforeRotationLoad=await project();await click('#design-tools button[data-hub="rotation"]',true);
  await until(()=>visible('hub-rotation'),'Design opens native rotation and resources');
  await until(async()=>/This view could not be loaded\./.test(await text('#native-rotation'))&&await browser(()=>document.querySelector('#native-rotation button')?.textContent==='Retry'),'failed first worksheet load exposes its actual retry action');
  assert.deepEqual(await project(),beforeRotationLoad,'A failed worksheet load preserves all authored work');
@@ -433,8 +472,8 @@ async function run(){
  assert.deepEqual(await project(),beforeMatrix,'Matrix scrolling and pair selection preserve the complete authored project');
  assert.equal(await evaluate('performance.timeOrigin'),epoch,'Matrix exploration retains the same native document');
  await viewport(1280,900);
- for(const [selector,view] of [['#av-trend-panel a[href*="history"]','history'],['#av-path-panel .av-path-list a','program'],['.atlas-overview-footer a[href*="landscape"]','landscape'],['.atlas-academic-unit-home a','profiles'],['#av-connections-panel a.av-link','profiles']]){
-  await main('home');await click(selector);await until(()=>visible('hub-'+view),'visual link opens '+view);assert.deepEqual(essential(await project()),protectedProject,'Exploring '+view+' preserves authored work');
+ for(const [from,selector,view] of [['home','#av-trend-panel a[href*="history"]','history'],['home','#av-path-panel .av-path-list a','program'],['explore','#explore-more a[href="#view=profiles"]','profiles'],['home','#av-connections-panel a.av-link','profiles']]){
+  await main(from);await click(selector);await until(()=>visible('hub-'+view),'available supporting link opens '+view);assert.deepEqual(essential(await project()),protectedProject,'Exploring '+view+' preserves authored work');
  }
  assert.equal(await evaluate('performance.timeOrigin'),epoch,'All visual routes remain in one native document');
  assert.equal(await evaluate('document.querySelectorAll("iframe").length'),0,'Visual routes introduce no nested workspace');
@@ -447,9 +486,9 @@ async function run(){
  await until(async()=>Number((await text('#review-visual-overview .pv-proposal strong')).replace(/,/g,''))===expectedKnown,'restored project redraws the visual comparison');
  assert.deepEqual(await project(),persisted,'The visuals restore independently from saved project state');
  assert.deepEqual((await project()).baseline,originalBaseline,'The baseline is unchanged after visual navigation and reload');
- await main('plan');await click('#degree-visual-overview button[data-pv-view="mapping"]');
+ await main('plan');await click('#design-tools button[data-hub="mapping"]');
  await until(()=>browser(id=>document.querySelector('#learning-visual-overview .lv-artifact-action[data-lv-section="map-artifact-'+id+'"]')?.dataset.lvArtifact==='recorded',demonstrated.id+'-'+inquiry.id),'the saved learning artifact redraws after reload');
- await main('plan');await click('#degree-visual-overview button[data-pv-view="rotation"]');
+ await main('plan');await click('#design-tools button[data-hub="rotation"]');
  await until(()=>browser(s=>document.querySelector(s)?.dataset.budgetState==='over',poolCell(0)),'the saved resource overload redraws after reload');
  assert.deepEqual(await project(),persisted,'Reopening saved learning and rotation visuals does not change the restored project');
 
@@ -486,7 +525,7 @@ async function run(){
  assert.deepEqual(errors,[],'Browser runtime exceptions');assert.deepEqual(missing,[],'Unexpected missing or failed local resources');assert.deepEqual(external,[],'Unexpected page-initiated external requests');
  observations.result='passed';observations.screenshots=fs.readdirSync(artifacts).filter(name=>name.endsWith('.png'));
  fs.writeFileSync(path.join(artifacts,'layout-observations.json'),JSON.stringify(observations,null,2)+'\n');
- console.log('VISUAL BROWSER PASS: visible academic portfolios on desktop/phone; native academic-area/department navigation; alternate credential treemap; complete current course-reference evidence; authored learning and rotation visuals with exact keyboard editor focus; distinct unknown/zero/planned states; resource overload and missing learning evidence; successful worksheet retry; all retained Design/Review and source-preservation assertions; save/reload; actual Geography starter with a complete portable backup. Screenshots: '+artifacts);
+ console.log('VISUAL BROWSER PASS: five aligned default views with visible desktop/phone navigation and release identity; opening credential landscape; complete academic-portfolio alternative and native department navigation; complete current course-reference evidence; authored learning and rotation visuals with exact keyboard editor focus; distinct unknown/zero/planned states; resource overload and missing learning evidence; successful worksheet retry; all retained Design/Review and source-preservation assertions; save/reload; actual Geography starter with a complete portable backup. Screenshots: '+artifacts);
 }
 run().catch(async error=>{
  console.error(error);observations.result='failed';observations.error=error.message;observations.diagnostics=diagnostics;

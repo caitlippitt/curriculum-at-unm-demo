@@ -4,43 +4,23 @@
 
 Independent faculty-facing workspace for prospective curricular planning, learning alignment, cross-unit coordination and review. CEDAR remains the preferred resource for existing curriculum interpretation, institutional analytics, mapping maintenance and observed pathways. Atlas supports the decisions and working artifacts that follow those inquiries. See [CEDAR compatibility and product boundaries](CEDAR_COMPATIBILITY.md) for the development scope and evidence contract. Official institutional processes retain their authority. No restricted institutional exports are included.
 
-## Four faculty work areas
+## Five connected views
 
-The main navigation is Home, Explore, Design, Collaborate and Review. The native shell keeps the selected curriculum, published baseline, authored draft, learning alignment, rotation assumptions, consultation work and review notes in one project. Program requirements and supporting views open inside the same application. Review combines the project's change summary with the approval-process navigator. Resources and About are available from the footer; optional worksheet files remain available for compatibility and focused exports.
+The main navigation is **Home, Explore, Design, Collaborate and Review**. All five views use the same page frame, visible navigation and active-project context. The current interface release is `20261213-five-views-1`; its footer reads “Interface updated December 13, 2026.” Use the stable site root, without a release query in the entry URL.
 
-The integration is published through [PR19](https://github.com/caitlippitt/curriculum-at-unm-demo/pull/19). Required feature-head and main checks passed, including actual browser restart and portable-file recovery; Pages deployment and the live public workflow were verified on December 13, 2026. Exact commits and release evidence are recorded in [Atlas project integration](ATLAS_INTEGRATION.md).
+- **Home** opens with the proportional credential landscape and one program search. Additional campus, history, pathway and course-reference visuals are available within “More of the curricular landscape.”
+- **Explore** opens the searchable program directory directly. Academic-area and credential filters are optional; program names open published requirements inside the same application.
+- **Design** leads with the active curriculum’s visual draft and course/requirement editor. Learning alignment, rotation and redesign notes remain within Design. Detailed tables, settings and worksheet files are optional disclosures.
+- **Collaborate** retains the program-connection map and project consultation notes. Source evidence and additional consultation tools are subordinate to the map.
+- **Review** begins with the baseline-to-draft comparison and proposed-change notes. Recorded planning work, detailed conditions and the Kuali approval aid are available when needed.
 
-1. **Explore UNM's Curricular Landscape**
-
-   Understand the breadth, structure, relationships and evolution of our collective curriculum.
-
-   Academic offerings · Historical changes · Disciplinary relationships · Shared requirements
-
-2. **Design & Strengthen Your Unit's Curriculum**
-
-   Work on degree requirements and pathways in one workspace, with compact course and requirement summaries and additional settings available when needed.
-
-   Curricular mapping · Learning outcomes · Program design · Degree sequencing
-
-3. **Build Cross-Unit Partnerships & Coordinate Curricular Change**
-
-   Translate curricular connections into opportunities for collaboration, identify affected academic units and engage colleagues in curricular development.
-
-   Interdisciplinary opportunities · Impact assessment · Cross-unit consultation · Shared pathways
-
-4. **Navigate UNM's Curricular Review Process**
-
-   Use the approval-process navigator and official Kuali and Registrar guidance.
-
-   Proposal development · Review expectations · Approval pathways · Shared governance
-
-Resources & Evidence and About & Acknowledgments connect these pathways to CEDAR and institutional sources. Historical and incomplete coverage is explicitly labeled. See [ACKNOWLEDGMENTS.md](ACKNOWLEDGMENTS.md) for credit, citation and license notes.
+About and help is the sole supporting footer destination. The approved acknowledgments remain unchanged; supporting resources are accessible from there. Published sources, the immutable starting baseline and the authored draft retain their separate roles. The shared project architecture introduced in [PR19](https://github.com/caitlippitt/curriculum-at-unm-demo/pull/19) remains in place; the five-view simplification changes its presentation and routing. See [Atlas project integration](ATLAS_INTEGRATION.md) for the architecture and earlier release evidence.
 
 ## One project, browser saving and portable files
 
 The project bar identifies the active curriculum and reports its save status. Validated edits save automatically to this site's `localStorage` in the current browser profile. Moving between native views does not require separate file handoffs, and the saved project can resume after reload using that browser storage. A failed or conflicting save is shown explicitly. Competing tabs require a deliberate choice of the saved or open version; Atlas does not silently merge concurrent work.
 
-This is a project shared across views, not a cloud-synced account or multiuser editing service. Browser profiles, devices and site origins have separate local storage, and clearing site data removes that local saved copy. **Download project** creates one restorable JSON file containing the baseline, degree draft, mapping, rotation/resources, workbench and evidence records, connection context, source provenance and review work. Use **Project options → Open saved work** to reopen it or move work to another browser. A malformed or unsupported import is rejected before replacement.
+This is a project shared across views, not a cloud-synced account or multiuser editing service. Browser profiles, devices and site origins have separate local storage, and clearing site data removes that local saved copy. **Project options → Download project** creates one restorable JSON file containing the baseline, degree draft, mapping, rotation/resources, workbench and evidence records, connection context, source provenance and review work. Use **Project options → Open saved work** to reopen it or move work to another browser. A malformed or unsupported import is rejected before replacement.
 
 The selected program and concentration's original published records travel with the project as well: full public fields and structured rows are retained with the snapshot date and catalog edition. Design's **Saved published requirements** disclosure reads that captured source separately from the converted baseline and the faculty's draft. The project therefore carries the source wording needed to revisit unresolved conditions after a file round trip.
 
@@ -58,13 +38,13 @@ Earlier supported degree, comparison, mapping, rotation, workbench, evidence and
 
 Serve `index.html` through a static local server or GitHub Pages. `catalog-app.js` supplies the directory and main view behavior; `atlas-integration.js` mounts supporting native views and connects their project state. `atlas-project-model.js` validates the versioned record and supported imports; `atlas-project-store.js` owns browser persistence and conflict handling. `atlas-tool-project.js` binds worksheet controls without rebuilding a focused field on each edit. `atlas-catalog-model.js` and `atlas-catalog.js` connect current requirements to Design, while `atlas-planning-model.js` refreshes degree projections into mapping and rotation without discarding authored learning evidence or resource assumptions. Public catalog sources are read-only.
 
-The `degree-workspace` fragment is shared between `degree-design.html` and the Design hub in `index.html`; keep these copies identical when changing its markup. `atlas-native-copy.js` applies native saved-project wording and optional-file presentation at runtime, leaving standalone compatibility wording intact. Both surfaces use the degree controller and compatible saved-record schemas.
+The native `degree-workspace` in `index.html` and the explicit standalone `degree-design.html` share control IDs, the degree controller and compatible saved-record schemas. Their presentation differs deliberately: the native view groups settings, duplicate tables and worksheet files in optional disclosures. Preserve control identity and functionality when changing either surface. `atlas-native-copy.js` applies saved-project wording to native tools while retaining standalone compatibility wording.
 
 Run `node tests/verify.cjs` for the model/data/compatibility suite and existing browser journey, and `node tests/verify-integration-browser.cjs` for the native project journey. The required CI workflow sets `ATLAS_REQUIRE_BROWSER=1`; a local browser skip is not browser verification. The focused project/store, current-catalog and planning synchronization checks can also be run independently. See [the integration checklist](ATLAS_INTEGRATION.md) for exact release checkpoints and verified acceptance evidence.
 
 ### Compatible routes
 
-The legacy `#view=navigator` route resolves to Review. Previously shared worksheet filenames route into the corresponding native view; older `workspace/index.html#program=...` links open the matching native requirements record. Section anchors retain section context. `?standalone=1` explicitly opens the earlier worksheet surface for compatibility, where its original explicit-save behavior still applies. Official catalog and institutional-system links remain external. Navigation, related-program exploration and historical filtering preserve the active project's source baseline unless the user explicitly starts another baseline.
+The legacy `#view=navigator` route resolves to Review; `#view=workspace` resolves to Explore. Bare `/workspace/` and `/workspace/index.html` now enter Explore at the repository root, without creating an iframe. Previously shared worksheet filenames route into the corresponding native view; older `workspace/index.html#program=...` links open the matching native requirements record. Section anchors retain section context. `?standalone=1` explicitly opens the earlier worksheet surface for compatibility, where its original explicit-save behavior still applies. Official catalog and institutional-system links remain external. Navigation, related-program exploration and historical filtering preserve the active project's source baseline unless the user explicitly starts another baseline.
 
 ## Attribution
 
@@ -76,7 +56,7 @@ See [historical methodology](HISTORY.md) and [Curriculum over time](index.html#v
 
 ## Curriculum landscape
 
-The homepage interactive visual atlas includes a proportional credential/academic-area treemap, campus composition with count/percentage modes, four-year parent-record trends, a shared-credit/dual-degree pathway explorer and a named-course reference matrix. Concentrations remain nested within parent records. The course-reference projection is generated exclusively from the checked-in public structured requirement shards; regenerate with `node scripts/build-visual-connections.cjs`, and use `--check` for exact source parity. Shared codes are named references, not a mandatory-course or curricular-equivalence determination. 
+Home opens with the proportional credential treemap; its Academic area control opens the complete academic portfolio. The closed additional-landscape section retains campus composition with count/percentage modes, four-year parent-record trends, a shared-credit/dual-degree pathway explorer and a named-course reference matrix. Concentrations remain nested within parent records. The course-reference projection is generated exclusively from the checked-in public structured requirement shards; regenerate with `node scripts/build-visual-connections.cjs`, and use `--check` for exact source parity. Shared codes are named references, not a mandatory-course or curricular-equivalence determination.
 
 See [visualization methodology and standards](VISUALIZATION.md) and `landscape.html` for interactive portfolio counts, mapped academic-unit profiles, title-based topic matrix and evidence-based unit comparisons. Current listing counts and historical summary counts have different scopes.
 

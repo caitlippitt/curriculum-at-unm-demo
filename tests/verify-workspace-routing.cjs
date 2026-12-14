@@ -44,3 +44,48 @@ assert.equal(fullSeen.size,978);assert.equal(fullFields,3695);assert.equal(fullV
 const index=JSON.parse(fs.readFileSync('workspace/public-requirements-full/concentrations.json','utf8'));assert.equal(index.schema,1);const ordered=x=>Object.entries(x).map(([k,v])=>[k,v.slice().sort()]).sort((a,b)=>a[0].localeCompare(b[0]));assert.deepEqual(ordered(index.children),ordered(expectedChildren));assert.equal(Object.values(index.children).flat().length,378);
 const geography=full.get('868266ab8d980aa6'),geographyRules=geography.get(12).join('\n');for(const phrase of ['Four upper-division courses from any elective group. One course may be replaced with GEOG 491, GEOG 493, or GEOG 499, with department approval.','Human Geography electives group: Courses numbered in the 360s, 370s, 460s, or 470s','Natural Resources electives group: Courses numbered in the 340s, 350s, 440s, or 450s','Geographic Information Science electives group: Courses numbered in the 320s, 380s, 420s, or 480s','One upper-division course from any one elective group not selected above.','Earn at least 86 credits from the following types of courses:',"all undergraduate students are required to fulfill UNM's General Education Program requirements",'GEOG1115 - Maps and GIScience (3)'])assert(geographyRules.includes(phrase),phrase);
 assert(geography.get(11).join('\n').includes('Departmental Honors'));assert(geography.get(0).join('\n').includes('A minimum of 26 credit hours'));assert.equal(geography.get(5)[0],'120');assert.equal(geography.get(9)[0],'34');assert(publicViewer.includes('public-requirements-full/')&&!publicViewer.includes('Additional details in the official catalog.'));console.log('Full catalog field inventory, 378 concentration links and Geography elective language verified.');
+
+// Public bookmarks must enter one native app; the archive wrapper is opt-in only.
+const legacyRoute=fs.readFileSync('atlas-legacy-route.js','utf8');
+function redirected(href,document){
+ const destinations=[];
+ vm.runInNewContext(legacyRoute,{URL,location:{href,replace:url=>destinations.push(url)},document});
+ assert(destinations.length<=1,'A legacy entry redirects at most once.');
+ return destinations[0]||null;
+}
+for(const base of ['https://atlas.test/','https://atlas.test/curriculum-at-unm-demo/']){
+ for(const suffix of ['workspace/','workspace/index.html','workspace/?v=20261212-4','workspace/index.html?v=old#program=invalid']){
+  assert.equal(redirected(base+suffix),base+'#view=explore','A bare or invalid-program workspace bookmark enters native Explore.');
+ }
+ for(const suffix of ['workspace/','workspace/index.html']){
+  assert.equal(redirected(base+suffix+'?v=20261212-4#program=868266ab8d980aa6'),base+'?program=868266ab8d980aa6#view=program','A program bookmark retains its exact identity at the canonical root.');
+ }
+ const routes={'degree-design.html':'plan','curriculum-map.html':'mapping','rotation-feasibility.html':'rotation','design-workbench.html':'workbench','evidence-note.html':'evidence','project-review.html':'reviewers','unit-profiles.html':'profiles','landscape.html':'landscape','history.html':'history','requirements.html':'comparison','evidence-guide.html':'guide','start-here.html':'guide'};
+ for(const [file,view] of Object.entries(routes)){
+  assert.equal(redirected(base+file+'?v=old'),base+'#view='+view,'A previously handled worksheet keeps its native destination.');
+  assert.equal(redirected(base+file+'?standalone=1#details'),null,'An explicit standalone worksheet remains available.');
+ }
+ assert.equal(redirected(base+'unit-profiles.html#courseImpact'),base+'?section=courseImpact#view=profiles','A known section anchor survives canonical routing.');
+ assert.equal(redirected(base+'index.html#view=plan'),null,'The canonical application does not redirect itself.');
+ assert.equal(redirected(base+'?v=20261213-visual-2-release#view=home'),null,'The previously delivered root entry remains a native application URL.');
+}
+const standaloneTemplate=/<template id="atlas-standalone-workspace">[\s\S]*?<\/template>/.exec(html);
+assert(standaloneTemplate&&standaloneTemplate[0].includes('id="frame"'),'The archive frame remains inside an inert template.');
+const defaultDocument=html.replace(standaloneTemplate[0],'');
+assert(!/<iframe\b/i.test(defaultDocument),'The default workspace document cannot instantiate an iframe.');
+assert(!/<script\b[^>]*\ssrc="(?:\.\.\/program-directory-data\.js|public-requirements\.js|workspace\.js)/.test(defaultDocument),'The default workspace document cannot load the archive controllers.');
+assert(defaultDocument.includes('href="../#view=explore"'),'A readable native fallback is available if redirection cannot run.');
+assert(defaultDocument.includes('../atlas-legacy-route.js?v=20261213-five-views-1'),'The entry requests the current redirect asset.');
+const archivedSources=[...html.matchAll(/data-atlas-standalone-src="([^"]+)"/g)].map(match=>match[1]);
+assert.deepEqual(archivedSources,['../program-directory-data.js','public-requirements.js?v=20261212-4','workspace.js?v=20261213-connections-1']);
+let mounted=false,removed=false;const activated=[],fragment={};
+const standaloneDocument={
+ getElementById:id=>id==='atlas-standalone-workspace'?{content:{cloneNode:deep=>{assert.equal(deep,true);return fragment;}},remove:()=>{removed=true;}}:id==='atlas-workspace-entry'?{replaceWith:node=>{assert.equal(node,fragment);mounted=true;}}:null,
+ querySelectorAll:selector=>{assert.equal(selector,'script[data-atlas-standalone-src]');return archivedSources.map(src=>({dataset:{atlasStandaloneSrc:src},replaceWith:script=>activated.push(script)}));},
+ createElement:tag=>{assert.equal(tag,'script');return {};}
+};
+assert.equal(redirected('https://atlas.test/curriculum-at-unm-demo/workspace/?standalone=1#program=868266ab8d980aa6',standaloneDocument),null);
+assert(mounted&&removed,'Explicit standalone access activates only its retained archive template.');
+assert.deepEqual(activated.map(script=>script.src),archivedSources,'Archive scripts load in their retained dependency order.');
+assert(activated.every(script=>script.async===false),'The archive dependencies execute in order.');
+console.log('Canonical native legacy routes, bare workspace entry, preserved program/section links and explicit archive activation passed.');

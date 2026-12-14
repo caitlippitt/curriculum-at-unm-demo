@@ -33,13 +33,13 @@ async function run(){
  async function evaluate(expression){const r=await cmd('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true,userGesture:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);return r.result?.value;}
  async function nav(file){const address=new URL(origin+'/'+file);if(address.pathname!=='/index.html'&&address.pathname!=='/')address.searchParams.set('standalone','1');const url=address.href;await cmd('Page.navigate',{url});await until(()=>evaluate('document.readyState==="complete"&&location.href==='+JSON.stringify(url)),'load '+file);await sleep(100);}
  const click=id=>evaluate('document.getElementById('+JSON.stringify(id)+').click()');
- const set=(id,value,event='change')=>evaluate('(()=>{const e=document.getElementById('+JSON.stringify(id)+');if(!e)throw Error("Missing control");e.value='+JSON.stringify(String(value))+';e.dispatchEvent(new Event('+JSON.stringify(event)+',{bubbles:true}));return e.value;})()');
+ const set=async(id,value,event='change')=>{assert(await reveal(id),'The field is visible after opening its optional controls: '+id);return evaluate('(()=>{const e=document.getElementById('+JSON.stringify(id)+');if(!e)throw Error("Missing control");e.value='+JSON.stringify(String(value))+';e.dispatchEvent(new Event('+JSON.stringify(event)+',{bubbles:true}));return e.value;})()');};
  const text=id=>evaluate('document.getElementById('+JSON.stringify(id)+').textContent');
  // Compatibility checks explicitly open optional controls before exercising them.
  const reveal=id=>evaluate('(()=>{const e=document.getElementById('+JSON.stringify(id)+');if(!e)throw Error("Missing control");const ancestors=[];for(let p=e.parentElement;p;p=p.parentElement)if(p.tagName==="DETAILS")ancestors.unshift(p);for(const d of ancestors)d.open=true;e.scrollIntoView({block:"center"});return !!e.getClientRects().length;})()');
  const degreeClick=async id=>{assert(await reveal(id),'Degree action is visible after opening its disclosure: '+id);return click(id);};
  const degreeSet=async(id,value,event='change')=>{assert(await reveal(id),'Degree field is visible after opening its disclosure: '+id);return set(id,value,event);};
- const compactDegree=()=>evaluate('(()=>{const ids=["degree-settings","degree-reopen","degree-checks","degree-comparison-details","degree-exports"];return ids.every(id=>{const e=document.getElementById(id);return e?.tagName==="DETAILS"&&!e.open;})&&["degree-program","degree-add-course"].every(id=>document.getElementById(id)?.getClientRects().length>0);})()');
+ const compactDegree=()=>evaluate('(()=>{const ids=["degree-settings","degree-reopen","degree-checks","degree-comparison-details","degree-exports"];return ids.every(id=>{const e=document.getElementById(id);return e?.tagName==="DETAILS"&&!e.open;})&&document.getElementById("degree-add-course")?.getClientRects().length>0&&(!document.getElementById("design-settings")?document.getElementById("degree-program")?.getClientRects().length>0:!document.getElementById("design-settings").open&&!document.getElementById("design-pathway-details").open);})()');
  const openProjectMaterials=()=>evaluate('document.getElementById("project-materials").open=true');
  const openProjectPaste=k=>evaluate('(()=>{document.getElementById("project-materials").open=true;document.getElementById('+JSON.stringify('project-')+'+'+JSON.stringify(k)+'+'+JSON.stringify('-paste')+').closest("details").open=true;})()');
  const openProjectRestorePaste=()=>evaluate('(()=>{document.getElementById("project-reopen").open=true;document.getElementById("project-restore-text").closest("details").open=true;})()');
@@ -63,19 +63,16 @@ async function run(){
  await cmd('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
  await cmd('Emulation.setTouchEmulationEnabled',{enabled:true});
  await nav('index.html');
- const dashboardTap=await evaluate('(()=>{const a=document.getElementById("openDashboard"),r=a.getBoundingClientRect();return {href:a.getAttribute("href"),top:r.top,bottom:r.bottom,width:r.width,height:r.height,x:r.x+r.width/2,y:r.y+r.height/2,viewport:innerHeight,unobstructed:a.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))};})()');
- assert.equal(dashboardTap.href,'#dashboard');
- assert(dashboardTap.top>=0&&dashboardTap.bottom<=dashboardTap.viewport&&dashboardTap.width>0&&dashboardTap.height>=44&&dashboardTap.unobstructed,'Dashboard shortcut must be visible and tappable in the first phone viewport');
- await cmd('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:dashboardTap.x,y:dashboardTap.y}]});
+ const openingMap=await evaluate('(()=>{const m=document.querySelector("#av-treemap-panel .av-credential-treemap"),r=m?.getBoundingClientRect();return r?{top:r.top,bottom:r.bottom,width:r.width,height:r.height,viewport:innerHeight}:null;})()');
+ assert(openingMap&&openingMap.width>200&&openingMap.height>100&&openingMap.top<openingMap.viewport-100,'The credential map is visible on the initial phone screen without a separate dashboard action');
+ const tileTap=await evaluate('(()=>{const b=Array.from(document.querySelectorAll("#av-treemap-panel .av-tile")).find(b=>b.dataset.homeValue==="Undergraduate degrees");b.scrollIntoView({block:"center"});const r=b.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2,width:r.width,height:r.height,unobstructed:b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))};})()');
+ assert(tileTap.width>=44&&tileTap.height>=44&&tileTap.unobstructed,'The opening map tile has a usable native touch target');
+ await cmd('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:tileTap.x,y:tileTap.y}]});
  await cmd('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
- const dashboardInView='(()=>{const d=document.getElementById("dashboard"),p=document.querySelector("#av-treemap-panel .av-tile");if(!d||!p)return false;const r=d.getBoundingClientRect(),t=p.getBoundingClientRect();return location.hash==="#dashboard"&&!document.getElementById("hub-home").classList.contains("hidden")&&r.top>=-2&&r.top<=48&&t.width>0&&t.height>0&&t.top>=0&&t.top<innerHeight;})()';
- await until(()=>evaluate(dashboardInView),'phone dashboard shortcut reveals the first chart');
- assert(await evaluate('document.activeElement.id==="dashboard"'),'Dashboard shortcut moves focus to its destination');
- await evaluate('document.querySelector("[data-av-action=tree][data-av-value=level]").click()');
- await evaluate('Array.from(document.querySelectorAll("#av-treemap-panel .av-tile")).find(b=>b.dataset.homeValue==="Undergraduate degrees").click()');
- await until(()=>evaluate('location.hash==="#view=workspace"&&!document.getElementById("hub-workspace").classList.contains("hidden")'),'phone chart drill-down');
+ await until(()=>evaluate('location.hash==="#view=explore"&&!document.getElementById("hub-explore").classList.contains("hidden")'),'phone chart drill-down');
  await evaluate('history.back()');
- await until(()=>evaluate(dashboardInView),'Back returns to the dashboard chart');
+ await until(()=>evaluate('location.hash===""&&!document.getElementById("hub-home").classList.contains("hidden")'),'Back returns to Home');
+ const dashboardInView='(()=>{const d=document.getElementById("dashboard"),p=document.querySelector("#av-treemap-panel .av-tile");if(!d||!p)return false;const r=d.getBoundingClientRect(),t=p.getBoundingClientRect();return location.hash==="#dashboard"&&!document.getElementById("hub-home").classList.contains("hidden")&&r.top>=-2&&r.top<=48&&t.width>0&&t.height>0&&t.top>=0&&t.top<innerHeight;})()';
  await nav('index.html?dashboard-direct-check=1#dashboard');
  await until(()=>evaluate(dashboardInView),'direct dashboard link reveals the first chart');
  const dashboardLoadTime=await evaluate('performance.timeOrigin');await cmd('Page.reload');
@@ -208,6 +205,7 @@ async function run(){
  await evaluate('history.back()');await until(()=>evaluate('!document.getElementById("hub-profiles").classList.contains("hidden")'),'Back restores native profile');
  console.log('UNIT PROFILE CHECK: current counts, filters, concentration search, exact evidence, missing-history state, branch-campus mobile layout and native program navigation passed.');
  await nav('index.html');await set('homeCampus','');
+ assert(await reveal('av-campus-panel'),'Detailed campus charts remain reachable through the Home disclosure');
  await evaluate('document.querySelector("[data-av-action=tree][data-av-value=level]").click()');
  assert.equal(await evaluate('document.querySelectorAll("#av-treemap-panel .av-tile").length'),5);
  assert.equal(await evaluate('Array.from(document.querySelectorAll("#av-treemap-panel .av-tile")).reduce((n,b)=>n+Number(b.dataset.avCount),0)'),598);
@@ -227,26 +225,26 @@ async function run(){
  await evaluate('Array.from(document.querySelectorAll(".av-heat-cell")).find(b=>Number(b.dataset.avCount)>0).click()');
  assert(await evaluate('document.querySelectorAll(".av-reference-lists a").length>0'));
  await evaluate('Array.from(document.querySelectorAll("#av-treemap-panel .av-tile")).find(b=>b.dataset.homeValue==="Undergraduate degrees").click()');
- await until(()=>evaluate('location.hash==="#view=workspace"'),'treemap opens exact degree subset');
+ await until(()=>evaluate('location.hash==="#view=explore"'),'treemap opens exact degree subset');
  assert.equal(await evaluate('Number(document.querySelector("#publicStats .public-stat strong").textContent.replace(/,/g,""))'),163);
  await nav('index.html');await set('homeCampus','UNM-Los Alamos');
  assert.equal(await evaluate('Array.from(document.querySelectorAll("#av-treemap-panel .av-tile")).reduce((n,b)=>n+Number(b.dataset.avCount),0)'),27);
- await nav('index.html');await set('homeCampus','');
+ await nav('index.html');await set('homeCampus','');await reveal('homeSummary');
  assert.equal(await evaluate('document.querySelectorAll("#homeSummary .atlas-overview-row").length'),11);
  assert(await evaluate('(()=>{const records=window.AtlasProgramDirectory.filter(window.AtlasProgramHierarchy.isOffering);return [...document.querySelectorAll("#homeSummary .atlas-overview-row")].every(b=>Number(b.querySelector("strong").textContent)===records.filter(r=>r[b.dataset.homeKey]===b.dataset.homeValue).length);})()'));
  for(const [campus,kind,field] of [['UNM-Valencia','unit','publicUnit'],['UNM-Taos','level','publicLevel']]){
-  await nav('index.html');await set('homeCampus',campus);
+  await nav('index.html');await set('homeCampus',campus);await reveal('homeSummary');
   const selector='#homeSummary [data-home-key="'+kind+'"]';
   const choice=await evaluate('document.querySelector('+JSON.stringify(selector)+').dataset.homeValue');
   const count=await evaluate('Number(document.querySelector('+JSON.stringify(selector+' strong')+').textContent)');
   await evaluate('document.querySelector('+JSON.stringify(selector)+').click()');
-  await until(()=>evaluate('location.hash==="#view=workspace"'),'dashboard drill-down '+kind);
+  await until(()=>evaluate('location.hash==="#view=explore"'),'dashboard drill-down '+kind);
   assert.equal(await evaluate('document.getElementById("publicCampus").value'),campus);
   assert.equal(await evaluate('document.getElementById('+JSON.stringify(field)+').value'),choice);
   assert.equal(await evaluate('Number(document.querySelector("#publicStats .public-stat strong").textContent.replace(/,/g,""))'),count);
  }
  await nav('index.html');await set('homeCampus','Main + North Campus');await set('hubSearch','Geography','input');await click('hubSearchGo');
- await until(()=>evaluate('location.hash==="#view=workspace"'),'dashboard search');
+ await until(()=>evaluate('location.hash==="#view=explore"'),'dashboard search');
  assert.equal(await evaluate('document.getElementById("publicQ").value'),'Geography');
  assert.equal(await evaluate('document.getElementById("publicCampus").value'),'Main + North Campus');
  assert(await evaluate('document.querySelectorAll("#publicResults .public-record").length>0'));
@@ -258,17 +256,23 @@ async function run(){
  assert.equal(await evaluate('document.getElementById("publicProgramOpen").getAttribute("href")'),'?program='+geo.id+'#view=program');
  assert.equal(await evaluate('document.getElementById("publicProgramCatalog").getAttribute("href")'),geo.catalog);
  assert(await evaluate('!document.querySelector("[data-compare],#compareView")'),'Comparison must not be a directory action');
- assert(await evaluate('[...document.querySelectorAll("#publicResults .public-record h3 a")].some(a=>a.getAttribute("href")==="?program=868266ab8d980aa6#view=program"&&a.target==="_self")'),'Program name opens native requirements in the same Atlas tab');
+ assert(await evaluate('[...document.querySelectorAll("#publicResults .public-record h3 a")].some(a=>a.getAttribute("href")==="?program=868266ab8d980aa6#view=program"&&(!a.target||a.target==="_self"))'),'Program name opens native requirements in the same Atlas tab');
  await nav('index.html');await set('hubSearch','Geographic Information Science','input');await click('hubSearchGo');
  assert(await evaluate('(()=>{const sel=document.getElementById("publicLevel");return ![...sel.options].some(o=>o.value==="Concentrations"||o.value==="Other catalog records")})()'),'Concentrations and frameworks are not credential categories');
  assert(await evaluate('(()=>{const rows=window.AtlasProgramDirectory;const h=window.AtlasProgramHierarchy.build(rows);const p=rows.find(r=>r.name==="Master of Science in Geography");return h.filter({q:"Geographic Information Science"}).some(r=>r.id===p.id)&&[...document.querySelectorAll("#publicProgram optgroup")].some(g=>g.label.includes("Master of Science in Geography")&&[...g.querySelectorAll("option")].some(o=>o.textContent.includes("Geographic Information Science")))})()'),'Concentration search leads to parent and nested option');
  assert(await evaluate('!document.querySelector("#publicLevelBars [data-filter-value=Concentrations]")'),'No peer concentration chart');
  console.log('DASHBOARD CHECK: source counts, campus filters, chart drill-down, program dropdown and requirements-first links passed.');
- // Test the actual same-document navigation from the public directory iframe, not just link attributes.
+ // Ordinary workspace bookmarks enter the native application without creating an iframe.
+ for(const entry of ['/workspace/','/workspace/index.html']){
+  await cmd('Page.navigate',{url:origin+entry});
+  await until(()=>evaluate('location.pathname==="/"&&location.hash==="#view=explore"&&window.AtlasShell?.ready===true'),'canonical bare workspace entry '+entry);
+  assert(await evaluate('document.querySelectorAll("iframe").length===0&&!document.getElementById("hub-explore").classList.contains("hidden")'),'Bare workspace entry uses the same native directory');
+ }
+ // Explicit standalone compatibility retains the archived directory and program renderer.
  await nav('workspace/?v=20261212-4');
  await until(()=>evaluate('document.getElementById("frame").contentDocument?.documentElement.dataset.reviewReady==="true"'),'workspace public directory ready');
  await evaluate('document.getElementById("frame").contentWindow.location.hash="#view=workspace"');
- await until(()=>evaluate('!document.getElementById("frame").contentDocument.getElementById("hub-workspace").classList.contains("hidden")'),'iframe directory visible');
+ await until(()=>evaluate('!document.getElementById("frame").contentDocument.getElementById("hub-explore").classList.contains("hidden")'),'iframe directory visible');
  // The specialist archive renderer retains direct program routes. Native links are tested above.
  const programClick=id=>evaluate('location.hash="#program="+'+JSON.stringify(id));
  await programClick('868266ab8d980aa6');
@@ -324,9 +328,9 @@ async function run(){
   const visibleWorksheets=view=>evaluate('Array.from(document.querySelectorAll('+JSON.stringify('#hub-'+view+' a[href]')+')).filter(a=>a.checkVisibility({checkVisibilityCSS:true,checkOpacity:true})&&'+JSON.stringify(legacyPaths)+'.includes(a.getAttribute("href").split(/[?#]/)[0])).map(a=>a.getAttribute("href"))');
   await nav('index.html');
   assert.deepEqual(await evaluate('Array.from(document.querySelectorAll("#hub-nav [data-hub]")).map(b=>b.dataset.hub)'),['home','explore','plan','collaboration','reviewers']);
-  assert.deepEqual(await evaluate('Array.from(document.querySelectorAll(".atlas-home-pathway")).map(card=>Array.from(card.querySelectorAll("button,a[href]")).map(a=>a.dataset.hub))'),[['explore'],['plan'],['collaboration'],['reviewers']],'Each home card has one direct work-area action');
-  assert(await evaluate('document.querySelectorAll(".atlas-home-pathways details").length===0'),'Home cards do not contain secondary tools menus');
-  assert(await evaluate('Boolean(document.querySelector("footer [data-hub=resources],footer a[href=\\"#view=resources\\"]"))&&Boolean(document.querySelector("footer [data-hub=sources],footer a[href=\\"#view=sources\\"]"))'),'Resources and About remain reachable from the footer');
+  assert(await evaluate('document.querySelectorAll(".atlas-home-pathways").length===0&&!document.getElementById("home-more").open'),'Home keeps one primary navigation and its additional landscape tools closed');
+  assert.deepEqual(await evaluate('Array.from(document.querySelectorAll("footer button[data-hub],footer a[href]")).map(a=>a.dataset.hub||a.getAttribute("href"))'),['sources'],'One About and help action replaces the footer resource menu');
+  assert.equal(await evaluate('document.getElementById("atlas-release").dataset.release'),'20261213-five-views-1','The working interface identifies its release');
   assert(await evaluate('document.getElementById("earlier-atlas-tools").closest("#hub-resources")&&!document.getElementById("earlier-atlas-tools").open'),'Earlier worksheets are grouped in an optional Resources disclosure');
   assert(await evaluate('Array.from(document.querySelectorAll("input[type=file]")).every(e=>e.id==="ap-import-file"||(e.closest("#hub-plan")&&e.closest("#degree-reopen")))'),'File pickers belong to explicit project or legacy degree restore actions');
   await evaluate('AtlasProject.new()');
@@ -334,11 +338,12 @@ async function run(){
   assert(await evaluate('document.querySelector("#hub-plan #degree-workspace #degree-program")&&!document.querySelector("#degree-workspace iframe")'),'Design renders its editor directly inside the hub');
   assert(await compactDegree(),'Advanced setup, restore, checks, comparison and exports start collapsed');
   assert.deepEqual(await visibleWorksheets('plan'),[],'Design starts with its editor rather than a worksheet menu');
-  await evaluate('document.getElementById("degree-exports").open=true');
-  assert.deepEqual(await visibleWorksheets('plan'),['rotation-feasibility.html','curriculum-map.html'],'Advanced planning links become visible only when their disclosure is opened');
+  await reveal('degree-exports');await evaluate('document.getElementById("degree-exports").open=true');
+  assert.deepEqual(await evaluate('Array.from(document.querySelectorAll("#degree-exports a[href]")).filter(a=>a.getAttribute("href").startsWith("#view=")&&a.checkVisibility({checkVisibilityCSS:true,checkOpacity:true})).map(a=>a.getAttribute("href"))'),['#view=rotation','#view=mapping'],'Advanced planning links become visible only when their disclosure is opened and retain native routes');
+  assert.deepEqual(await visibleWorksheets('plan'),[],'Optional files do not send the project into a separate legacy worksheet');
   await evaluate('document.getElementById("degree-exports").open=false');
   assert.deepEqual(await visibleWorksheets('plan'),[],'Closing the advanced disclosure hides its optional links again');
-  await focus('degree-program');await cmd('Input.insertText',{text:'Fictional in-hub revision'});await key('Tab',9);
+  await reveal('degree-program');await focus('degree-program');await cmd('Input.insertText',{text:'Fictional in-hub revision'});await key('Tab',9);
   await degreeClick('degree-add-course');
   assert.equal(await evaluate('document.activeElement.id'),'c1-code','A new course opens its editor and receives focus');
   await cmd('Input.insertText',{text:'EX 101'});await key('Tab',9);
@@ -354,10 +359,12 @@ async function run(){
   const selectedConnection=await evaluate('(()=>{const button=document.querySelector("#pcMap [data-pc-program][aria-pressed=false]");if(!button)throw Error("No alternate related program is available");const id=button.dataset.pcProgram;button.click();return {id,url:location.href};})()');
   await until(()=>evaluate('new URL(location.href).searchParams.get("connection")==='+JSON.stringify(selectedConnection.id)+'&&document.querySelector("#pcMap [aria-pressed=true]")?.dataset.pcProgram==='+JSON.stringify(selectedConnection.id)),'a related-program selection updates the map and shareable route while the Design draft remains open');
   assert.equal(await evaluate('new URL(document.getElementById("pcRequirements").href).searchParams.get("program")'),selectedConnection.id,'The selected connection opens the matching program requirements');
-  await hub('reviewers');await until(()=>hubVisible('reviewers'),'Review opens the approval process');
+  await hub('reviewers');await until(()=>hubVisible('reviewers'),'Review opens the project review');
   const reviewRoute=await evaluate('location.href');
+  assert(await evaluate('!document.getElementById("review-approval").open'),'The approval aid is optional on arrival');
+  await reveal('hub-type');
   assert(await evaluate('document.getElementById("hub-type").closest("#hub-reviewers")&&document.getElementById("hub-path-result").getBoundingClientRect().height>0&&!document.getElementById("hub-navigator")'),'Review contains one native approval-process aid');
-  assert.deepEqual(await visibleWorksheets('reviewers'),[],'Review presents the approval process without a worksheet menu');
+  assert.deepEqual(await visibleWorksheets('reviewers'),[],'Opening the approval aid does not introduce a worksheet menu');
   await set('hub-type','newcourse');assert((await text('hub-path-result')).includes('learning outcomes'),'Approval-process controls still respond');
   await hub('plan');await until(()=>hubVisible('plan'),'return to native Design');
   assert.equal(await evaluate('document.getElementById("degree-program").value'),'Fictional in-hub revision');
@@ -376,7 +383,7 @@ async function run(){
   await until(()=>evaluate('document.getElementById("degree-program").value==="Fictional in-hub revision"&&document.getElementById("c1-credits")?.value==="4"'),'native Design reopens the actual saved degree file');
   assert.equal(await evaluate('document.getElementById("degree-assumptions").value'),before.assumptions);
   assert(await evaluate('!document.getElementById("c1-code").closest("details").open'),'Reopened course records return to compact summary rows');
-  console.log('SIMPLE HUB CHECK: five destinations, one action per home card, optional legacy resources, compact native Design, unsaved edit/disclosure survival through a related-program selection, exact browser Back routes, local saved-file restore, phone reflow and approval-process alias passed.');
+  console.log('SIMPLE HUB CHECK: five destinations, one primary navigation, secondary landscape/approval tools and optional legacy resources, compact native Design, unsaved edit/disclosure survival through a related-program selection, exact browser Back routes, local saved-file restore, phone reflow and approval-process alias passed.');
  }
  await nav('degree-design.html');assert(await compactDegree(),'Standalone degree editor shares the compact initial workspace');await degreeClick('degree-example');await until(()=>evaluate('document.getElementById("degree-program").value==="Fictional degree design"'),'example load');
  assert(await evaluate('Array.from(document.querySelectorAll("[data-degree-disclosure^=\\"course:\\"],[data-degree-disclosure^=\\"group:\\"]")).every(d=>!d.open)'),'Loaded examples show course and requirement summaries before their detailed editors');

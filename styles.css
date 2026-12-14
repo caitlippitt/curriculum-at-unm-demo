@@ -284,3 +284,14 @@ html[data-review-ready="true"] #atlasLoadStatus{display:none}
 .atlas-review-readiness-list span{font-size:12px;color:#526663}
 .atlas-interpret-note a,.atlas-review-readiness a{color:#17645f}
 @media(max-width:650px){.atlas-course-form{max-width:none}.atlas-course-match{align-items:flex-start;flex-direction:column;gap:3px}.atlas-course-match small{max-width:none;text-align:left}.atlas-review-readiness-list{grid-template-columns:1fr}.atlas-results-intro label{width:100%}.atlas-results-intro select{max-width:none;width:100%}}
+
+/* Readable, bounded academic-area comparison for exact course-code references. */
+.atlas-course-area-summary{margin:11px 0 7px;padding:10px 12px;border:1px solid #dfe8e0;border-radius:6px;background:#fff}
+.atlas-course-area-summary h4{font-size:13px;margin:0 0 7px;color:#315c4e}
+.atlas-course-area-bars{display:grid;gap:5px}
+.atlas-course-area-row{display:grid;grid-template-columns:minmax(105px,1.5fr) minmax(28px,.85fr) 3ch;gap:8px;align-items:center;font-size:11px;line-height:1.4}
+.atlas-course-area-row>span:first-child{overflow-wrap:anywhere}
+.atlas-course-area-row strong{text-align:right;font-variant-numeric:tabular-nums}
+.atlas-course-area-track{height:7px;background:#e6eee8;border-radius:4px;overflow:hidden}
+.atlas-course-area-track i{display:block;height:100%;background:#619587;border-radius:4px}
+.atlas-course-area-summary>p{font-size:11px;line-height:1.5;color:#556c60;margin:8px 0 0}

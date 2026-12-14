@@ -21,19 +21,28 @@ function panel(title,kicker,body,cls=''){return '<section class="av-panel '+cls+
 function modeButton(action,value,label,active){return '<button type="button" class="av-toggle" data-av-action="'+action+'" data-av-value="'+esc(value)+'" aria-pressed="'+(active?'true':'false')+'">'+esc(label)+'</button>';}
 function treeToolbar(total,level,caption){return '<div class="av-map-toolbar"><div class="av-map-total"><strong>'+fmt(total)+'</strong><span>parent offerings</span></div><div class="av-map-controls"><div class="av-modes" aria-label="Group the landscape">'+modeButton('tree','level','Credential type',level)+modeButton('tree','unit','Academic area',!level)+'</div><p class="av-map-caption">'+esc(caption)+'</p></div></div>';}
 function renderPortfolio(){
- // The landing page shows direct college/school affiliations, not compound administrative strings.
+ // The compact overview and Collaborate share the same sourced organizational tree.
+ // Compound catalog affiliations stay separate rather than being assigned to an inferred college.
  const direct=new Map(),other=[];
- for(const r of rows){
-  const unit=String(r.unit||'').trim();
+ for(const record of rows){
+  const unit=String(record.unit||'').trim();
   if(unit&&!unit.includes(';')&&unit!=='Interdepartmental Shared Credit and Dual Degrees'){
    if(!direct.has(unit))direct.set(unit,[]);
-   direct.get(unit).push(r);
-  }else other.push(r);
+   direct.get(unit).push(record);
+  }else other.push(record);
  }
  const groups=[...direct].map(([key,records])=>({key,records,n:records.length})).sort((a,b)=>b.n-a.n||a.key.localeCompare(b.key));
- const entries=groups.map(g=>'<button class="av-home-area" type="button" data-home-key="unit" data-home-value="'+esc(g.key)+'" aria-label="Explore '+esc(g.key)+', '+fmt(g.n)+' directly affiliated listings"><span>'+esc(M.shortArea(g.key))+'</span><strong>'+fmt(g.n)+'</strong></button>').join('');
- const otherEntry=other.length?'<p class="av-home-other">'+fmt(other.length)+' additional listings have joint or other catalog affiliations. Find these by program name or credential type in <a href="#view=explore">Explore</a>.</p>':'';
- $('av-treemap-panel').innerHTML='<section class="av-panel av-home-landscape" aria-labelledby="home-landscape-heading"><div class="av-home-toolbar"><div class="av-modes" aria-label="View the curricular landscape">'+modeButton('tree','level','Credential types',false)+modeButton('tree','unit','Academic areas',true)+'</div><p class="av-map-caption">'+fmt(rows.length)+' parent listings · 2026–2027</p></div><p class="av-home-hint">Colleges, schools, and academic groups with directly affiliated catalog listings. Select an area to see its programs.</p><div id="homePortfolio" class="av-home-areas">'+entries+'</div>'+otherEntry+'</section>';
+ const tree=organizationTree(),arts='College of Arts & Sciences';
+ const areaNode=tree.find({campus:'Main + North Campus',college:arts});
+ const divisions=areaNode&&(!campus||campus==='Main + North Campus')?tree.children(areaNode.id).filter(node=>node.type==='division'&&node.rows.length):[];
+ const entries=groups.map(g=>{
+  const link='<button class="av-home-area" type="button" data-home-key="unit" data-home-value="'+esc(g.key)+'" aria-label="Explore '+esc(g.key)+', '+fmt(g.n)+' directly affiliated listings"><span>'+esc(M.shortArea(g.key))+'</span><strong>'+fmt(g.n)+'</strong></button>';
+  if(g.key!==arts||!divisions.length)return link;
+  const children=divisions.map(node=>'<button class="av-home-division" type="button" data-home-key="division" data-home-value="'+esc(node.division)+'" aria-label="Explore Arts & Sciences '+esc(node.label)+', '+fmt(node.rows.length)+' directly affiliated listings"><span>'+esc(node.label)+'</span><strong>'+fmt(node.rows.length)+'</strong></button>').join('');
+  return '<div class="av-home-arts"><div class="av-home-arts-parent">'+link+'</div><div class="av-home-division-links" role="group" aria-label="College of Arts & Sciences academic divisions">'+children+'</div></div>';
+ }).join('');
+ const otherEntry=other.length?'<p class="av-home-other">'+fmt(other.length)+' listings have joint or other catalog affiliations. They remain available through program search and credential types in <a href="#view=explore">Explore</a>.</p>':'';
+ $('av-treemap-panel').innerHTML='<section class="av-panel av-home-landscape" aria-labelledby="home-landscape-heading"><div class="av-home-toolbar"><div class="av-modes" aria-label="View the curricular landscape">'+modeButton('tree','level','Credential types',false)+modeButton('tree','unit','Academic areas',true)+'</div><p class="av-map-caption">'+fmt(rows.length)+' parent listings · 2026–2027</p></div><p class="av-home-hint">Browse colleges and schools. Arts & Sciences includes its three academic divisions, using the same organization as Collaborate.</p><div id="homePortfolio" class="av-home-areas">'+entries+'</div>'+otherEntry+'</section>';
 }
 function renderTree(){
  stopTreeWatch();stopTreeWatch=()=>{};

@@ -6,15 +6,17 @@ Independent faculty-facing workspace for prospective curricular planning, learni
 
 ## Five connected views
 
-The main navigation is **Home, Explore, Design, Collaborate and Review**. All five views use the same page frame, visible navigation and active-project context. The current interface release is `20261213-five-views-1`; its footer reads “Interface updated December 13, 2026.” Use the stable site root, without a release query in the entry URL.
+The main navigation is **Home, Explore, Design, Collaborate and Review**. All five views use the same page frame, visible navigation and active-project context. The current interface release is `20261214-campus-labels-1`; its footer reads “Interface updated December 14, 2026.” Use the stable site root, without a release query in the entry URL.
 
-- **Home** opens with the proportional credential landscape and one program search. Additional campus, history, pathway and course-reference visuals are available within “More of the curricular landscape.”
+- **Home** opens with the proportional credential landscape and one program search. Curriculum over time appears at the bottom of Home. Additional campus, pathway and course-reference visuals are available within “More of the curricular landscape.”
 - **Explore** opens the searchable program directory directly. Academic-area and credential filters are optional; program names open published requirements inside the same application.
 - **Design** leads with the active curriculum’s visual draft and course/requirement editor. Learning alignment, rotation and redesign notes remain within Design. Detailed tables, settings and worksheet files are optional disclosures.
-- **Collaborate** retains the program-connection map and project consultation notes. Source evidence and additional consultation tools are subordinate to the map.
+- **Collaborate** opens with shared-course comparisons between academic areas or departments, followed by the program-connection map and project consultation notes.
 - **Review** begins with the baseline-to-draft comparison and proposed-change notes. Recorded planning work, detailed conditions and the Kuali approval aid are available when needed.
 
 About and help is the sole supporting footer destination. The approved acknowledgments remain unchanged; supporting resources are accessible from there. Published sources, the immutable starting baseline and the authored draft retain their separate roles. The shared project architecture introduced in [PR19](https://github.com/caitlippitt/curriculum-at-unm-demo/pull/19) remains in place; the five-view simplification changes its presentation and routing. See [Atlas project integration](ATLAS_INTEGRATION.md) for the architecture and earlier release evidence.
+
+Campus names appear in navigation and scope controls rather than repeated page headings or program descriptions. Use **Albuquerque** for the combined central campus grouping. Display names do not change source identities, saved project keys or catalog filters.
 
 ## One project, browser saving and portable files
 
@@ -56,7 +58,7 @@ See [historical methodology](HISTORY.md) and [Curriculum over time](index.html#v
 
 ## Curriculum landscape
 
-Home opens with the proportional credential treemap; its Academic area control opens the complete academic portfolio. The closed additional-landscape section retains campus composition with count/percentage modes, four-year parent-record trends, a shared-credit/dual-degree pathway explorer and a named-course reference matrix. Concentrations remain nested within parent records. The course-reference projection is generated exclusively from the checked-in public structured requirement shards; regenerate with `node scripts/build-visual-connections.cjs`, and use `--check` for exact source parity. Shared codes are named references, not a mandatory-course or curricular-equivalence determination.
+Home opens with the proportional credential treemap; its Academic area control opens the complete academic portfolio. The closed additional-landscape section retains campus composition with count/percentage modes and a shared-credit/dual-degree pathway explorer. Four-year parent-record trends appear at the bottom of Home; the named-course reference matrix opens Collaborate. Concentrations remain nested within parent records. The course-reference projection is generated exclusively from the checked-in public structured requirement shards; regenerate with `node scripts/build-visual-connections.cjs`, and use `--check` for exact source parity. Shared codes are named references, not a mandatory-course or curricular-equivalence determination.
 
 See [visualization methodology and standards](VISUALIZATION.md) and `landscape.html` for interactive portfolio counts, mapped academic-unit profiles, title-based topic matrix and evidence-based unit comparisons. Current listing counts and historical summary counts have different scopes.
 

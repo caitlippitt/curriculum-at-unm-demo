@@ -105,7 +105,7 @@
   function render(selection, target) {
     if (!target || !selection?.records) throw Error('A catalog selection and display region are required.');
     const fragment = document.createDocumentFragment();
-    const context = node('p', selection.edition + ' · Published snapshot ' + selection.snapshot + ' · ' + selection.program.campus, 'atlas-catalog-context');
+    const context = node('p', selection.edition + ' · Published snapshot ' + selection.snapshot, 'atlas-catalog-context');
     fragment.append(context);
     if (selection.concentration) fragment.append(node('p', 'Selected concentration: ' + selection.concentration.name));
     else if (selection.availableConcentrations?.length) fragment.append(node('p', 'No concentration selected. The requirements below include the parent program only; choose a concentration to add its separate record.', 'atlas-catalog-note'));
@@ -113,7 +113,7 @@
       const section = node('section', undefined, 'atlas-catalog-record');
       section.dataset.catalogRecord = item.program.id;
       section.append(node('h3', item.program.name));
-      section.append(node('p', [item.program.award, item.program.department || item.program.unit, item.program.campus].filter(Boolean).join(' · ')));
+      section.append(node('p', [item.program.award, item.program.department || item.program.unit].filter(value=>value&&value!==item.program.campus).join(' · ')));
       const source = node('p');
       source.append(catalogLink(item.program.catalog, item.program.direct ? 'Official catalog entry' : 'Official campus catalog'));
       section.append(source);
@@ -171,7 +171,7 @@
     const fragment = document.createDocumentFragment();
     fragment.append(node('h3', comparison.shared.length + ' named courses in common'));
     fragment.append(node('p', comparison.edition + ' · Snapshot ' + comparison.snapshot));
-    fragment.append(node('p', comparison.left.program.name + ' · ' + comparison.left.program.campus + ' compared with ' + comparison.right.program.name + ' · ' + comparison.right.program.campus));
+    fragment.append(node('p', comparison.left.program.name + ' compared with ' + comparison.right.program.name));
     for (const note of comparison.notes) fragment.append(node('p', note, 'atlas-catalog-note'));
     if (comparison.shared.length) {
       const table = node('table'), caption = node('caption', 'Exact shared references and their selected source records'), head = node('thead'), row = node('tr');

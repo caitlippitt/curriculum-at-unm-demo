@@ -1,6 +1,7 @@
 /* Published catalog hierarchy: concentrations are children, not credentials. */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.AtlasProgramHierarchy=api;})(typeof window==='object'?window:globalThis,function hierarchyFactory(){
   'use strict';
+  const campusLabel=value=>/^Main\s*(?:\+|and|&)\s*North(?:\s+Campus)?$|^Main Campus$/i.test(String(value??''))?'Albuquerque':String(value??'');
   const normalize=s=>String(s??'').replace(/\s+/g,' ').trim().toLowerCase();
   const isConcentration=r=>r.level==='Concentrations';
   const isFramework=r=>r.level==='Other catalog records';
@@ -25,7 +26,7 @@
     }
     for(const list of children.values())list.sort((a,b)=>a.name.localeCompare(b.name)||a.id.localeCompare(b.id));
     const childrenOf=r=>children.get(r.id)||[];
-    const searchText=r=>[r.name,r.award,r.level,r.campus,r.unit,r.department,r.parent].join(' ');
+    const searchText=r=>[r.name,r.award,r.level,r.campus,campusLabel(r.campus),r.unit,r.department,r.parent].join(' ');
     const fold=s=>String(s??'').normalize('NFKD').toLowerCase().replace(/[\u0300-\u036f]/g,'').replace(/&/g,' and ').replace(/[^a-z0-9]+/g,' ').trim();
     function matches(r,query){
       const words=fold(query).split(' ').filter(Boolean);
@@ -36,5 +37,5 @@
     }
     return {parents,frameworks,children,parentById,unmatched,childrenOf,matches,filter};
   }
-  return {build,isOffering,isConcentration,isFramework,order};
+  return {build,isOffering,isConcentration,isFramework,order,campusLabel};
 });

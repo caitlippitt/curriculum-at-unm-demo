@@ -103,7 +103,7 @@ async function run(){
   async function pcDetail(focusId,selectedId){
    const info=await pcEvaluate((f,s)=>{
     const expected=window.AtlasProgramConnections.model.related(f).find(n=>n.program.id===s);
-    return {expected,title:document.getElementById('pcDetailTitle').textContent,reason:document.getElementById('pcReason').textContent,compare:document.getElementById('pcCompare').textContent,courses:[...document.querySelectorAll('#pcCourseList li')].map(e=>e.textContent),sources:[...document.querySelectorAll('#pcSources a')].map(a=>({title:a.textContent,url:a.href})),requirements:document.getElementById('pcRequirements').href,context:document.getElementById('pcContext').textContent};
+    return {expected,title:document.getElementById('pcDetailTitle').textContent,reason:document.getElementById('pcReason').textContent,compare:document.getElementById('pcCompare').textContent,courses:[...document.querySelectorAll('#pcCourseList li')].map(e=>e.textContent),sources:[...document.querySelectorAll('#pcSources a')].map(a=>({title:a.textContent,url:a.href})),requirements:document.getElementById('pcRequirements').href,campusNavigation:document.getElementById('pcProgram').selectedOptions[0].textContent};
    },focusId,selectedId);
    assert(info.expected,'Selected neighbor has model evidence');
    assert(info.title.includes(info.expected.program.name.replace(/^Bachelor of (?:Science|Arts) in /,'')),'Selected program name appears in the comparison heading');
@@ -111,7 +111,7 @@ async function run(){
    assert.deepEqual(info.courses.sort(),info.expected.shared.slice().sort(),'Course details render exactly the named references, including an empty intersection');
    assert.deepEqual(info.sources,info.expected.sources,'Displayed explanation retains its supporting source links');
    const requirements=new URL(info.requirements);assert.equal(requirements.origin,origin);assert.equal(requirements.pathname,'/index.html');assert.equal(requirements.searchParams.get('program'),selectedId);assert.equal(requirements.hash,'#view=program');
-   assert(info.context.includes(info.expected.program.campus),'Visible context identifies the catalog campus');
+   assert(info.campusNavigation.includes(info.expected.program.campus==='Main + North Campus'?'Albuquerque':info.expected.program.campus),'Program navigation identifies the catalog campus');
    return info;
   }
   await nav('index.html#view=collaboration');
@@ -186,7 +186,7 @@ async function run(){
  assert(await evaluate('Boolean(document.querySelector("#up-peer-evidence a"))'));assert.equal(await evaluate('document.querySelectorAll("#up-history details").length'),4);
  await set('up-impact-code','GEOG 381L','input');assert((await text('up-impact-results')).includes('programs list this course'));
  await set('course','GEOG 381L','input');assert((await text('impact')).includes('Evidence for GEOG 381L'));
- await set('up-campus','UNM-Gallup');assert((await text('up-profile-heading')).includes('UNM-Gallup'));assert.equal(await evaluate('Number(document.querySelector("#up-metrics strong").textContent)'),40);
+ await set('up-campus','UNM-Gallup');assert.equal(await evaluate('document.getElementById("up-campus").selectedOptions[0].textContent'),'UNM-Gallup');assert.equal(await evaluate('Number(document.querySelector("#up-metrics strong").textContent)'),40);
  assert((await text('up-coverage')).includes('0 of 40'));assert.equal(await evaluate('document.getElementById("up-kind").value'),'campus');
  assert(await evaluate('Boolean(document.querySelector("#up-history svg"))'),'Branch campus inventory history remains available');
  await set('up-kind','group');assert((await text('up-history')).includes('Historical matching is unavailable'));
@@ -334,7 +334,7 @@ async function run(){
   assert.deepEqual(await evaluate('Array.from(document.querySelectorAll("#hub-nav [data-hub]")).map(b=>b.dataset.hub)'),['home','explore','plan','collaboration','reviewers']);
   assert(await evaluate('document.querySelectorAll(".atlas-home-pathways").length===0&&!document.getElementById("home-more").open'),'Home keeps one primary navigation and its additional landscape tools closed');
   assert.deepEqual(await evaluate('Array.from(document.querySelectorAll("footer button[data-hub],footer a[href]")).map(a=>a.dataset.hub||a.getAttribute("href"))'),['sources'],'One About and help action replaces the footer resource menu');
-  assert.equal(await evaluate('document.getElementById("atlas-release").dataset.release'),'20261213-history-connections-1','The working interface identifies its release');
+  assert.equal(await evaluate('document.getElementById("atlas-release").dataset.release'),'20261214-campus-labels-1','The working interface identifies its release');
   assert(await evaluate('document.getElementById("earlier-atlas-tools").closest("#hub-resources")&&!document.getElementById("earlier-atlas-tools").open'),'Earlier worksheets are grouped in an optional Resources disclosure');
   assert(await evaluate('Array.from(document.querySelectorAll("input[type=file]")).every(e=>e.id==="ap-import-file"||(e.closest("#hub-plan")&&e.closest("#degree-reopen")))'),'File pickers belong to explicit project or legacy degree restore actions');
   await evaluate('AtlasProject.new()');

@@ -144,7 +144,7 @@ async function run(){
    if(headingStyle)assert.deepEqual(state.headingStyle,headingStyle,'Primary headings share typography at '+width+'px');else headingStyle=state.headingStyle;
    if(view!=='home')assert(state.title.startsWith(label+' |'),'The document title agrees with the current view');
    assert(state.details.every(d=>d.exists&&d.open===false),'Optional choices start closed in '+label+': '+JSON.stringify(state.details));
-   assert.deepEqual(state.release,{data:'20261213-history-connections-1',meta:'20261213-history-connections-1',text:'Interface updated December 13, 2026'},'The visible release and document metadata agree');
+   assert.deepEqual(state.release,{data:'20261214-campus-labels-1',meta:'20261214-campus-labels-1',text:'Interface updated December 14, 2026'},'The visible release and document metadata agree');
    assert.equal(state.notice,'');assert.equal(state.options,false);assert.equal(state.exportVisible,false,'Project file actions remain available through Project options');
    if(view==='home')assert.equal(state.fields.homeConnectionProgram,false,'Detailed course exploration starts inside More of the curricular landscape');
    if(view==='explore')assert(state.fields.publicQ&&state.fields.publicCampus&&!state.fields.publicLevel,'Explore starts with search and campus, with secondary filters closed');
@@ -182,7 +182,7 @@ async function run(){
   const shown=[...document.querySelectorAll('#homePortfolio .av-portfolio-row')].map(row=>({key:JSON.stringify([row.dataset.profileCampus,row.dataset.profileGroup]),count:Number(row.dataset.avCount),parts:Object.fromEntries([...row.querySelectorAll('[data-av-category]')].map(n=>[n.dataset.avCategory,Number(n.dataset.avCount)]))}));
   return {expected:[...groups.values()].sort((a,b)=>a.key.localeCompare(b.key)),shown:shown.sort((a,b)=>a.key.localeCompare(b.key)),total:parents.length};
  });
- assert.equal(portfolioEvidence.total,459,'The opening portfolio scope is Main and North Campus');
+ assert.equal(portfolioEvidence.total,459,'The opening portfolio scope is Albuquerque');
  assert.deepEqual(portfolioEvidence.shown,portfolioEvidence.expected,'All displayed academic portfolios and credential segments match their current source records');
  await screenshot('home-portfolios-desktop.png','#av-treemap-panel');await noOverflow('Desktop academic portfolios');
  await viewport(390,844,true);await screenshot('home-portfolios-mobile.png','#av-treemap-panel');await noOverflow('Phone academic portfolios');await viewport(1280,900);

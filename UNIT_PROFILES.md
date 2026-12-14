@@ -4,7 +4,7 @@ The current profile dashboard uses the 2026–2027 public catalog directory, pro
 
 ## Profile scope and coverage
 - Campus, academic group and department/program selectors use exact recorded labels and campus-qualified identities. Each parent belongs to one exact group and, if recorded, one exact department-label scope. Semicolon-delimited affiliations remain published labels, not inferred ownership or duplicated counts.
-- All five campuses have portfolio profiles. The 459 Main + North Campus parents have recorded affiliations; the 139 branch-campus parents do not have department mappings and remain visible at campus/group resolution. Unknown affiliations are not assigned.
+- All five campuses have portfolio profiles. The 459 Albuquerque parents have recorded affiliations; the 139 branch-campus parents do not have department mappings and remain visible at campus/group resolution. Unknown affiliations are not assigned.
 - Credential areas are proportional to parent counts. Concentrations are nested and searchable; links open the corresponding published Atlas requirement records.
 - Current named-course references come from the same generated 3,993-code projection as the homepage. 539 of 598 parents have a named reference on the parent or at least one concentration. The matrix differentiates parent and concentration-only references. References may be choices, not compulsory requirements. Blank cells do not prove no course relationship.
 

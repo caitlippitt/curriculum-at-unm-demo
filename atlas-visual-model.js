@@ -25,13 +25,36 @@
  }
  function historicalCategory(c){if(c==='Associate degree'||c==='Bachelor’s degree')return categories[0].key;if(c==='Graduate/professional degree'||c==='Education specialist')return categories[1].key;if(c.includes('minor'))return categories[2].key;if(c.includes('certificate'))return categories[3].key;if(c.includes('pathway'))return categories[4].key;return null;}
  function historicalSeries(d,campus='',metric='all'){return Object.keys(d.years).sort().map(y=>{const selected=d.years[y].listings.map(i=>d.rows[i]).filter(r=>!campus||d.campuses[r[0]]===campus).filter(r=>{const k=historicalCategory(d.categories[r[1]]);return k&&(metric==='all'||k===metric);});return {year:y,label:y+'–'+String(Number(y)+1).slice(-2),n:selected.length};});}
- function connectionAreas(rows,hierarchy,projection,campus=''){
+ // College histories use the currently recorded affiliation and exact unique direct catalog IDs.
+ const affiliations=r=>[...new Set(String(r.unit||'').split(';').map(s=>s.trim()).filter(Boolean))];
+ function collegeNames(rows){return [...new Set(rows.filter(r=>r.campus==='Main + North Campus').flatMap(affiliations))].filter(s=>/\b(?:College|School)\b/.test(s)).sort((a,b)=>a.localeCompare(b));}
+ function collegeHistory(d,parents,college,metric='all'){
+  const main=parents.filter(r=>r.campus==='Main + North Campus');
+  const scope=main.filter(r=>affiliations(r).includes(college));
+  const directId=r=>r.direct&&String(r.catalog).includes('#/programs/')?String(r.catalog).split('#/programs/')[1]:null;
+  const multiplicity=count(main.filter(directId),directId);
+  const ids=new Set(scope.filter(r=>directId(r)&&multiplicity.get(directId(r))===1).map(directId));
+  const ci=d.campuses.indexOf('Main + North Campus');
+  const series=Object.keys(d.years).sort().map(y=>{
+   const seen=new Map();
+   for(const j of d.years[y].listings){const r=d.rows[j];if(r[0]!==ci||!ids.has(r[4])||!historicalCategory(d.categories[r[1]]))continue;if(!seen.has(r[4]))seen.set(r[4],[]);seen.get(r[4]).push(r);}
+   const n=[...seen.values()].filter(a=>a.length===1&&(metric==='all'||historicalCategory(d.categories[a[0][1]])===metric)).length;
+   return {year:y,label:y+'–'+String(Number(y)+1).slice(-2),n:ids.size?n:null};
+  });
+  return {series,matchedIds:ids.size,currentOfferings:scope.length};
+ }
+ function connectionDepartments(rows,hierarchy,projection,college){
+  // A compound affiliation/department string does not identify which department belongs to which college.
+  const scoped=rows.filter(r=>r.campus==='Main + North Campus'&&r.unit===college&&r.department&&!r.department.includes(';'));
+  return connectionAreas(scoped,hierarchy,projection,'Main + North Campus',r=>r.department);
+ }
+ function connectionAreas(rows,hierarchy,projection,campus='',groupKey=null){
   const refs=new Map(projection.records),groups=new Map();
   const useDepartments=!!campus&&campus!=='Main + North Campus'&&new Set(rows.map(r=>r.department).filter(Boolean)).size>1;
-  for(const r of rows){const key=useDepartments?(r.department||'Academic unit not recorded'):area(r);if(!groups.has(key))groups.set(key,{key,n:0,withRefs:0,codes:new Map()});const g=groups.get(key);g.n++;const own=new Set(refs.get(r.id)||[]),combined=new Set(own);for(const child of hierarchy.childrenOf(r))for(const code of refs.get(child.id)||[])combined.add(code);if(combined.size)g.withRefs++;for(const code of combined){if(!g.codes.has(code))g.codes.set(code,[]);g.codes.get(code).push({r,concentrationOnly:!own.has(code)});}}
+  for(const r of rows){const key=groupKey?groupKey(r):useDepartments?(r.department||'Academic unit not recorded'):area(r);if(!groups.has(key))groups.set(key,{key,n:0,withRefs:0,codes:new Map()});const g=groups.get(key);g.n++;const own=new Set(refs.get(r.id)||[]),combined=new Set(own);for(const child of hierarchy.childrenOf(r))for(const code of refs.get(child.id)||[])combined.add(code);if(combined.size)g.withRefs++;for(const code of combined){if(!g.codes.has(code))g.codes.set(code,[]);g.codes.get(code).push({r,concentrationOnly:!own.has(code)});}}
   return [...groups.values()].filter(g=>g.withRefs>0).sort((a,b)=>b.withRefs-a.withRefs||a.key.localeCompare(b.key));
  }
  function sharedCodes(a,b){if(!a||!b||a.key===b.key)return [];return [...a.codes.keys()].filter(k=>b.codes.has(k)).sort((x,y)=>(a.codes.get(y).length+b.codes.get(y).length)-(a.codes.get(x).length+b.codes.get(x).length)||x-y);}
  function pathwayGroups(rows){const pathways=rows.filter(r=>r.level===categories[4].key);return [{key:'shared',label:'Shared-credit pathways',records:pathways.filter(r=>r.award==='Shared Credit')},{key:'dual',label:'Dual-degree pathways',records:pathways.filter(r=>r.award==='Dual Degree')}];}
- return {categories,campuses,categoryCounts,campusComposition,portfolioComposition,count,area,shortArea,treemap,historicalCategory,historicalSeries,connectionAreas,sharedCodes,pathwayGroups};
+ return {categories,campuses,categoryCounts,campusComposition,portfolioComposition,count,area,shortArea,treemap,historicalCategory,historicalSeries,collegeNames,collegeHistory,connectionDepartments,connectionAreas,sharedCodes,pathwayGroups};
 });

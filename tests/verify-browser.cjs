@@ -222,8 +222,12 @@ async function run(){
  await evaluate('document.querySelector("[data-av-action=path][data-av-value=shared]").click()');
  assert.equal(await evaluate('document.querySelectorAll("#av-path-panel .av-path-list li").length'),27);
  assert(await evaluate('Array.from(document.querySelectorAll(".av-heat-cell")).some(b=>Number(b.dataset.avCount)>0)'));
+ await evaluate('document.querySelector("#hub-nav [data-hub=collaboration]").click()');
+ await until(()=>evaluate('!document.getElementById("hub-collaboration").classList.contains("hidden")'),'Collaborate opens the moved matrix');
  await evaluate('Array.from(document.querySelectorAll(".av-heat-cell")).find(b=>Number(b.dataset.avCount)>0).click()');
  assert(await evaluate('document.querySelectorAll(".av-reference-lists a").length>0'));
+ await evaluate('document.querySelector("#hub-nav [data-hub=home]").click()');
+ await until(()=>evaluate('!document.getElementById("hub-home").classList.contains("hidden")'),'Home returns after matrix exploration');
  await evaluate('Array.from(document.querySelectorAll("#av-treemap-panel .av-tile")).find(b=>b.dataset.homeValue==="Undergraduate degrees").click()');
  await until(()=>evaluate('location.hash==="#view=explore"'),'treemap opens exact degree subset');
  assert.equal(await evaluate('Number(document.querySelector("#publicStats .public-stat strong").textContent.replace(/,/g,""))'),163);
@@ -330,7 +334,7 @@ async function run(){
   assert.deepEqual(await evaluate('Array.from(document.querySelectorAll("#hub-nav [data-hub]")).map(b=>b.dataset.hub)'),['home','explore','plan','collaboration','reviewers']);
   assert(await evaluate('document.querySelectorAll(".atlas-home-pathways").length===0&&!document.getElementById("home-more").open'),'Home keeps one primary navigation and its additional landscape tools closed');
   assert.deepEqual(await evaluate('Array.from(document.querySelectorAll("footer button[data-hub],footer a[href]")).map(a=>a.dataset.hub||a.getAttribute("href"))'),['sources'],'One About and help action replaces the footer resource menu');
-  assert.equal(await evaluate('document.getElementById("atlas-release").dataset.release'),'20261213-five-views-1','The working interface identifies its release');
+  assert.equal(await evaluate('document.getElementById("atlas-release").dataset.release'),'20261213-history-connections-1','The working interface identifies its release');
   assert(await evaluate('document.getElementById("earlier-atlas-tools").closest("#hub-resources")&&!document.getElementById("earlier-atlas-tools").open'),'Earlier worksheets are grouped in an optional Resources disclosure');
   assert(await evaluate('Array.from(document.querySelectorAll("input[type=file]")).every(e=>e.id==="ap-import-file"||(e.closest("#hub-plan")&&e.closest("#degree-reopen")))'),'File pickers belong to explicit project or legacy degree restore actions');
   await evaluate('AtlasProject.new()');

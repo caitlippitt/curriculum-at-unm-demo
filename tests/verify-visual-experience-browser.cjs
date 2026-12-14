@@ -144,7 +144,7 @@ async function run(){
    if(headingStyle)assert.deepEqual(state.headingStyle,headingStyle,'Primary headings share typography at '+width+'px');else headingStyle=state.headingStyle;
    if(view!=='home')assert(state.title.startsWith(label+' |'),'The document title agrees with the current view');
    assert(state.details.every(d=>d.exists&&d.open===false),'Optional choices start closed in '+label+': '+JSON.stringify(state.details));
-   assert.deepEqual(state.release,{data:'20261213-five-views-1',meta:'20261213-five-views-1',text:'Interface updated December 13, 2026'},'The visible release and document metadata agree');
+   assert.deepEqual(state.release,{data:'20261213-history-connections-1',meta:'20261213-history-connections-1',text:'Interface updated December 13, 2026'},'The visible release and document metadata agree');
    assert.equal(state.notice,'');assert.equal(state.options,false);assert.equal(state.exportVisible,false,'Project file actions remain available through Project options');
    if(view==='home')assert.equal(state.fields.homeConnectionProgram,false,'Detailed course exploration starts inside More of the curricular landscape');
    if(view==='explore')assert(state.fields.publicQ&&state.fields.publicCampus&&!state.fields.publicLevel,'Explore starts with search and campus, with secondary filters closed');
@@ -432,7 +432,7 @@ async function run(){
 
  // The phone reference showed columns 1–4 without an obvious route to columns 5–6.
  stage('Discoverable mobile matrix scrolling, complete labels and exact pair selection');
- await main('home');await viewport(390,844,true);await reveal('#av-matrix-scroll');await stable();
+ await main('collaboration');await viewport(390,844,true);await reveal('#av-matrix-scroll');await stable();
  const beforeMatrix=await project();
  await until(()=>browser(()=>{const region=document.getElementById('av-matrix-scroll'),hint=document.getElementById('av-matrix-scroll-hint');return region&&region.scrollWidth>region.clientWidth&&hint?.checkVisibility({checkVisibilityCSS:true,checkOpacity:true});}),'the overflowing matrix exposes a visible horizontal-scroll cue');
  const matrixBefore=await browser(()=>{
@@ -472,7 +472,25 @@ async function run(){
  assert.deepEqual(await project(),beforeMatrix,'Matrix scrolling and pair selection preserve the complete authored project');
  assert.equal(await evaluate('performance.timeOrigin'),epoch,'Matrix exploration retains the same native document');
  await viewport(1280,900);
- for(const [from,selector,view] of [['home','#av-trend-panel a[href*="history"]','history'],['home','#av-path-panel .av-path-list a','program'],['explore','#explore-more a[href="#view=profiles"]','profiles'],['home','#av-connections-panel a.av-link','profiles']]){
+ stage('Restored Home history and within-college matrix');
+ await main('home');assert(await visible('av-trend-panel'),'History is visible without opening Home details');
+ assert.equal(await browser(()=>document.getElementById('av-trend-panel').parentElement.lastElementChild.id),'av-trend-panel','History is the final Home visual');
+ assert.equal(await browser(()=>document.querySelector('#av-trend-panel .av-trend-stat strong').textContent),'598','University-wide current inventory count');
+ await set('av-history-scope','campus:Main + North Campus','change');assert.equal(await browser(()=>document.querySelector('#av-trend-panel .av-trend-stat strong').textContent),'459','Campus trend retains the matching scope');
+ await set('av-history-scope','college:College of Arts & Sciences','change');assert.equal(await browser(()=>document.querySelector('#av-trend-panel .av-trend-stat strong').textContent),'202','College history uses exact current-affiliation matches');
+ assert(/currently affiliated/.test(await text('#av-trend-panel')),'College history states its retrospective cohort limitation');
+ await screenshot('home-college-history-desktop.png','#av-trend-panel');
+ await viewport(390,844,true);await screenshot('home-college-history-mobile.png','#av-trend-panel');await noOverflow('College history on phone');await viewport(1280,900);
+ await set('av-history-scope','university','change');
+ await main('collaboration');assert(await visible('av-connections-panel'),'Connections are visible on Collaborate');
+ assert(await browser(()=>!!(document.getElementById('av-connections-panel').compareDocumentPosition(document.getElementById('programConnections'))&Node.DOCUMENT_POSITION_FOLLOWING)),'Matrix precedes the preserved program map');
+ await set('av-connection-college','College of Arts & Sciences','change');
+ assert(await browser(()=>document.querySelectorAll('#av-matrix-scroll .av-heat-cell').length>0&&[...document.querySelectorAll('#av-first-area option')].some(n=>n.value==='Geography & Environmental Studies')),'Within-college matrix exposes real recorded departments');
+ await screenshot('collaborate-within-college-desktop.png','#av-connections-panel');
+ await viewport(390,844,true);await screenshot('collaborate-within-college-mobile.png','#av-connections-panel');await noOverflow('Within-college matrix on phone');await viewport(1280,900);
+ await set('av-connection-college','','change');assert(await browser(()=>document.querySelectorAll('#av-matrix-scroll thead th[data-av-column]').length===6),'Between-college matrix is restored');
+ assert.deepEqual(await project(),beforeMatrix,'History and within-college exploration preserve the complete project');
+ for(const [from,selector,view] of [['home','#av-trend-panel a[href*="history"]','history'],['home','#av-path-panel .av-path-list a','program'],['explore','#explore-more a[href="#view=profiles"]','profiles'],['collaboration','#av-connections-panel a.av-link','profiles']]){
   await main(from);await click(selector);await until(()=>visible('hub-'+view),'available supporting link opens '+view);assert.deepEqual(essential(await project()),protectedProject,'Exploring '+view+' preserves authored work');
  }
  assert.equal(await evaluate('performance.timeOrigin'),epoch,'All visual routes remain in one native document');

@@ -1,7 +1,8 @@
 /* One native Atlas application around a versioned, saved curriculum project. */
 (function(){'use strict';
  const P=window.AtlasProject,N=window.AtlasNavigation,H=window.AtlasProgramHierarchy.build(window.AtlasProgramDirectory),D=window.AtlasDegreeDesign;
- const $=id=>document.getElementById(id),el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
+ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const $=id=>document.getElementById(id),el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
  const processControls={type:'hub-type',level:'hub-level',gen:'hub-gen',term:'hub-term',campus:'hub-campus',programLevel:'hub-proglevel'},processDefaults=Object.fromEntries(Object.entries(processControls).map(([key,id])=>[key,$(id)?.value||'']));
  const version='20261214-learning-review-1',loaded=new Map(),assets=new Map();let currentSelection=null,catalogSerial=0,renderPending=false,autoStarting=false,lastBasisKey=null;
  const definitions={

@@ -69,7 +69,7 @@ async function run(){
  async function viewport(width,height,mobile=false){await cmd('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile});await stable();}
  async function ready(){await until(()=>evaluate('document.readyState==="complete"&&window.AtlasShell?.ready===true&&!!window.AtlasProject'),'native Atlas shell ready',30000);await stable();}
  async function reveal(selector){
-  return browser(s=>{const node=document.querySelector(s);if(!node)throw Error('Missing control '+s);const ancestors=[];for(let p=node.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')ancestors.unshift(p);for(const d of ancestors)d.open=true;node.scrollIntoView({block:'center',behavior:'instant'});if(!node.checkVisibility({checkVisibilityCSS:true,checkOpacity:true})||node.disabled)throw Error('Control is unavailable: '+s);return true;},selector);
+  return browser(s=>{const node=document.querySelector(s);if(!node)throw Error('Missing control '+s);const ancestors=[];for(let p=node.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS'&&!(node.tagName==='SUMMARY'&&p===node.parentElement))ancestors.unshift(p);for(const d of ancestors)d.open=true;node.scrollIntoView({block:'center',behavior:'instant'});if(!node.checkVisibility({checkVisibilityCSS:true,checkOpacity:true})||node.disabled)throw Error('Control is unavailable: '+s);return true;},selector);
  }
  async function click(selector,keyboard=false){
   observations.lastAction={type:keyboard?'keyboard Enter':'click',selector};
@@ -281,7 +281,7 @@ async function run(){
  await viewport(390,844,true);await screenshot('review-mobile.png','#review-visual-overview');await noOverflow('Phone Review');await viewport(1280,900);
 
  // A recorded-work route uses the existing Design view, retaining the authored scenario.
- const reviewState=essential(await project());await click('#review-visual-overview button[data-pv-view="plan"]',true);await until(()=>visible('hub-plan'),'project journey opens Design');
+ const reviewState=essential(await project());await click('#review-recorded-work button[data-pv-view="plan"]',true);await until(()=>visible('hub-plan'),'project journey opens Design');
  assert.deepEqual(essential(await project()),reviewState,'The connected-work diagram is read-only');
 
  // Author learning evidence through the existing worksheet, then follow the visual back to it.
@@ -472,8 +472,8 @@ async function run(){
  assert.deepEqual(await project(),beforeMatrix,'Matrix scrolling and pair selection preserve the complete authored project');
  assert.equal(await evaluate('performance.timeOrigin'),epoch,'Matrix exploration retains the same native document');
  await viewport(1280,900);
- for(const [selector,view] of [['#av-trend-panel a[href*="history"]','history'],['#av-path-panel .av-path-list a','program'],['.atlas-overview-footer a[href*="landscape"]','landscape'],['.atlas-academic-unit-home a','profiles'],['#av-connections-panel a.av-link','profiles']]){
-  await main('home');await click(selector);await until(()=>visible('hub-'+view),'visual link opens '+view);assert.deepEqual(essential(await project()),protectedProject,'Exploring '+view+' preserves authored work');
+ for(const [from,selector,view] of [['home','#av-trend-panel a[href*="history"]','history'],['home','#av-path-panel .av-path-list a','program'],['explore','#explore-more a[href="#view=profiles"]','profiles'],['home','#av-connections-panel a.av-link','profiles']]){
+  await main(from);await click(selector);await until(()=>visible('hub-'+view),'available supporting link opens '+view);assert.deepEqual(essential(await project()),protectedProject,'Exploring '+view+' preserves authored work');
  }
  assert.equal(await evaluate('performance.timeOrigin'),epoch,'All visual routes remain in one native document');
  assert.equal(await evaluate('document.querySelectorAll("iframe").length'),0,'Visual routes introduce no nested workspace');

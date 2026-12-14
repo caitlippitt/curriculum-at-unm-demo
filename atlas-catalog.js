@@ -113,7 +113,7 @@
       const section = node('section', undefined, 'atlas-catalog-record');
       section.dataset.catalogRecord = item.program.id;
       section.append(node('h3', item.program.name));
-      section.append(node('p', [item.program.award, item.program.department || item.program.unit].filter(Boolean).join(' · ')));
+      section.append(node('p', [item.program.award, item.program.department || item.program.unit].filter(value=>value&&value!==item.program.campus).join(' · ')));
       const source = node('p');
       source.append(catalogLink(item.program.catalog, item.program.direct ? 'Official catalog entry' : 'Official campus catalog'));
       section.append(source);

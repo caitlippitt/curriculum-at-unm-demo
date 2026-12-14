@@ -507,8 +507,11 @@ console.log('Persistent baseline/proposal comparison and explicit change review 
  const home=section('home'),explore=section('explore'),collaborate=section('collaboration');
  assert(home.includes('</details><div id="av-trend-panel"></div>'),'History follows the optional Home content');
  assert(!home.includes('id="av-connections-panel"')&&collaborate.indexOf('id="av-connections-panel"')<collaborate.indexOf('id="programConnections"')&&collaborate.includes('id="av-connections-panel"'),'One matrix leads Collaborate');
- assert(home.includes('id="homeCampus"')&&home.includes('id="homeSummary"'));
- assert(app.includes('By academic area')&&app.includes('By program & credential type'));
+ assert(home.includes('id="homeCampus"')&&home.includes('id="av-treemap-panel"'),'Home retains the interactive curricular landscape');
+ for(const removed of ['id="homeMetrics"','id="homeSummary"','id="homeChartStatus"','Counts and alternative bar charts','<summary>About the data</summary>','class="atlas-support-links"'])assert(!home.includes(removed),'Home omits the requested supplementary content: '+removed);
+ assert(explore.includes('id="publicStats"')&&explore.includes('id="publicCampusBars"')&&explore.includes('id="publicLevelBars"'),'Detailed counts and bar charts remain in Explore');
+ for(const route of ['profiles','history','sources'])assert(explore.includes('href="#view='+route+'"'),'Explore retains the supporting '+route+' destination');
+ assert(section('sources').includes('How counts are defined')&&section('sources').includes('Counts use parent program, credential and pathway records in the 2026–2027 published catalog inventory.'),'Counting guidance remains in Sources');
  assert(!home.includes('atlas-card-marker')&&!home.includes('Faculty preview')&&!home.includes('Use CEDAR to understand'));
  assert(!home.includes('class="atlas-home-pathways"'),'Home does not repeat the primary navigation as a second workflow menu');
  for(const [view,label] of [['home','Home'],['explore','Explore'],['plan','Design'],['collaboration','Collaborate'],['reviewers','Review']]){
@@ -518,7 +521,7 @@ console.log('Persistent baseline/proposal comparison and explicit change review 
   const tag=html.match(new RegExp('<details\\b[^>]*\\bid="'+id+'"[^>]*>'))?.[0];assert(tag,'Optional content has a native disclosure: '+id);assert(!/\bopen(?:\s|=|>)/.test(tag),'Optional content starts closed: '+id);
  }
  assert(explore.includes('id="publicQ"')&&explore.includes('id="publicResults"'),'Explore contains the actual searchable program directory');
- assert(html.includes('id="atlas-release" data-release="20261214-design-project-1"')&&html.includes('Interface updated December 14, 2026'),'The visible release marker identifies the tested interface');
+ assert(html.includes('id="atlas-release" data-release="20261214-home-cleanup-1"')&&html.includes('Interface updated December 14, 2026'),'The visible release marker identifies the tested interface');
  for(const path of ['design-workbench.html','degree-design.html','curriculum-map.html','rotation-feasibility.html','project-review.html','evidence-note.html'])assert(!home.includes('href="'+path+'"'),'Home opens a work area rather than an earlier worksheet: '+path);
  assert(home.includes('href="landscape.html"'),'The static homepage retains a usable exploration link');
  assert.deepEqual([...nav.matchAll(/<button[^>]*>([^<]+)<\/button>/g)].map(m=>m[1]),['Home','Explore','Design','Collaborate','Review']);

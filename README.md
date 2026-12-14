@@ -6,9 +6,9 @@ Independent faculty-facing workspace for prospective curricular planning, learni
 
 ## Five connected views
 
-The main navigation is **Home, Explore, Design, Collaborate and Review**. All five views use the same page frame and visible navigation. Project setup, saved-project status and file controls appear only in Design. The current interface release is `20261214-design-project-1`; its footer reads “Interface updated December 14, 2026.” Use the stable site root, without a release query in the entry URL.
+The main navigation is **Home, Explore, Design, Collaborate and Review**. All five views use the same page frame and visible navigation. Project setup, saved-project status and file controls appear only in Design. The current interface release is `20261214-home-cleanup-1`; its footer reads “Interface updated December 14, 2026.” Use the stable site root, without a release query in the entry URL.
 
-- **Home** opens with the proportional credential landscape and one program search. Curriculum over time appears at the bottom of Home. Additional campus, pathway and course-reference visuals are available within “More of the curricular landscape.”
+- **Home** opens with the proportional credential landscape and one program search. Curriculum over time appears at the bottom of Home. Additional campus, pathway and course-reference visuals are available within “More of the curricular landscape.” Supplementary count charts and profile/history links stay in Explore; counting definitions stay in About and help under “Sources, methods, and software credits.”
 - **Explore** opens the searchable program directory directly. Academic-area and credential filters are optional; program names open published requirements inside the same application.
 - **Design** leads with the active curriculum’s visual draft and course/requirement editor. Learning alignment, rotation and redesign notes remain within Design. Detailed tables, settings and worksheet files are optional disclosures.
 - **Collaborate** opens with shared-course comparisons between academic areas or departments, followed by the program-connection map and project consultation notes.

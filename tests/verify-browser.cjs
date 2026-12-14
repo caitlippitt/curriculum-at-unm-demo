@@ -233,18 +233,20 @@ async function run(){
  assert.equal(await evaluate('Number(document.querySelector("#publicStats .public-stat strong").textContent.replace(/,/g,""))'),163);
  await nav('index.html');await set('homeCampus','UNM-Los Alamos');
  assert.equal(await evaluate('Array.from(document.querySelectorAll("#av-treemap-panel .av-tile")).reduce((n,b)=>n+Number(b.dataset.avCount),0)'),27);
- await nav('index.html');await set('homeCampus','');await reveal('homeSummary');
- assert.equal(await evaluate('document.querySelectorAll("#homeSummary .atlas-overview-row").length'),11);
- assert(await evaluate('(()=>{const records=window.AtlasProgramDirectory.filter(window.AtlasProgramHierarchy.isOffering);return [...document.querySelectorAll("#homeSummary .atlas-overview-row")].every(b=>Number(b.querySelector("strong").textContent)===records.filter(r=>r[b.dataset.homeKey]===b.dataset.homeValue).length);})()'));
- for(const [campus,kind,field] of [['UNM-Valencia','unit','publicUnit'],['UNM-Taos','level','publicLevel']]){
-  await nav('index.html');await set('homeCampus',campus);await reveal('homeSummary');
-  const selector='#homeSummary [data-home-key="'+kind+'"]';
+ await nav('index.html');await set('homeCampus','');
+ assert.equal(await evaluate('document.querySelectorAll("#hub-home #homeMetrics,#hub-home #homeSummary,#hub-home #homeChartStatus,#hub-home .atlas-overview-details,#hub-home .atlas-data-note,#hub-home .atlas-support-links").length'),0,'The supplementary counts, data note, status and link row are absent from Home');
+ await evaluate('document.querySelector("#av-treemap-panel [data-av-action=tree][data-av-value=level]").click()');
+ assert(await evaluate('(()=>{const records=window.AtlasProgramHierarchy.build(window.AtlasProgramDirectory).parents,tiles=[...document.querySelectorAll("#av-treemap-panel .av-tile[data-home-key=level]")];return tiles.length===5&&tiles.every(b=>Number(b.dataset.avCount)===records.filter(r=>r.level===b.dataset.homeValue).length);})()'),'Retained credential tiles show the exact parent-record counts');
+ for(const campus of ['UNM-Valencia','UNM-Taos']){
+  await nav('index.html');await set('homeCampus',campus);
+  await evaluate('document.querySelector("#av-treemap-panel [data-av-action=tree][data-av-value=level]").click()');
+  const selector='#av-treemap-panel .av-tile[data-home-key="level"]';
   const choice=await evaluate('document.querySelector('+JSON.stringify(selector)+').dataset.homeValue');
-  const count=await evaluate('Number(document.querySelector('+JSON.stringify(selector+' strong')+').textContent)');
+  const count=await evaluate('Number(document.querySelector('+JSON.stringify(selector)+').dataset.avCount)');
   await evaluate('document.querySelector('+JSON.stringify(selector)+').click()');
-  await until(()=>evaluate('location.hash==="#view=explore"'),'dashboard drill-down '+kind);
+  await until(()=>evaluate('location.hash==="#view=explore"'),'credential landscape drill-down '+campus);
   assert.equal(await evaluate('document.getElementById("publicCampus").value'),campus);
-  assert.equal(await evaluate('document.getElementById('+JSON.stringify(field)+').value'),choice);
+  assert.equal(await evaluate('document.getElementById("publicLevel").value'),choice);
   assert.equal(await evaluate('Number(document.querySelector("#publicStats .public-stat strong").textContent.replace(/,/g,""))'),count);
  }
  await nav('index.html');await set('homeCampus','Main + North Campus');await set('hubSearch','Geography','input');await click('hubSearchGo');
@@ -334,7 +336,7 @@ async function run(){
   assert.deepEqual(await evaluate('Array.from(document.querySelectorAll("#hub-nav [data-hub]")).map(b=>b.dataset.hub)'),['home','explore','plan','collaboration','reviewers']);
   assert(await evaluate('document.querySelectorAll(".atlas-home-pathways").length===0&&!document.getElementById("home-more").open'),'Home keeps one primary navigation and its additional landscape tools closed');
   assert.deepEqual(await evaluate('Array.from(document.querySelectorAll("footer button[data-hub],footer a[href]")).map(a=>a.dataset.hub||a.getAttribute("href"))'),['sources'],'One About and help action replaces the footer resource menu');
-  assert.equal(await evaluate('document.getElementById("atlas-release").dataset.release'),'20261214-design-project-1','The working interface identifies its release');
+  assert.equal(await evaluate('document.getElementById("atlas-release").dataset.release'),'20261214-home-cleanup-1','The working interface identifies its release');
   assert(await evaluate('document.getElementById("earlier-atlas-tools").closest("#hub-resources")&&!document.getElementById("earlier-atlas-tools").open'),'Earlier worksheets are grouped in an optional Resources disclosure');
   assert(await evaluate('Array.from(document.querySelectorAll("input[type=file]")).every(e=>e.id==="ap-import-file"||(e.closest("#hub-plan")&&e.closest("#degree-reopen")))'),'File pickers belong to explicit project or legacy degree restore actions');
   await evaluate('AtlasProject.new()');

@@ -144,7 +144,7 @@ async function run(){
    if(headingStyle)assert.deepEqual(state.headingStyle,headingStyle,'Primary headings share typography at '+width+'px');else headingStyle=state.headingStyle;
    if(view!=='home')assert(state.title.startsWith(label+' |'),'The document title agrees with the current view');
    assert(state.details.every(d=>d.exists&&d.open===false),'Optional choices start closed in '+label+': '+JSON.stringify(state.details));
-   assert.deepEqual(state.release,{data:'20261214-design-project-1',meta:'20261214-design-project-1',text:'Interface updated December 14, 2026'},'The visible release and document metadata agree');
+   assert.deepEqual(state.release,{data:'20261214-home-cleanup-1',meta:'20261214-home-cleanup-1',text:'Interface updated December 14, 2026'},'The visible release and document metadata agree');
    assert.deepEqual(state.projectPanel,{visible:view==='plan',view:'hub-plan'},'Project controls are contained in Design and appear only there');
    assert.equal(state.notice,'');assert.equal(state.options,false);assert.equal(state.exportVisible,false,'Project file actions remain available through Project options in Design');
    if(view==='home')assert.equal(state.fields.homeConnectionProgram,false,'Detailed course exploration starts inside More of the curricular landscape');

@@ -202,10 +202,10 @@ async function run(){
  assert.deepEqual(await project(),beforePortfolio);assert.equal(await evaluate('performance.timeOrigin'),epoch);
  await main('home');
  stage('Arts & Sciences divisions are shared between Home, Explore, and Collaborate');
- const divisions=await browser(()=>[...document.querySelectorAll('#homePortfolio .av-home-division')].map(b=>({id:b.dataset.homeValue,label:b.querySelector('span').textContent,count:Number(b.querySelector('strong').textContent.replace(/,/g,''))})));
- assert.deepEqual(divisions.map(d=>d.label),['Humanities','Social Sciences','Natural Sciences'],'Home exposes all three documented Arts & Sciences divisions');
+ const homeDivisionsTest=await browser(()=>[...document.querySelectorAll('#homePortfolio .av-home-division')].map(b=>({id:b.dataset.homeValue,label:b.querySelector('span').textContent,count:Number(b.querySelector('strong').textContent.replace(/,/g,''))})));
+ assert.deepEqual(homeDivisionsTest.map(d=>d.label),['Humanities','Social Sciences','Natural Sciences'],'Home exposes all three documented Arts & Sciences divisions');
  const sourceDivisions=await browser(()=>{const H=window.AtlasProgramHierarchy.build(window.AtlasProgramDirectory),T=window.AtlasOrganization.build(H.parents,window.AtlasOrganizationData),n=T.find({campus:'Main + North Campus',college:'College of Arts & Sciences'});return T.children(n.id).filter(x=>x.type==='division').map(x=>({id:x.division,count:x.rows.length}));});
- assert.deepEqual(divisions.map(d=>({id:d.id,count:d.count})),sourceDivisions,'Home reads the exact shared organization tree');
+ assert.deepEqual(homeDivisionsTest.map(d=>({id:d.id,count:d.count})),sourceDivisions,'Home reads the exact shared organization tree');
  await click('#homePortfolio .av-home-division[data-home-value="social-sciences"]',true);
  await until(()=>visible('hub-explore'),'A division opens Explore');
  assert.equal(await browser(()=>document.getElementById('publicUnit').value),'College of Arts & Sciences');

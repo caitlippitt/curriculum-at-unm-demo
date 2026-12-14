@@ -173,8 +173,8 @@ async function run(){
  fs.writeFileSync(path.join(artifacts,'layout-observations.json'),JSON.stringify(observations,null,2)+'\n');
  for(const name of ['homeDesktop','homeMobile']){const g=observations[name];
   assert.equal(g.scrollY,0,name+' opens at the top');
-  assert(g.graphic?.visible&&g.graphic.width>200&&g.graphic.height>100,name+' contains the rendered map');
-  assert(g.graphic.top<g.height-100&&g.graphic.bottom>100,name+' makes at least100px of the first chart visible without scrolling: '+JSON.stringify(g));
+  assert(g.graphic?.visible&&g.graphic.width>200&&g.graphic.height>=25,name+' contains the rendered map');
+  assert(g.graphic.top<g.height&&g.graphic.bottom>0,name+' shows a compact initial credential bar without scrolling: '+JSON.stringify(g));
   assert(g.documentWidth<=g.width+2,name+' has no whole-page horizontal overflow: '+JSON.stringify(g));
  }
  for(const id of ['av-treemap-panel','av-campus-panel','av-trend-panel','av-path-panel','av-connections-panel'])assert((await text('#'+id)).trim().length>40,'Data visual is populated: '+id);

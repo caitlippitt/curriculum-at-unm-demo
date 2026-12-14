@@ -278,6 +278,7 @@ async function run(){
  await reveal('#review-visual-overview');
  await until(async()=>Number((await text('#review-visual-overview .pv-proposal strong')).replace(/,/g,''))===expectedKnown,'Review displays the current draft');
  assert.equal(Number((await text('#review-visual-overview .pv-baseline strong')).replace(/,/g,'')),baselineKnown,'Review retains the original baseline total');
+ assert(await browser(()=>{const n=document.getElementById('review-readiness-content');return n&&n.textContent.includes('Curriculum context')&&n.textContent.includes('Starting point')&&n.textContent.includes('not an approval');}),'Review preparation describes the baseline, working curriculum and approval boundary');
  assert(/1 unknown/.test(await text('#review-visual-overview .pv-proposal small')),'Review does not display an unknown credit value as known zero');
  assert.equal(await browser(()=>document.getElementById('review-recorded-work').open),false,'Recorded planning work is secondary to the comparison');
  await click('#review-recorded-work > summary',true);
@@ -317,6 +318,7 @@ async function run(){
  for(const [row,role,stageValue] of learningRows){await set('map-'+row.id+'-role',role,'change');await set('map-stage-'+row.id+'-'+inquiry.id,stageValue,'change');}
  await set('lv-outcome-select',inquiry.id,'change');
  await until(()=>browser(id=>document.querySelector('#learning-visual-overview .lv-lane[data-lv-stage="D"] .lv-course-card[data-lv-course="'+id+'"]'),demonstrated.id),'recorded demonstrate relationship appears');
+ assert(await browser(()=>{const root=document.querySelector('#learning-visual-overview .lv-alignment-snapshot');return Boolean(root&&root.querySelectorAll('.lv-alignment-table tbody tr').length>0&&root.querySelector('.lv-alignment-cell[aria-label*="Introduce"]'));}),'The learning snapshot maps actual authored course/outcome stages');
  const artifactField='map-artifact-'+demonstrated.id+'-'+inquiry.id;
  const beforeArtifactLink=await project();
  await click('#learning-visual-overview .lv-artifact-action[data-lv-section="'+artifactField+'"]',true);

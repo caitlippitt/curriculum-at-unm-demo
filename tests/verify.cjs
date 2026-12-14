@@ -508,7 +508,7 @@ console.log('Persistent baseline/proposal comparison and explicit change review 
  const boundaries=[...html.matchAll(/<div\b[^>]*\bclass="[^"]*\bhub-view\b[^"]*"[^>]*>/g)];
  const section=view=>{const i=boundaries.findIndex(m=>new RegExp('\\bid="hub-'+view+'"').test(m[0]));assert(i>=0,'Missing view '+view);return html.slice(boundaries[i].index,boundaries[i+1]?.index??html.indexOf('</main>',boundaries[i].index));};
  const home=section('home'),explore=section('explore'),collaborate=section('collaboration');
- assert(home.includes('</details><div id="av-trend-panel"></div>'),'History follows the optional Home content');
+ assert(home.includes('<div id="av-trend-panel"></div>')&&home.includes('<div id="av-campus-panel"></div>'),'History and campus comparisons are directly visible on Home');
  assert(!home.includes('id="av-connections-panel"')&&collaborate.indexOf('id="av-connections-panel"')<collaborate.indexOf('id="programConnections"')&&collaborate.includes('id="av-connections-panel"'),'One matrix leads Collaborate');
  assert(home.includes('id="homeCampus"')&&home.includes('id="av-treemap-panel"'),'Home retains the interactive curricular landscape');
  for(const removed of ['id="homeMetrics"','id="homeSummary"','id="homeChartStatus"','Counts and alternative bar charts','<summary>About the data</summary>','class="atlas-support-links"'])assert(!home.includes(removed),'Home omits the requested supplementary content: '+removed);
@@ -520,7 +520,7 @@ console.log('Persistent baseline/proposal comparison and explicit change review 
  for(const [view,label] of [['home','Home'],['explore','Explore'],['plan','Design'],['collaboration','Collaborate'],['reviewers','Review']]){
   assert(new RegExp('<header class="atlas-view-heading">[\\s\\S]*?<h1\\b[^>]*id="hub-'+view+'-heading"[^>]*>'+label+'</h1>').test(section(view)),'Shared heading structure for '+label);
  }
- for(const id of ['home-more','explore-filters','explore-more','design-tools','design-settings','design-pathway-details','review-planning-notes']){
+ for(const id of ['collab-course-map','explore-filters','explore-more','design-tools','design-settings','design-pathway-details','review-planning-notes']){
   const tag=html.match(new RegExp('<details\\b[^>]*\\bid="'+id+'"[^>]*>'))?.[0];assert(tag,'Optional content has a native disclosure: '+id);assert(!/\bopen(?:\s|=|>)/.test(tag),'Optional content starts closed: '+id);
  }
  assert(explore.includes('id="publicQ"')&&explore.includes('id="publicResults"'),'Explore contains the actual searchable program directory');

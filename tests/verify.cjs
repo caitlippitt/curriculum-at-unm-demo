@@ -106,7 +106,10 @@ assert(atlasEvidence.note({evaluation:'Reassess after implementation'}).includes
 assert.equal(fs.readFileSync(root+'/EVIDENCE_NOTE_TEMPLATE.txt','utf8').trimEnd(),atlasEvidence.note({}).trimEnd());
 const atlasTaskPages={"evidence-guide.html":"Evidence guide","evidence-note.html":"Evidence &amp; decisions","design-workbench.html":"Faculty design workbench","unit-profiles.html":"Academic-unit profiles","requirements.html":"Shared course requirements","history.html":"Curriculum over time","landscape.html":"Curricular landscape","curriculum-map.html":"Curriculum mapping","rotation-feasibility.html":"Course rotation &amp; resources","degree-design.html":"Degree design &amp; pathways","project-review.html":"Planning summary","faculty-pilot.html":"Practice with Atlas","start-here.html":"Using Atlas"};
 for(const [path,title] of Object.entries(atlasTaskPages)){const page=fs.readFileSync(root+'/'+path,'utf8');assert(page.includes('<h1>'+title+'</h1>'),path);}
-assert(html.includes('Approval process')&&html.includes('Proposal examples'));
+const reviewApproval=html.match(/<section\b[^>]*\bid="review-approval"[\s\S]*?<\/section>/)?.[0];
+assert(reviewApproval&&/<select\b[^>]*\bid="hub-type"/.test(reviewApproval)&&reviewApproval.includes('id="hub-path-result"'),'Review provides the proposal selector and approval-route result');
+assert(reviewApproval.includes('href="https://unm.kuali.co/cm/"')&&reviewApproval.includes('href="https://registrar.unm.edu/faculty--staff-resources/index.html"'),'Review links to Kuali and official instructions');
+assert(/<input\b[^>]*\bid="examplesQ"/.test(html)&&/<div\b[^>]*\bid="examplesList"/.test(html),'Proposal examples retain their search and results controls');
 assert(fs.readFileSync(root+'/unit-profiles.html','utf8').includes('<h2>Course change impact</h2>'));
 console.log('Atlas task titles, evidence worksheet and route checks passed.');
 
@@ -521,7 +524,7 @@ console.log('Persistent baseline/proposal comparison and explicit change review 
   const tag=html.match(new RegExp('<details\\b[^>]*\\bid="'+id+'"[^>]*>'))?.[0];assert(tag,'Optional content has a native disclosure: '+id);assert(!/\bopen(?:\s|=|>)/.test(tag),'Optional content starts closed: '+id);
  }
  assert(explore.includes('id="publicQ"')&&explore.includes('id="publicResults"'),'Explore contains the actual searchable program directory');
- assert(html.includes('id="atlas-release" data-release="20261214-public-administration-8"')&&html.includes('Interface updated December 14, 2026'),'The visible release marker identifies the tested interface');
+ assert(html.includes('id="atlas-release" data-release="20261214-learning-review-1"')&&html.includes('Interface updated December 14, 2026'),'The visible release marker identifies the tested interface');
  for(const path of ['design-workbench.html','degree-design.html','curriculum-map.html','rotation-feasibility.html','project-review.html','evidence-note.html'])assert(!home.includes('href="'+path+'"'),'Home opens a work area rather than an earlier worksheet: '+path);
  assert(home.includes('href="landscape.html"'),'The static homepage retains a usable exploration link');
  assert.deepEqual([...nav.matchAll(/<button[^>]*>([^<]+)<\/button>/g)].map(m=>m[1]),['Home','Explore','Design','Collaborate','Review']);

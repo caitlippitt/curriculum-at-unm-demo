@@ -41,7 +41,7 @@ async function run(){
   const field=s.match(/^#pg-field-(.+)$/)?.[1]||s.match(/data-pg-(?:example-next|field-block|help-details|micro-example)="([^"]+)"/)?.[1];
   const option=s.match(/data-pg-option="([^"]+)"/)?.[1];
   const app=window.AtlasProposalGuideApp;
-  if(field&&app){const section=app.sectionForField(field);if(section&&section!=='administrative'&&app.activeSection()!==section)app.selectSection(section);}
+  if(field&&app){const section=app.sectionForField(field);if(section&&section!=='administrative'&&app.activeField()!==field)app.selectField(field);}
   if(option&&app&&!document.querySelector(s)){const studio=window.AtlasProposalGuide.studio(app.activeTemplate()),section=studio.sections.find(item=>item.options.some(item=>item.id===option));if(section)app.selectSection(section.id);}
   let node=document.querySelector(s);if(!node)throw Error('Missing control '+s);
   if(node.closest('#native-mapping')&&node.id.startsWith('map-')&&window.AtlasLearningEditor)window.AtlasLearningEditor.open(node.id,{focus:false});
@@ -120,6 +120,27 @@ async function run(){
  await until(()=>visible('#design-outcomes-pane'),'Arrow Right activates the next Design view');assert.equal(await browser(()=>document.activeElement.id),'design-tab-outcomes','The active tab receives focus after keyboard navigation');
  await until(()=>browser(()=>document.querySelector('#native-mapping')?.dataset.ready==='true'&&!!window.AtlasLearningEditor),'native learning map ready');
  assert(!await visible('#native-mapping')&&await visible('#learning-visual-overview'),'Learning outcomes starts with its visual overview and keeps the worksheet closed');
+ const beforeLearningGuide=await project();
+ for(const selector of ['#lv-outcome-guide','#lv-course-definition','#lv-program-definition','#lv-course-example','#lv-program-example','#lv-example-subject'])assert(await visible(selector),'The initial learning view explains course and program outcomes with a visible example: '+selector);
+ assert(await browser(()=>{const guide=document.getElementById('lv-outcome-guide'),map=document.querySelector('#learning-visual-overview .lv-empty');return !!map&&!!(guide.compareDocumentPosition(map)&Node.DOCUMENT_POSITION_FOLLOWING);}),'The definition and paired example come before the actual mapping controls');
+ assert(await browser(()=>!document.getElementById('lv-teaching-guide').open&&!document.getElementById('lv-guidance-sources').open),'Teaching detail and source links begin closed');
+ assert.equal(await browser(()=>[...document.querySelectorAll('#lv-outcome-guide a')].filter(n=>n.checkVisibility({checkVisibilityCSS:true,checkOpacity:true})).length),0,'The first learning explanation is usable without opening external resources');
+ const pairedExamples=[];
+ for(const subject of ['geography','history','art']){
+  assert(await set('#lv-example-subject',subject,'change'),'Changing a learning example preserves keyboard focus');
+  pairedExamples.push(await browser(()=>({course:document.getElementById('lv-course-example').textContent.trim(),program:document.getElementById('lv-program-example').textContent.trim()})));
+  assert.equal(await browser(()=>document.querySelectorAll('#lv-course-example').length),1,'Only the selected course example is displayed');
+  assert.equal(await browser(()=>document.querySelectorAll('#lv-program-example').length),1,'Only the selected program example is displayed');
+ }
+ assert.equal(new Set(pairedExamples.map(example=>example.course)).size,3,'The selector offers three distinct course examples');
+ assert.equal(new Set(pairedExamples.map(example=>example.program)).size,3,'Each course example has its corresponding program example');
+ assert(pairedExamples.every(example=>example.course.length>30&&example.program.length>30&&example.course!==example.program),'Course and program examples make the difference in scope explicit');
+ await set('#lv-example-subject','history','change');
+ await screenshot('learning-guidance-desktop.png','#lv-outcome-guide');
+ await click('#lv-teaching-guide > summary',true);
+ assert(await browser(()=>{const detail=document.getElementById('lv-teaching-guide');return detail.open&&/practice/i.test(detail.textContent)&&/feedback/i.test(detail.textContent)&&/evidence/i.test(detail.textContent);}),'The optional teaching explanation connects practice, feedback and evidence in place');
+ await click('#lv-teaching-guide > summary',true);
+ assert.deepEqual(await project(),beforeLearningGuide,'Reading guidance and switching illustrative outcomes never writes examples into the faculty project');
  const mapping=(await project()).mapping,eligible=initial.degree.courses.filter(c=>c.kind==='Course').map(c=>c.code).sort();
  assert.deepEqual(mapping.courses.map(c=>c.code).sort(),eligible,'The learning map retains all eligible named courses even when none are selected');
  const unused=mapping.courses.find(c=>c.code==='ASTR 2110L'),degreeUnused=initial.degree.courses.find(c=>c.code===unused?.code);
@@ -133,6 +154,7 @@ async function run(){
  const evidence='A faculty-reviewed algorithm analysis and annotated implementation.';
  await set('#map-artifact-'+unused.id+'-'+outcome.id,evidence);
  const cellKey=unused.id+':'+outcome.id;await until(async()=>(await project()).mapping.cells[cellKey]?.artifact===evidence,'unused elective keeps authored outcome evidence');
+ assert.equal(await browser(()=>document.getElementById('lv-example-subject').value),'history','Mapping updates retain the selected explanatory example');
  const beforeMatrix=await project();await click('#learning-visual-overview [data-lv-section="map-matrix"]',true);
  assert(await visible('#map-matrix')&&await visible('#native-mapping'),'The explicit Full matrix action opens the retained worksheet');
  assert.equal(await browser(()=>[...document.querySelectorAll('#map-matrix select[id^="map-stage-"]')].filter(n=>n.checkVisibility({checkVisibilityCSS:true,checkOpacity:true})).length),eligible.length,'The complete matrix keeps every course relationship available');
@@ -153,7 +175,7 @@ async function run(){
  assert.deepEqual(await project(),populated,'Design Back navigation is read-only');
  await design('map');await click('#pm-browse-courses',true);assert.deepEqual(await browser(()=>[...document.querySelectorAll('#program-map [data-pm-row]')].map(n=>n.dataset.pmRow).sort()),inventory,'Program map retains the full inventory after selection and reload');
 
- stage('Approval comes first and every proposal type has one focused section with field guidance');
+ stage('Every proposal type keeps its full guidance within three compact preparation parts');
  await main('reviewers');await until(()=>visible('#proposal-guide'),'proposal worksheet ready');
  const reviewOrder=await browser(()=>{const approval=document.getElementById('review-approval'),guide=document.getElementById('proposal-guide'),planning=document.getElementById('review-planning-notes');return {approvalVisible:approval.checkVisibility({checkVisibilityCSS:true,checkOpacity:true}),typeVisible:document.getElementById('hub-type').checkVisibility({checkVisibilityCSS:true,checkOpacity:true}),approvalBeforeGuide:!!(approval.compareDocumentPosition(guide)&Node.DOCUMENT_POSITION_FOLLOWING),guideBeforeNotes:!!(guide.compareDocumentPosition(planning)&Node.DOCUMENT_POSITION_FOLLOWING),planningOpen:planning.open};});
  assert.deepEqual(reviewOrder,{approvalVisible:true,typeVisible:true,approvalBeforeGuide:true,guideBeforeNotes:true,planningOpen:false},'Approval and the guided draft lead Review; planning notes follow as an optional disclosure');
@@ -164,19 +186,31 @@ async function run(){
  for(const type of types){
   await set('#hub-type',type.value,'change');await until(()=>browser(()=>document.querySelectorAll('#proposal-guide [data-pg-field]').length>0),'field guide for '+type.label);
   const fields=await browser(()=>[...document.querySelectorAll('#proposal-guide [data-pg-field]')].filter(n=>n.checkVisibility({checkVisibilityCSS:true,checkOpacity:true})).map(n=>n.dataset.pgField));
-  assert(fields.length>=1,type.label+' opens on useful proposal-specific academic content');await accessibleInputs('#proposal-guide [data-pg-field]');
+  assert.equal(fields.length,1,type.label+' opens on one focused academic response');await accessibleInputs('#proposal-guide [data-pg-field]');
   assert((await browser(()=>document.getElementById('proposal-guide').textContent)).trim().length>400,type.label+' supplies substantive drafting guidance');
   const sections=await browser(()=>[...document.querySelectorAll('#pg-nav [data-pg-section]')].map(n=>n.dataset.pgSection)),seen=[];
+  assert.deepEqual(sections,['change','connections','prepare'],type.label+' offers the same three clear preparation parts');
+  const beforeSectionNavigation=await project();
   for(const sectionId of sections){
    await click('#pg-nav [data-pg-section="'+sectionId+'"]',true);
    assert.deepEqual(await browser(()=>[...document.querySelectorAll('#proposal-guide [data-pg-active-section]')].map(n=>n.dataset.pgActiveSection)),[sectionId],'Only the selected academic section is mounted');
    assert.equal(await browser(()=>document.activeElement.id),'pg-section-'+sectionId,'Section navigation gives the visible heading keyboard focus');
-   await accessibleInputs('#proposal-guide [data-pg-field]');
-   const sectionFields=await browser(()=>[...document.querySelectorAll('#pg-active-section [data-pg-field]')].map(n=>n.dataset.pgField));seen.push(...sectionFields);
-   assert(await browser(()=>[...document.querySelectorAll('#pg-active-section [data-pg-field]')].every(n=>document.querySelector('[data-pg-self-check="'+n.dataset.pgField+'"]')?.textContent.trim())),'Every academic response has an actionable self-check');
+   const expectedFields=await browser(id=>window.AtlasProposalGuide.studio(window.AtlasProposalGuideApp.activeTemplate()).sections.find(section=>section.id===id).fields.map(field=>field.id),sectionId);
+   if(expectedFields.length>1)assert(await visible('#pg-field-select'),'A compact chooser reaches every question in '+sectionId);
+   const choices=await browser(()=>{const select=document.getElementById('pg-field-select');return select?[...select.options].filter(option=>option.value).map(option=>option.value):[...document.querySelectorAll('#pg-active-section [data-pg-field]')].map(node=>node.dataset.pgField);});
+   assert.deepEqual(choices,expectedFields,'The question chooser preserves every applicable field in '+sectionId);
+   for(const fieldId of choices){
+    if(await visible('#pg-field-select'))await set('#pg-field-select',fieldId,'change');
+    assert.deepEqual(await browser(()=>[...document.querySelectorAll('#pg-active-section [data-pg-field]')].filter(node=>node.checkVisibility({checkVisibilityCSS:true,checkOpacity:true})).map(node=>node.dataset.pgField)),[fieldId],'Only the chosen academic response is visible');
+    assert.equal(await browser(()=>window.AtlasProposalGuideApp.activeField()),fieldId,'The visible question and navigation state agree');
+    await accessibleInputs('#proposal-guide [data-pg-field]');
+    assert(await browser(id=>document.querySelector('[data-pg-self-check="'+id+'"]')?.textContent.trim(),fieldId),'Every academic response has an actionable self-check');
+    seen.push(fieldId);
+   }
   }
   const adminFields=await browser(()=>[...document.querySelectorAll('#pg-administrative [data-pg-field]')].map(n=>n.dataset.pgField));
   assert.deepEqual([...seen,...adminFields].sort(),await browser(()=>window.AtlasProposalGuideApp.activeTemplate().fields.map(f=>f.id).sort()),'Section navigation preserves every applicable field for '+type.label);
+  assert.deepEqual(await project(),beforeSectionNavigation,'Browsing proposal sections and questions does not change faculty answers');
   if(type.value==='programchange'){await click('#review-context > summary',true);assert(!await visible('#hub-level')&&!await visible('#hub-gen')&&await visible('#hub-proglevel'),'Program revisions show their relevant context and hide course-only questions');await click('#review-context > summary',true);}
   if(type.value==='catalog')assert.deepEqual(await browser(()=>[...document.querySelectorAll('#review-approval select')].filter(n=>n.checkVisibility({checkVisibilityCSS:true,checkOpacity:true})).map(n=>n.id)),['hub-type'],'An informational catalog edit requires no irrelevant routing dropdowns');
   observations.proposalTypes.push({...type,fields:seen,administrative:adminFields,sections});
@@ -203,6 +237,16 @@ async function run(){
  assert.equal(await browser(()=>document.getElementById('pg-field-graduate-expectations').value),graduateText,'Changing context preserves an authored conditional response for later use');
  const courseText='This course provides a documented bridge between foundational programming and the analysis expected in advanced study.';
  assert(await set('#pg-field-justification',courseText),'Typing a justification preserves the focused text field');
+ const beforeQuestionNavigation=await project(),changeQuestions=await browser(()=>window.AtlasProposalGuide.studio(window.AtlasProposalGuideApp.activeTemplate()).sections.find(section=>section.id==='change').fields.map(field=>field.id));
+ await click('#pg-next-section',true);
+ assert.equal(await browser(()=>window.AtlasProposalGuideApp.activeField()),changeQuestions[1],'Next question reaches the next applicable response');
+ await click('#pg-previous-section',true);
+ assert.equal(await browser(()=>document.getElementById('pg-field-justification').value),courseText,'Previous question returns to the exact authored response');
+ await set('#pg-field-select',changeQuestions.at(-1),'change');await click('#pg-next-section',true);
+ assert.equal(await browser(()=>window.AtlasProposalGuideApp.activeSection()),'connections','The last question continues to the next preparation part');
+ await click('#pg-previous-section',true);
+ assert.equal(await browser(()=>window.AtlasProposalGuideApp.activeField()),changeQuestions.at(-1),'Previous returns to the last question of the preceding part');
+ assert.deepEqual(await project(),beforeQuestionNavigation,'Question and part navigation preserve every authored response');
  await set('#pg-field-course-description','Students compare algorithms, analyze tradeoffs, and communicate the assumptions behind a computational solution.');
  const beforeExamples=await project(),exampleSelector='[data-pg-example-next="justification"]';
  await reveal('#pg-field-justification');assert(!await visible(exampleSelector),'Full examples begin inside optional guidance');
@@ -228,6 +272,21 @@ async function run(){
  const requirementsWithMap=await browser(()=>document.getElementById('pg-field-program-requirements').value);
  assert(requirementsWithMap.startsWith(originalRequirements+'\n\n')&&requirementsWithMap.includes('Computational foundations')&&requirementsWithMap.includes(first.code),'The explicit map transfer appends the actual program structure and preserves existing faculty prose');
  const transferred=await project();await click('#pg-use-program-map',true);assert.deepEqual(await project(),transferred,'Repeating the map action does not duplicate the same program summary');
+ const existingOutcomeText='Retain the faculty-approved scope while considering these working statements.';
+ await set('#pg-field-program-outcomes',existingOutcomeText);await click('#pg-use-program-outcomes',true);
+ const outcomesWithDesign=await browser(()=>document.getElementById('pg-field-program-outcomes').value);
+ assert(outcomesWithDesign.startsWith(existingOutcomeText+'\n\n')&&outcomesWithDesign.includes('Explain the evidence and assumptions supporting an algorithmic solution.'),'Explicit outcome reuse appends the actual saved Design statements and retains existing prose');
+ assert(!pairedExamples.some(example=>outcomesWithDesign.includes(example.course)||outcomesWithDesign.includes(example.program)),'Illustrative teaching examples never become proposal outcomes');
+ const transferredOutcomes=await project();await click('#pg-use-program-outcomes',true);assert.deepEqual(await project(),transferredOutcomes,'Repeating outcome reuse does not duplicate saved statements');
+ const consultationText='The participating faculty discussed the methods sequence and identified a question to resolve before submission.';
+ await set('#review-consultations',consultationText);
+ const existingConnectionText='Retain this comparison of the related curricula.';
+ await set('#pg-field-program-duplication',existingConnectionText);await click('#pg-use-consultations',true);
+ const connectionsWithNotes=await browser(()=>document.getElementById('pg-field-program-duplication').value);
+ assert(connectionsWithNotes.startsWith(existingConnectionText+'\n\n')&&connectionsWithNotes.includes(consultationText),'Explicit consultation reuse retains the response and appends only the saved notes');
+ const transferredNotes=await project();await click('#pg-use-consultations',true);assert.deepEqual(await project(),transferredNotes,'Repeating consultation reuse does not duplicate the same notes');
+ assert.deepEqual((await project()).mapping,transferred.mapping,'Reusing Design outcomes and consultation notes does not change the learning map');
+ await browser(()=>{document.getElementById('review-planning-notes').open=false;});
  await set('#hub-type','newcourse','change');await reveal('#pg-field-justification');
  assert.equal(await browser(()=>document.getElementById('pg-field-justification').value),courseText,'Returning to New course restores its exact draft');
  await reveal('[data-pg-option="course-arrangement"]');
@@ -256,6 +315,10 @@ async function run(){
   await viewport(width,844,true);await main('plan');await design('map');await noOverflow('Program map at '+width+'px');
   assert(await browser(()=>[...document.querySelectorAll('#design-view-tabs [data-design-view]')].every(n=>{const r=n.getBoundingClientRect();return n.checkVisibility({checkVisibilityCSS:true,checkOpacity:true})&&r.height>=44;})),'All three Design controls remain visible and tappable on a phone');
   if(width===390)await screenshot('program-map-phone.png','#design-view-tabs');
+  await design('outcomes');await noOverflow('Learning guidance at '+width+'px');
+  assert(await visible('#lv-course-definition')&&await visible('#lv-program-definition')&&await visible('#lv-course-example')&&await visible('#lv-program-example'),'Course/program explanations remain readable on a phone');
+  assert(await browser(()=>document.getElementById('lv-example-subject').getBoundingClientRect().height>=44),'The example selector remains tappable on a phone');
+  if(width===390)await screenshot('learning-guidance-phone.png','#lv-outcome-guide');
   await main('reviewers');await noOverflow('Guided Review at '+width+'px');await accessibleInputs('#proposal-guide [data-pg-field]');
   if(width===390){await screenshot('review-guide-phone.png','#review-approval');await screenshot('review-justification-phone.png','[data-pg-field-block="justification"]');}
  }

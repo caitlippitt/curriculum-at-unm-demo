@@ -9,6 +9,29 @@
  const stageOrder=['I','R','D'];
  const stageTitles={I:'Introduce',R:'Reinforce',D:'Demonstrate'};
  const stageDescriptions={I:'Where a learning outcome is first introduced.',R:'Where students practice and deepen the learning.',D:'Where students demonstrate the learning.'};
+ const teachingExamples=[
+  {id:'geography',label:'Geography',
+   course:'Use climate data to explain differences in temperature and precipitation between two regions.',
+   program:'Investigate a human–environment question using geographic concepts, appropriate methods, and relevant evidence.',
+   goal:'Develop students’ understanding of regional climate patterns.',
+   evidence:'Annotated graphs and an explanation linking the patterns to relevant climate processes.',
+   practice:'Examine a worked example, compare a second pair of regions with classmates, and use feedback to revise an initial explanation.',
+   criteria:'Accurate interpretation of the data, appropriate climate concepts, and a clear link between evidence and explanation.'},
+  {id:'history',label:'History',
+   course:'Interpret a primary source in relation to its author, audience, and historical context.',
+   program:'Develop a historical argument that weighs evidence and addresses competing interpretations.',
+   goal:'Develop students’ understanding of how historical claims are built from evidence.',
+   evidence:'A short source analysis that uses the author, audience, and historical context to support an interpretation.',
+   practice:'Discuss a worked source analysis, compare interpretations with classmates, and revise a draft in response to feedback.',
+   criteria:'Attention to historical context, specific source evidence, and a defensible interpretation.'},
+  {id:'art',label:'Studio art',
+   course:'Use composition and material choices to communicate an idea in a finished work.',
+   program:'Develop a coherent body of creative work informed by research, experimentation, and critical reflection.',
+   goal:'Develop students’ ability to communicate ideas through visual choices.',
+   evidence:'A finished work and a brief artist’s statement explaining how the composition and materials communicate the intended idea.',
+   practice:'Explore alternatives in studies or sketches, discuss the work in a critique, and use feedback to revise it.',
+   criteria:'Purposeful visual choices, appropriate use of materials, and a clear relationship between the work and its intended idea.'}
+ ];
  const courseTitle=c=>c.code.trim()||c.title.trim()||'Unnamed course '+c.id.slice(1);
  const outcomeTitle=o=>o.label.trim()||'Unnamed outcome '+o.id.slice(1);
  const clone=value=>JSON.parse(JSON.stringify(value));
@@ -38,7 +61,50 @@
   function button(text,section,cls='lv-action'){const n=el('button',text,cls);n.type='button';if(section)n.dataset.lvSection=section;return n;}
   function routeButton(text,view){const n=button(text);n.dataset.lvView=view;return n;}
   function details(key,text){const n=el('details',null,'lv-details');n.dataset.lvDisclosure=key;n.append(el('summary',text));return n;}
-  function header(){const wrap=el('div',null,'lv-heading');wrap.append(el('h3','Where learning develops'),el('p','Select an outcome to see where students encounter, practice and demonstrate the learning.','lv-intro'));return wrap;}
+  function outcomeGuide(){
+   const guide=el('section',null,'lv-outcome-guide');guide.id='lv-outcome-guide';guide.setAttribute('aria-labelledby','lv-guide-heading');
+   const top=el('div',null,'lv-guide-top'),intro=el('div',null,'lv-guide-intro'),heading=el('h3','What is a learning outcome?');heading.id='lv-guide-heading';
+   intro.append(heading,el('p','A student learning outcome describes learning students should be able to demonstrate. It helps us plan how students will practice and show their progress.'));
+   const chooser=el('div',null,'lv-example-chooser'),label=el('label','Example from'),select=el('select');select.id='lv-example-subject';label.htmlFor=select.id;
+   select.setAttribute('aria-controls','lv-example-pair lv-teaching-example');select.setAttribute('aria-describedby','lv-example-note');
+   for(const sample of teachingExamples){const option=el('option',sample.label);option.value=sample.id;select.append(option);}
+   chooser.append(label,select);top.append(intro,chooser);guide.append(top);
+   const pair=el('div',null,'lv-example-pair');pair.id='lv-example-pair';pair.setAttribute('aria-live','polite');pair.setAttribute('aria-atomic','true');
+   for(const [level,title,definition] of [
+    ['course','Course outcome','Learning students should demonstrate by the end of one course.'],
+    ['program','Program outcome','Learning developed across courses and experiences by the end of a program.']
+   ]){
+    const card=el('article',null,'lv-example-level'),scope=el('p',definition,'lv-level-definition'),example=el('p',null,'lv-example-text');
+    scope.id='lv-'+level+'-definition';example.id='lv-'+level+'-example';card.append(el('h4',title),scope,example);pair.append(card);
+   }
+   const note=el('p','Illustrative examples, not approved UNM course or program outcomes.','lv-example-note');note.id='lv-example-note';guide.append(pair,note);
+   const more=el('details',null,'lv-teaching-guide');more.id='lv-teaching-guide';more.append(el('summary','Connect an outcome to teaching and assessment'));
+   const worked=el('div',null,'lv-teaching-example');worked.id='lv-teaching-example';
+   const progression=el('dl',null,'lv-teaching-progression');
+   for(const [key,title] of [['goal','Goal'],['course','Learning outcome'],['evidence','Evidence from an assignment']]){
+    const item=el('div'),value=el('dd');value.dataset.lvTeaching=key;item.append(el('dt',title),value);progression.append(item);
+   }
+   const preparation=el('div',null,'lv-teaching-preparation');
+   for(const [key,title] of [['practice','Practice and feedback'],['criteria','What will we look for?']]){
+    const item=el('div'),value=el('p');value.dataset.lvTeaching=key;item.append(el('h5',title),value);preparation.append(item);
+   }
+   worked.append(progression,preparation);more.append(worked);
+   more.append(el('p','Understanding is an important goal. The outcome explains how students can show it, and the assignment gives them an opportunity to do so.','lv-teaching-note'));
+   const sources=el('details',null,'lv-guidance-sources');sources.id='lv-guidance-sources';sources.append(el('summary','Teaching guidance and sources'));
+   sources.append(el('p','Start with the learning that matters in your field. Bloom’s taxonomy can help describe thinking; also consider creativity, ethical judgment, collaboration and reflection. Plan accessible opportunities to practice and use feedback. Evidence can be written, spoken, visual, practical or creative, with clear criteria that fit the learning.'));
+   const links=el('p',null,'lv-guidance-links');
+   for(const [title,url] of [['UNM student learning outcome guide','https://assessment.unm.edu/assets/documents/guide-how-to-write-a-slo.pdf'],['UNM Framework for Teaching and Learning Success','https://ctl.unm.edu/framework/index.html']]){
+    const link=el('a',title);link.href=url;link.target='_blank';link.rel='noopener noreferrer';link.setAttribute('aria-label',title+' (opens in a new tab)');links.append(link);
+   }
+   sources.append(links);more.append(sources);guide.append(more);
+   function showExample(){
+    const sample=teachingExamples.find(item=>item.id===select.value)||teachingExamples[0];
+    guide.querySelector('#lv-course-example').textContent=sample.course;guide.querySelector('#lv-program-example').textContent=sample.program;
+    for(const value of worked.querySelectorAll('[data-lv-teaching]'))value.textContent=sample[value.dataset.lvTeaching];
+   }
+   select.addEventListener('change',showExample);showExample();return guide;
+  }
+  function header(){const wrap=el('div',null,'lv-heading');wrap.append(el('h3','Your program learning map'),el('p','See where students encounter, practice and demonstrate each program outcome.','lv-intro'));return wrap;}
   function roleLabel(role){return role==='Required'?'Marked required':role==='Choice or elective'?'Choice / elective':'Role undecided';}
   function courseCard(course,outcomeId){
    const card=el('div',null,'lv-course-card');card.dataset.lvCourse=course.id;
@@ -60,11 +126,11 @@
   }
   function empty(view){
    const panel=el('div',null,'lv-empty'),copy=el('div',null,'lv-empty-copy');
-   copy.append(el('h4',view.totalCourses?'Connect these courses to learning outcomes.':'Bring courses and learning outcomes together.'));
-   if(view.totalCourses)copy.append(el('p',view.totalCourses+' course '+(view.totalCourses===1?'entry is':'entries are')+' available in the learning map. Add the program’s actual learning outcomes to begin recording the relationships.'));
+   copy.append(el('h4','Start with a program outcome.'));
+   if(view.totalCourses)copy.append(el('p',view.totalCourses+' course '+(view.totalCourses===1?'entry is':'entries are')+' ready to connect. Add a program outcome, then record where students develop that learning.'));
    else if(view.unselectedDegreeCandidates)copy.append(el('p',view.unselectedDegreeCandidates+' curriculum choices are outside the sample student pathway. They remain available here for learning outcome mapping.'));
-   else copy.append(el('p','Select courses in Design, or add course entries in the map, then enter the program’s actual learning outcomes. No learning relationships have been inferred.'));
-   const actions=el('div',null,'lv-actions');actions.append(button('Open outcome editor','map-add-outcome'));if(!view.totalCourses)actions.append(routeButton('Open Program map','plan'),button('Open course editor','map-add-course'));copy.append(actions);panel.append(copy);
+   else copy.append(el('p','Add the program’s learning outcomes and the courses that contribute to them.'));
+   const actions=el('div',null,'lv-actions');actions.append(button('Draft a program outcome','map-add-outcome'));if(!view.totalCourses)actions.append(routeButton('Open Program map','plan'),button('Open course editor','map-add-course'));copy.append(actions);panel.append(copy);
    const stages=el('div',null,'lv-empty-stages');for(const stage of stageOrder){const item=el('div',null,'lv-empty-stage lv-stage-'+stage);item.append(el('span',stage,'lv-stage-symbol'),el('strong',stageTitles[stage]),el('p',stageDescriptions[stage]));stages.append(item);}panel.append(stages);
    if(view.totalCourses){const palette=details('empty-courses','Review '+view.totalCourses+' course roles');palette.append(courseCards(view.state.courses,null,'empty-courses-more',6));panel.append(palette);}
    return panel;
@@ -101,24 +167,27 @@
   }
   let project=P.get(),mode='all',outcomeId='',currentView=null,lastSignature='',scheduled=false;
   const disclosures=new Map();
-  function saveOpen(){for(const d of host.querySelectorAll('[data-lv-disclosure]'))disclosures.set(project.id+':'+d.dataset.lvDisclosure,d.open);}
+  // Examples are guidance only. Keep their controls mounted outside the project-rendered map.
+  const surface=el('div',null,'lv-visual'),mapHost=el('div',null,'lv-learning-map');mapHost.id='lv-learning-map';
+  surface.append(outcomeGuide(),mapHost);host.replaceChildren(surface);host.classList.add('atlas-learning-visuals');
+  function saveOpen(){for(const d of mapHost.querySelectorAll('[data-lv-disclosure]'))disclosures.set(project.id+':'+d.dataset.lvDisclosure,d.open);}
   function schedule(){if(scheduled)return;scheduled=true;global.requestAnimationFrame(()=>{scheduled=false;render();});}
   function render(force=false,focusSelector=''){
    const signature=JSON.stringify([project.id,project.mapping,project.degree?.courses?.map(c=>[c.kind,c.placement]),mode,outcomeId]);
-   if(signature===lastSignature||(!force&&host.contains(doc.activeElement)))return;
+   if(signature===lastSignature||(!force&&mapHost.contains(doc.activeElement)))return;
    saveOpen();
    try{
     const view=derive(project,{mode,outcomeId});currentView=view;outcomeId=view.selected?.id||'';
-    const body=el('div',null,'lv-visual');body.append(header());
+    const body=el('div',null,'lv-map-content');body.append(header());
     if(!view.outcomes.length)body.append(empty(view));else{body.append(filterControls(view));if(!view.totalCourses){const prompt=el('div',null,'lv-course-prompt');prompt.append(el('p','Add curriculum courses to begin mapping these outcomes.'),routeButton('Open Program map','plan'),button('Open course editor','map-add-course'));body.append(prompt);}body.append(selectedOutcome(view));}
-    const actions=el('div',null,'lv-actions');if(view.outcomes.length)actions.append(button('Add learning outcome','map-add-outcome'));actions.append(button('Full matrix','map-matrix'),button('Coverage counts','map-summary'));
-    const more=details('map-tools','Course roles, files and teaching guidance');const tools=el('div',null,'lv-actions');tools.append(button('Edit course roles','map-add-course'),button('Export or restore map','map-save'));more.append(tools);
+    const actions=el('div',null,'lv-actions');if(view.outcomes.length)actions.append(button('Add program outcome','map-add-outcome'));actions.append(button('Full matrix','map-matrix'),button('Coverage counts','map-summary'));
+    const more=details('map-tools','Course roles and map files');const tools=el('div',null,'lv-actions');tools.append(button('Edit course roles','map-add-course'),button('Export or restore map','map-save'));more.append(tools);
     const guide=global.AtlasProposalPedagogy;if(guide){more.append(el('p',guide.mapping.selfCheck,'lv-note'));const p=el('p',null,'lv-note'),a=el('a','Research and mapping principles');a.href='PEDAGOGY.md';a.target='_blank';a.rel='noopener noreferrer';p.append(a);more.append(p);}body.append(actions,more);
-    host.replaceChildren(body);host.classList.add('atlas-learning-visuals');
-    for(const d of host.querySelectorAll('[data-lv-disclosure]'))d.open=disclosures.get(project.id+':'+d.dataset.lvDisclosure)===true;
+    mapHost.replaceChildren(body);
+    for(const d of mapHost.querySelectorAll('[data-lv-disclosure]'))d.open=disclosures.get(project.id+':'+d.dataset.lvDisclosure)===true;
     lastSignature=JSON.stringify([project.id,project.mapping,project.degree?.courses?.map(c=>[c.kind,c.placement]),mode,outcomeId]);
     if(focusSelector)host.querySelector(focusSelector)?.focus({preventScroll:true});
-   }catch(error){host.replaceChildren(el('p','The learning visual could not be updated: '+error.message,'lv-note'));}
+   }catch(error){mapHost.replaceChildren(el('p','The learning visual could not be updated: '+error.message,'lv-note'));}
   }
   host.addEventListener('click',event=>{const b=event.target.closest('button');if(!b||!host.contains(b))return;if(b.dataset.lvMode){mode=b.dataset.lvMode;lastSignature='';render(true,'[data-lv-mode="'+mode+'"]');return;}if(b.dataset.lvOutcome){outcomeId=b.dataset.lvOutcome;lastSignature='';render(true,'[data-lv-outcome="'+outcomeId+'"]');return;}if(b.dataset.lvSection){global.AtlasShell?.route('mapping',{section:b.dataset.lvSection});return;}if(b.dataset.lvView)global.AtlasShell?.route(b.dataset.lvView);});
   host.addEventListener('change',event=>{if(event.target.id!=='lv-outcome-select')return;outcomeId=event.target.value;lastSignature='';render(true,'#lv-outcome-select');});

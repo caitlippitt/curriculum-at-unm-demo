@@ -1,4 +1,4 @@
-/* Focused proposal preparation: one section, concise guidance, saved drafts. */
+/* Three-part proposal preparation with one question open at a time. */
 #review-approval label[hidden],#proposal-guide [hidden]{display:none!important}
 #review-approval .hub-form select{min-height:44px}
 #review-approval .pg-route{margin-top:10px;padding:0;background:transparent;border:0}
@@ -19,10 +19,10 @@
 .pg-message{grid-column:1/-1;font-size:13px;padding:9px 11px;border-left:3px solid #448270;background:#f0f7f3;margin:10px 0 0}
 .pg-message.pg-error{border-color:#a54c30;background:#fff1e8;color:#8b3a21}
 .pg-preparation-options{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,460px);gap:10px;margin-top:12px}
-.pg-studio{display:grid;grid-template-columns:210px minmax(0,1fr);gap:22px;margin:18px 0;align-items:start;min-width:0}
-.pg-nav{padding:0;min-width:0}
+.pg-studio{display:block;margin:18px 0;min-width:0}
+.pg-nav{padding:0;min-width:0;margin-bottom:14px}
 .pg-nav-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#587265;margin:0 0 8px}
-.pg-nav-links{display:grid;gap:4px}
+.pg-nav-links{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .pg-nav .pg-jump{display:grid;grid-template-columns:24px minmax(0,1fr);gap:1px 9px;padding:9px 10px;min-height:53px;width:100%;box-sizing:border-box;text-align:left;color:#385c4a;background:transparent;border:1px solid transparent;border-radius:6px;line-height:1.3}
 .pg-nav .pg-jump strong{font-size:13px;font-weight:600;grid-column:2}
 .pg-nav .pg-jump small{font-size:11px;font-weight:400;color:#697d70;grid-column:2}
@@ -35,6 +35,15 @@
 .pg-section-intro{padding:17px 20px;background:#f2f6f0;border-bottom:1px solid #d7e2d5}
 .pg-section-intro h3{font-size:21px;line-height:1.3;margin:0 0 5px!important;color:#244d37;scroll-margin-top:85px}
 .pg-section-intro p{font-size:13px;line-height:1.45;margin:0!important;color:#56705d}
+.pg-question-picker{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 14px;align-items:center;padding:12px 20px;border-bottom:1px solid #dce7df;background:#fbfcf9}
+.pg-question-picker label{grid-column:1;font-size:12px;font-weight:600;line-height:1.4;color:#4a6653}
+.pg-question-picker select{grid-column:1;grid-row:2;display:block;box-sizing:border-box;width:100%;min-width:0;max-width:100%;min-height:42px;padding:8px 10px;background:#fff;color:#244733;border:1px solid #9db4a2;border-radius:5px;font-family:inherit;font-size:14px}
+.pg-question-picker select:focus{outline:3px solid #b6d7cd;outline-offset:2px;border-color:#126451}
+.pg-question-position{grid-column:2;grid-row:2;font-size:12px;color:#61745e;white-space:nowrap;margin:0!important}
+.pg-context-options{padding:0!important;margin:0!important;background:#fafbf7!important;border:0!important;border-bottom:1px solid #dce7df!important;border-radius:0!important}
+.pg-context-options>summary{cursor:pointer;color:#426659;font-size:12px;line-height:1.5;padding:9px 20px;min-height:38px;box-sizing:border-box}
+.pg-context-options .pg-options{border-bottom:0;padding-top:5px}
+.pg-empty-section{padding:20px;margin:0!important;font-size:14px;line-height:1.6;color:#4a6653}
 .pg-field{padding:18px 20px;border-bottom:1px solid #e0e9df;min-width:0}
 .pg-field:last-child{border-bottom:0}
 .pg-field-label{display:block;font-size:16px;font-weight:700;line-height:1.35;color:#244733;margin:0 0 7px}
@@ -90,15 +99,16 @@
 .pg-export-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
 .pg-sources{margin:12px 0 0!important;border:0!important;padding:0 3px!important;font-size:12px;color:#5c705d;background:transparent!important}
 .pg-sources summary{font-weight:500;cursor:pointer;min-height:30px}.pg-sources p,.pg-sources li{line-height:1.5;margin:8px 0}
-@media(max-width:920px){.pg-studio{grid-template-columns:175px minmax(0,1fr);gap:16px}.pg-response-layout{grid-template-columns:minmax(0,1fr)}.pg-micro-example{padding:8px 11px}.pg-micro-example p{font-size:12px}.pg-micro-example strong{margin-bottom:3px}}
+@media(max-width:920px){.pg-response-layout{grid-template-columns:minmax(0,1fr)}.pg-micro-example{padding:8px 11px}.pg-micro-example p{font-size:12px}.pg-micro-example strong{margin-bottom:3px}}
 @media(max-width:650px){
  #review-approval .pg-route-steps{grid-template-columns:minmax(0,1fr)}
  .pg-intro{grid-template-columns:minmax(0,1fr);gap:0}.pg-intro h2{font-size:21px}.pg-toolbar{grid-column:1;grid-row:auto;margin-top:10px}.pg-toolbar button{min-height:40px;font-size:13px}
- .pg-studio{grid-template-columns:minmax(0,1fr);gap:12px;margin-top:14px}.pg-nav-links{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.pg-nav .pg-jump{padding:7px 8px;min-height:50px;gap:2px 7px}.pg-nav .pg-jump strong{font-size:12px}.pg-nav .pg-jump small{font-size:10px}.pg-section-number{width:22px;height:22px}
+ .pg-studio{margin-top:14px}.pg-nav-links{gap:5px}.pg-nav .pg-jump{grid-template-columns:minmax(0,1fr);padding:8px 6px;min-height:90px;gap:4px}.pg-nav .pg-jump strong{grid-column:1;grid-row:2;font-size:11px}.pg-nav .pg-jump small{grid-column:1;grid-row:3;font-size:10px}.pg-section-number{grid-column:1;grid-row:1;width:22px;height:22px}
  .pg-field{padding:16px}.pg-section-intro{padding:14px 16px}.pg-section-intro h3{font-size:19px}.pg-options{grid-template-columns:minmax(0,1fr);padding:13px 16px}.pg-administrative-grid{grid-template-columns:minmax(0,1fr)}
- .pg-response input,.pg-response textarea,.pg-option select{font-size:16px}.pg-preview{padding:17px!important}.pg-section-actions button{font-size:11px}
+ .pg-question-picker{grid-template-columns:minmax(0,1fr);padding:11px 16px}.pg-question-position{grid-column:1;grid-row:3;font-size:11px}.pg-context-options>summary{padding:9px 16px}
+ .pg-response input,.pg-response textarea,.pg-option select,.pg-question-picker select{font-size:16px}.pg-preview{padding:17px!important}.pg-section-actions button{font-size:11px}
 }
 @media print{
- .pg-nav,.pg-toolbar,.pg-field-actions,.pg-sources,.pg-save-status,.pg-message,.pg-section-actions,.pg-example-next{display:none!important}
+ .pg-nav,.pg-toolbar,.pg-field-actions,.pg-sources,.pg-save-status,.pg-message,.pg-section-actions,.pg-example-next,.pg-question-picker,.pg-context-options{display:none!important}
  .pg-studio,.pg-response-layout{display:block}.pg-field{break-inside:avoid}.pg-response textarea{border:1px solid #ccc}.pg-micro-example{background:#fff}
 }

@@ -200,15 +200,24 @@
   function studio(t) {
     if (!t || !Array.isArray(t.sections)) throw Error('A proposal template is required.');
     const admin = new Set(D.studio.administrative), primaryOptions = new Set(['stage','program-kind','program-change-kind']);
-    const administrative = [], sections = [], preparationOptions = [];
+    const administrative = [], preparationOptions = [];
+    const sections = D.studio.flow.map(group => ({id:group.id, title:group.title, navTitle:group.navTitle, prompt:group.prompt, empty:group.empty, optionTitle:group.optionTitle, fields:[], options:[]}));
+    const sectionById = new Map(sections.map(section => [section.id, section]));
+    const fieldGroups = new Map(D.studio.flow.flatMap(group => group.fields.map(id => [id, group.id])));
+    const optionGroups = new Map(D.studio.flow.flatMap(group => group.options.map(id => [id, group.id])));
     for (const section of t.sections) {
-      const visibleFields = [];
-      for (const f of section.fields) (admin.has(f.id) ? administrative : visibleFields).push(clone(f));
-      const visibleOptions = [];
-      for (const o of section.options) (primaryOptions.has(o.id) ? preparationOptions : visibleOptions).push(clone(o));
-      if (visibleFields.length || visibleOptions.length) sections.push({id:section.id, title:D.studio.sections[section.id]?.title || section.title, prompt:D.studio.sections[section.id]?.prompt || '', fields:visibleFields, options:visibleOptions});
+      for (const f of section.fields) {
+        const copy = clone(f);
+        if (admin.has(f.id)) administrative.push(copy);
+        else sectionById.get(fieldGroups.get(f.id) || 'prepare').fields.push(copy);
+      }
+      for (const o of section.options) {
+        const copy = clone(o);
+        if (primaryOptions.has(o.id)) preparationOptions.push(copy);
+        else sectionById.get(optionGroups.get(o.id) || 'prepare').options.push(copy);
+      }
     }
-    return {sections, administrative, preparationOptions, initialSection:sections.find(s => s.fields.some(f => ['justification','retirement'].includes(f.id)))?.id || sections[0]?.id || ''};
+    return {sections, administrative, preparationOptions, initialSection:sections.find(s => s.fields.some(f => ['justification','retirement'].includes(f.id)))?.id || sections.find(s => s.fields.length)?.id || sections[0]?.id || ''};
   }
   function microGuide(field, registry = {}, exampleOverride = null) {
     const supplied = registry.fields?.[field.id] || {}, example = exampleOverride?.text ? exampleOverride : supplied.example?.text ? supplied.example : field.examples?.[0];

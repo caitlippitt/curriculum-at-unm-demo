@@ -11,6 +11,14 @@ Reviewed December 14, 2026. The concise guidance in `pedagogy-guidance.js` is or
 | Newton, P. M., Da Silva, A., & Peters, L. G. (2020). A pragmatic master list of action verbs for Bloom’s taxonomy. *Frontiers in Education, 5*, 107. https://doi.org/10.3389/feduc.2020.00107 | Lists assign verbs inconsistently; interpret an outcome in its context. | No automatic Bloom level, banned-word checker or outcome-quality score. Drafting advice asks what work would show the intended learning. | The paper analyzes verb lists. It is not evidence that any particular wording guarantees learning. |
 | UNM Center for Teaching and Learning. Online Learning Excellence Framework, Element 2. https://ctl.unm.edu/onlineframework/ | Course alignment connects outcomes, materials, activities and assessments. | A local teaching resource is available alongside the research. | Institutional guidance for online courses, not a university-wide curriculum approval rule. |
 
+## Explain the learning before mapping it
+
+The Learning outcomes view begins with a concise definition, the distinction between course and program outcomes, and one paired example. A labeled subject selector switches between original Geography, History and Studio art illustrations without changing any saved project record. A closed teaching example connects the broad goal, outcome, assignment evidence, practice, feedback and criteria. Further pedagogical explanation and two local source links remain inside that disclosure.
+
+The local sources are [UNM’s student learning outcome guide](https://assessment.unm.edu/assets/documents/guide-how-to-write-a-slo.pdf) and the [UNM Framework for Teaching and Learning Success](https://ctl.unm.edu/framework/index.html), developed through the Teaching Enhancement Committee. These support clear demonstrable learning, qualitative and quantitative evidence, active learning, accessible opportunities, feedback and reflection. Bloom’s taxonomy remains one resource within that broader approach. The examples are illustrative drafts, not adopted outcomes for any named UNM program.
+
+The actual editor records **program** outcomes and faculty-entered course-to-program relationships. The teaching examples do not introduce a separate saved course-outcome model or infer learning relationships from catalog references. The static guide retains its selected example and open state when the actual map refreshes.
+
 ## A small teaching pattern
 
 The normal editor shows one brief principle, one example and one self-check. Supporting research, further examples and detailed form instructions are available when requested. Course outcomes concern the learning achievable in a course; program outcomes describe capabilities developed across a curriculum. Examples are models for adaptation, not text automatically inserted into faculty proposals.

@@ -334,7 +334,7 @@ async function run(){
   assert.deepEqual(await evaluate('Array.from(document.querySelectorAll("#hub-nav [data-hub]")).map(b=>b.dataset.hub)'),['home','explore','plan','collaboration','reviewers']);
   assert(await evaluate('document.querySelectorAll(".atlas-home-pathways").length===0&&!document.getElementById("home-more").open'),'Home keeps one primary navigation and its additional landscape tools closed');
   assert.deepEqual(await evaluate('Array.from(document.querySelectorAll("footer button[data-hub],footer a[href]")).map(a=>a.dataset.hub||a.getAttribute("href"))'),['sources'],'One About and help action replaces the footer resource menu');
-  assert.equal(await evaluate('document.getElementById("atlas-release").dataset.release'),'20261214-campus-labels-1','The working interface identifies its release');
+  assert.equal(await evaluate('document.getElementById("atlas-release").dataset.release'),'20261214-design-project-1','The working interface identifies its release');
   assert(await evaluate('document.getElementById("earlier-atlas-tools").closest("#hub-resources")&&!document.getElementById("earlier-atlas-tools").open'),'Earlier worksheets are grouped in an optional Resources disclosure');
   assert(await evaluate('Array.from(document.querySelectorAll("input[type=file]")).every(e=>e.id==="ap-import-file"||(e.closest("#hub-plan")&&e.closest("#degree-reopen")))'),'File pickers belong to explicit project or legacy degree restore actions');
   await evaluate('AtlasProject.new()');

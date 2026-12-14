@@ -117,7 +117,7 @@ async function run(){
  await cmd('Page.navigate',{url:origin+'/'});await ready();
  assert(await visible('hub-home'),'The clean canonical entry displays Home');
  assert.equal(await evaluate('location.search'),'','The normal entry needs no cache-busting query');
- assert.equal(await browser(()=>document.getElementById('atlas-release')?.dataset.release),'20261214-home-cleanup-1','The rendered interface identifies the expected release');
+ assert.equal(await browser(()=>document.getElementById('atlas-release')?.dataset.release),'20261214-connections-2','The rendered interface identifies the expected release');
  const fresh=await project();assert.equal(fresh.baseline,null);assert.equal(fresh.programId,'');
  await main('explore');
  assert(await browser(()=>document.getElementById('publicQ')?.closest('#hub-explore')&&document.getElementById('publicQ').checkVisibility({checkVisibilityCSS:true,checkOpacity:true})),'Explore opens the usable program directory directly');
@@ -181,7 +181,7 @@ async function run(){
  await until(()=>browser((url,previous)=>location.href===url&&performance.timeOrigin!==previous&&document.readyState==='complete',sharedEntry,beforeEntryChecks),'the actual shared URL loads a new document');await ready();
  assert.equal(await evaluate('location.href'),sharedEntry);
  assert(await visible('hub-home'),'The previously supplied visual-2 URL opens the current Home');
- assert.equal(await browser(()=>document.getElementById('atlas-release')?.dataset.release),'20261214-home-cleanup-1');
+ assert.equal(await browser(()=>document.getElementById('atlas-release')?.dataset.release),'20261214-connections-2');
  assert.deepEqual(await project(),fiveViewProject,'The actual shared entry retains the complete saved project');
  const beforeCleanReload=await evaluate('performance.timeOrigin');
  const cleanEntry=origin+'/';await cmd('Page.navigate',{url:cleanEntry});
@@ -189,7 +189,7 @@ async function run(){
  assert.equal(await evaluate('location.href'),cleanEntry);
  assert(await visible('hub-home'),'The clean entry resumes through Home');
  assert.equal(await evaluate('location.search'),'');
- assert.equal(await browser(()=>document.getElementById('atlas-release')?.dataset.release),'20261214-home-cleanup-1');
+ assert.equal(await browser(()=>document.getElementById('atlas-release')?.dataset.release),'20261214-connections-2');
  assert.deepEqual(await project(),fiveViewProject,'The clean canonical entry resumes the complete saved project');
  await saved();
  documentEpoch=await evaluate('performance.timeOrigin');
@@ -258,7 +258,7 @@ async function run(){
  await route('mapping');await until(()=>visible('map-stage-'+mapCourse.id+'-'+outcome.id),'saved learning map hydrated');
  assert.equal(await browser(id=>document.getElementById(id).value,'map-stage-'+mapCourse.id+'-'+outcome.id),'D');
  assert.equal(await browser(id=>document.getElementById(id).value,'map-artifact-'+mapCourse.id+'-'+outcome.id),artifact);
- await route('rotation');await until(()=>visible('rot-assumptions'),'saved rotation hydrated');assert.equal(await browser(()=>document.getElementById('rot-assumptions').value),assumption);
+ await route('rotation');await until(async()=>await browser(()=>document.getElementById('native-rotation')?.dataset.ready==='true')&&await visible('rot-assumptions'),'saved rotation hydrated');assert.equal(await browser(()=>document.getElementById('rot-assumptions').value),assumption);
  await verifyNativeNotes();
  assert.deepEqual(await project(),complete,'Reopening native tools does not replace saved records');
  await main('plan');await click('ap-new');await until(async()=>{const p=await project();return p.id!==complete.id&&p.degree===null&&p.programId==='';},'explicit new project');

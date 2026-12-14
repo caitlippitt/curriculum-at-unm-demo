@@ -2,6 +2,24 @@
 
 This record distinguishes verified evidence from open release questions. Atlas is an independent planning resource, not an official catalog, institutional analytics service, degree audit or proposal submission system.
 
+## Institutional connections release: December 14, 2026
+
+Release `20261214-connections-2` replaces the Geography-specific Collaborate recommendations with a uniform analysis of the current published directory: 598 parent program, credential and pathway records, 378 nested concentrations, and 96 recorded campus/unit/department groups across five campus groupings. The evidence projection retains all 978 catalog identities, including two university-wide frameworks that are not counted as independent programs.
+
+The source projection was regenerated and checked against the December 9, 2026 public catalog snapshot. It retains 9,967 own-record named course references with required, specified-choice, elective and unresolved roles. Full qualifying contexts, including exclusions and waivers, remain accessible. General Education is excluded by default while explicitly required supporting courses remain eligible. Parent and selected-concentration scopes remain distinct.
+
+Collaborate displays eight distinct external units when supported, permits expansion, and offers program, concentration and unit views. Exact-code counts, Jaccard overlap, directional coverage and required-only overlap are separate from TF-IDF/cosine comparisons of published program descriptions. Language thresholds are exploratory screening rules, not validated measures of academic equivalence or collaboration quality. See [PROGRAM_CONNECTIONS.md](PROGRAM_CONNECTIONS.md) for formulas, ordering, provenance and limitations.
+
+The following local release gates passed using a real Chromium headless browser where applicable:
+
+- The complete `tests/verify.cjs` gate, including source and model checks, 14-page desktop/phone browser checks, and import/export round trips for all 978 catalog identities.
+- Evidence source parity; independent role, set-denominator, concentration, sparse-text, distinct-unit and matrix fixtures; institutional checks spanning all profiles and unit groups.
+- The focused connections browser journey: eight-unit display and expansion, non-Geography programs, selected concentrations, unit aggregation, source passages, campus/credential/General Education filters, keyboard and touch selection, direct links, reload, Back, contributor-pair restoration and phone reflow.
+- The integrated project browser journey, including saved degree, baseline, source, mapping, rotation and consultation records; complete export; reload; a real browser-process restart; and fresh-profile portable import.
+- The visual-experience browser gate, including all eight matrix areas, role filters, scope controls, scrolling, source evidence and project preservation. Supporting history, landscape, requirement, project-visual, learning-visual and rotation-visual model gates also passed.
+
+Desktop and phone screenshots were inspected. Source correspondence and software behavior were checked; these tests do not constitute faculty validation of every suggested relationship, a live recrawl of every catalog entry, or accessibility certification. Repository checks must pass before merging this release.
+
 ## Public-source sample reviewed December 11, 2026
 
 ### Published directory

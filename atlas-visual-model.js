@@ -55,6 +55,36 @@
   return [...groups.values()].filter(g=>g.withRefs>0).sort((a,b)=>b.withRefs-a.withRefs||a.key.localeCompare(b.key));
  }
  function sharedCodes(a,b){if(!a||!b||a.key===b.key)return [];return [...a.codes.keys()].filter(k=>b.codes.has(k)).sort((x,y)=>(a.codes.get(y).length+b.codes.get(y).length)-(a.codes.get(x).length+b.codes.get(x).length)||x-y);}
+ // The institutional matrix uses the same role-sensitive profiles as the
+ // program explorer. A required code in a unit means at least one program,
+ // never that the entire unit requires the course.
+ function connectionEvidenceAreas(rows,projection,analysis,options={}){
+  const scoped=rows.filter(r=>(!options.campus||r.campus===options.campus)&&(!options.college||(r.unit===options.college&&r.department&&!r.department.includes(';'))));
+  const indices=new Map(projection.codes.map((code,i)=>[code,i])),groups=new Map();
+  const departments=Boolean(options.college)||(options.campus&&options.campus!=='Main + North Campus');
+  for(const r of scoped){
+   const label=departments?(r.department||r.unit):area(r);
+   const key=(!options.campus?String(r.campus)+' · ':'')+label+(departments&&!options.college&&r.department?' · '+r.unit:'');
+   if(!groups.has(key))groups.set(key,{key,n:0,withRefs:0,codes:new Map()});
+   const group=groups.get(key);group.n++;
+   const profile=analysis.profile(r.id,{includeGeneralEducation:Boolean(options.includeGeneralEducation)}),courses=profile?.courses instanceof Map?[...profile.courses.values()]:(profile?.courses||[]);
+   if(courses.length)group.withRefs++;
+   for(const course of courses){const index=indices.get(course.code);if(index===undefined)continue;if(!group.codes.has(index))group.codes.set(index,[]);group.codes.get(index).push({r,course,concentrationOnly:Boolean(course.concentrationDependent),required:Boolean(course.requiredInScope)});}
+  }
+  return [...groups.values()].filter(g=>g.withRefs>0).sort((a,b)=>b.withRefs-a.withRefs||a.key.localeCompare(b.key));
+ }
+ function connectionRole(a,b,code){
+  const left=a?.codes.get(code)||[],right=b?.codes.get(code)||[];if(!left.length||!right.length)return '';
+  const required=refs=>refs.some(ref=>ref.required),optional=refs=>refs.some(ref=>['choice','elective'].includes(ref.course?.role)&&!ref.concentrationOnly);
+  if(required(left)&&required(right))return 'required';
+  const known=refs=>{const direct=refs.filter(ref=>!ref.concentrationOnly),relevant=direct.length?direct:refs;return relevant.some(ref=>ref.required||['required','choice','elective'].includes(ref.course?.role));};
+  if(!known(left)||!known(right))return 'unresolved';
+  if(left.every(ref=>ref.concentrationOnly)||right.every(ref=>ref.concentrationOnly))return 'concentration';
+  if((required(left)&&optional(right))||(required(right)&&optional(left)))return 'requiredOptional';
+  if(optional(left)&&optional(right))return 'optional';
+  return 'unresolved';
+ }
+ function sharedRoleCodes(a,b,role='all'){return sharedCodes(a,b).filter(code=>role==='all'||connectionRole(a,b,code)===role);}
  function pathwayGroups(rows){const pathways=rows.filter(r=>r.level===categories[4].key);return [{key:'shared',label:'Shared-credit pathways',records:pathways.filter(r=>r.award==='Shared Credit')},{key:'dual',label:'Dual-degree pathways',records:pathways.filter(r=>r.award==='Dual Degree')}];}
- return {categories,campuses,categoryCounts,campusComposition,portfolioComposition,count,area,shortArea,treemap,historicalCategory,historicalSeries,collegeNames,collegeHistory,connectionDepartments,connectionAreas,sharedCodes,pathwayGroups};
+ return {categories,campuses,categoryCounts,campusComposition,portfolioComposition,count,area,shortArea,treemap,historicalCategory,historicalSeries,collegeNames,collegeHistory,connectionDepartments,connectionAreas,sharedCodes,connectionEvidenceAreas,connectionRole,sharedRoleCodes,pathwayGroups};
 });

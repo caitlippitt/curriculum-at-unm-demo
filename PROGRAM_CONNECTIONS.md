@@ -1,33 +1,89 @@
 # Curricular connections
 
-The Collaborate view (`index.html#view=collaboration`) opens a selected-program map. Select a surrounding program to see the basis of the relationship, considerations for comparing the curricula, named courses in common when captured, and source links. Program directory and requirement pages link directly to the same map with the selected public program identity.
+## Purpose and coverage
 
-## Coverage
+Collaborate helps faculty identify existing course connections and possible relationships suggested by published catalog language. The same analysis applies to every parent offering, its nested concentrations, and every recorded academic unit. Geography has no special candidate list, ranking preference, or guaranteed neighbors.
 
-The Geography B.S. (`868266ab8d980aa6`) and Geography B.A. (`0b8a8b54b09b795d`) each have five explicitly sourced external disciplinary connections: Environmental Science, Environmental Planning and Design, Statistics, Anthropology, and Computer Science. The B.A./B.S. relationship is an additional same-field connection and is not counted as a separate discipline.
+The source is the **2026–2027 public catalog snapshot captured December 9, 2026**. The directory contains 598 parent program, credential, and pathway records, 378 nested concentrations, and two university requirement frameworks. Concentrations remain attached to their published parents and are not counted as separately awarded credentials. The two university frameworks are source context rather than comparable credentials.
 
-These disciplinary relationships are editorial interpretations of official UNM program descriptions. They are not approved transfer arrangements, shared-credit agreements, recommendations for a particular student, or institutional classifications. The source register is `program-connections-data.js`, including URLs and the December 13, 2026 review date. Disciplinary links are available in either direction; this does not establish equivalent requirements.
+The analysis uses structured requirements in `workspace/public-requirements/` and full catalog-facing fields in `workspace/public-requirements-full/`. Full fields supply program/concentration descriptions, restored requirement wording, and course titles. The public data does not contain a complete institution-wide collection of individual course descriptions. A course title or program description is not presented as a course-content description.
 
-Other parent offerings can be selected from the same directory. Additional candidates use exact named-course intersections within the selected program's campus and credential category. The view shows up to six related programs. Explicit disciplinary connections appear first; remaining spaces use the largest named-code intersections, with program title as a deterministic tie-break. This ordering is a navigation aid, not an academic similarity score. Programs without captured connections receive an explicit coverage message and a link to their requirements.
+`scripts/build-connection-evidence.cjs` creates `connection-evidence-data.js` deterministically; `--check` verifies exact parity with the checked-in sources. Regeneration does not amend the catalog, infer active status, or import unpublished proposals. Proposed Fall 2027 changes remain separate from this baseline.
 
-## Course evidence
+## Course roles and scope
 
-The course source is the existing 2026–2027 `AtlasVisualCourseReferences` projection, generated from public structured requirement fields. Its provenance and regeneration checks remain unchanged. The map unions named references from a parent and its nested concentrations, then compares exact codes. It does not expand course ranges, substitute equivalent courses, interpret every choice rule, or compare a student's transcript.
+The evidence retains each code, source field, requirement context, and the role supported by the captured rule.
 
-The selected-connection panel labels shared references as including required and optional courses. It identifies when at least one shared code depends on a concentration record. Absence of a shared code is not displayed as proof of no curricular overlap: elective ranges, substitutions, permissions and incomplete source fields can affect applicability.
+| Role | Interpretation |
+| --- | --- |
+| Required | The supported rule establishes this individual course as required within the selected program or concentration context. |
+| Choice | The course is an alternative in a required selection, such as completing three of five options. The individual course is not automatically required. |
+| Elective | The source explicitly places the course in an elective group or option. The group itself may have a credit requirement. |
+| Unresolved | A condition, narrative rule, prerequisite/admission context, incomplete source, or unsupported structure prevents reliable role assignment. |
 
-In the initial Geography example, ten named codes occur in both parent records. The B.S. record has ten captured codes and the B.A. has thirteen. The courses in common do not imply identical curricula or ten automatically transferable degree requirements. The published 2026–2027 snapshot is separate from proposed Fall 2027 revisions.
+Concentration scope is recorded alongside role. A course required within one concentration is not promoted to a requirement for every student in the parent program. The overall program view distinguishes common requirements from concentration-dependent references. Selecting a concentration compares that context together with its parent.
 
-Solid lines indicate captured courses in common. Dashed lines indicate a sourced disciplinary connection with no exact overlap established by this projection. Line length and position have no quantitative meaning. Line emphasis indicates selection only.
+Supported all-of rules combine required children. Supported count-choice rules establish a course as required only when every allowed selection entails it. Lecture and laboratory courses remain distinct codes. Unsupported rules remain unresolved. Excluded-only references are omitted from candidate coursework; a valid occurrence of the same code elsewhere remains usable with its own context.
 
-## Interface and routes
+Broad General Education references are identified by their requirement context and omitted from the primary comparison by default. A control includes them when needed. Explicit major-supporting requirements remain in the primary analysis even when a supporting mathematics, science, or writing course can also satisfy General Education. Course prefix alone does not determine its role.
 
-The map uses native HTML buttons and a program selector; SVG connectors are decorative. Program labels and details remain available without relying on a canvas chart or hover. The layout uses the component's width for both responsive layout and connector geometry. The hidden Collaborate view redraws after it becomes visible. Keyboard activation and phone touch targets use the same selection behavior.
+Exact matching does not expand elective ranges, resolve substitutions or waivers, merge cross-listed or renumbered codes, infer course ownership, or determine applicability to an individual student's degree.
 
-Shareable routes use `?connectionsFor=PROGRAM_ID&connection=RELATED_ID#view=collaboration`. They contain public catalog identities only. Selection, reload and browser history retain the context. A concentration ID resolves to its parent program; no concentration is presented as a separately awarded credential. The requirements page opens at the top-level workspace and offers a link back to the relevant map.
+## Course measures
 
-Detailed collaboration resources remain under “More collaboration tools.” Formal review guidance and the Approval process view retain their separate purpose. The connection map does not establish an official Kuali workflow or approval decision.
+For eligible captured named-reference sets A and B:
 
-## Validation
+| Measure | Calculation | Interpretation |
+| --- | --- | --- |
+| Shared count | Number of codes in both A and B | Distinct shared named references. |
+| Share of A | Shared count divided by the size of A | Fraction of A's captured reference set also present in B. |
+| Share of B | Shared count divided by the size of B | Fraction of B's captured reference set also present in A. |
+| Jaccard similarity | Shared count divided by the number of distinct codes across A and B | Overlap relative to the combined captured reference set. |
 
-`tests/verify-program-connections.cjs` checks catalog identity integrity, five distinct external disciplines, exact shared-course evidence and concentration handling. `tests/verify-browser.cjs` exercises selection, program-specific requirements links, responsive connectors, touch and keyboard use, direct routes, reload and browser Back. The existing public release gate includes these checks.
+The denominators are reference sets in the declared scope, not degree credits, enrollment, or complete curricula. Repeated mentions count once per code. An unavailable denominator is distinguished from a substantive zero. General Education inclusion and concentration selection change the scope explicitly.
+
+Shared-course evidence distinguishes required on both sides, required on one side and a choice/elective on the other, choices/electives on both sides, concentration-dependent matches, and unresolved roles. The detail also shows each side's required-course set size, the shared-required count, and required-only Jaccard. This uses the same intersection-over-union calculation restricted to supported required courses, so an extensive elective menu does not enlarge that comparison. An empty combined required set produces an unavailable value, rather than an inferred zero overlap.
+
+At unit level, reference sets combine the unit's recorded offerings. Evidence identifies the specific programs, credential levels, concentrations, and source contexts producing each match. Required courses in identified programs on each side are not requirements for every student or program in those units. Large portfolios and long elective menus can still create more candidate matches; counts and denominators remain visible.
+
+The area matrix uses the same role-aware course profiles. Its controls compare all captured named references or isolate the supported role categories, with campus and General Education scope shown explicitly. The default between-area display includes eight academic areas; a within-college view compares recorded departments. Matrix shading reflects shared-code counts in the active view, while the selected pair exposes its count, role breakdown, denominators, and source programs.
+
+## Catalog-language comparison
+
+Relevant program and concentration descriptions are compared after consistent removal of routine administrative wording and common non-subject terms. Course titles may provide context when a description is missing, but title-only material is insufficient to establish a language-based candidate.
+
+Text matching ignores case and accent marks, retains word tokens of at least three characters, and removes the same published stop-word list throughout the corpus. It does not combine singular and plural forms, infer synonyms, or infer meaning from word order. These simple rules make the calculation reproducible while leaving terminology differences as a source of missed connections.
+
+The model uses term-frequency/inverse-document-frequency vectors and cosine similarity. Its sublinear term frequency is `1 + ln(count)`; smoothed inverse document frequency is `ln((N + 1) / (df + 1)) + 1`. Here, `N` is the number of program/concentration descriptions with retained terms, and `df` counts descriptions containing the particular term. Cosine normalizes the vectors for length. The same corpus and preprocessing rules apply throughout Atlas.
+
+Results expose shared subject terms and source excerpts. The method does not invent synonyms, infer learning outcomes, or establish equivalence between different course codes. Sparse descriptions and missing text are coverage limitations.
+
+The initial language discovery filter requires at least 12 retained tokens and eight distinct retained terms on each side, at least three shared retained terms, and cosine similarity of at least 0.05. At unit level, a language candidate must also have a qualifying comparison between identified contributing programs or concentrations; aggregate unit wording alone cannot establish a candidate. All of these thresholds are explicit exploratory screening choices. They are not validated academic cutoffs or probabilities of successful collaboration. Faculty review of the shared terms and source passages is necessary to assess the academic connection. Method constants are exported by `connection-analysis-model.js` and checked in tests.
+
+Established definitions are available in [Stanford's TF-IDF explanation](https://nlp.stanford.edu/IR-book/html/htmledition/tf-idf-weighting-1.html), [Stanford's cosine-similarity explanation](https://nlp.stanford.edu/IR-book/html/htmledition/dot-products-1.html), and [SciPy's Jaccard documentation](https://docs.scipy.org/doc/scipy/reference/generated/scipy.spatial.distance.jaccard.html). The chosen smoothed IDF and sublinear term-frequency formulas are also documented in [scikit-learn's TF-IDF reference](https://scikit-learn.org/stable/modules/generated/sklearn.feature_extraction.text.TfidfTransformer.html). These sources support the mathematical methods; they do not validate Atlas's curricular interpretations.
+
+## Candidate selection and eight-unit display
+
+The initial display shows up to eight **distinct external academic units**, grouping the relevant programs within each connection. An expansion control reveals additional supported units. Results are not padded with zero-evidence relationships to reach eight.
+
+Unit identity follows the recorded campus, college/school, and department. Combined or joint affiliations retain their recorded labels; the application does not guess an organizational split. Where a department is absent, the available academic-area identity is retained and its limited granularity is visible. Several programs from one unit occupy one unit card.
+
+Program comparisons default to the same campus and broad credential category. Controls support cross-campus and cross-level exploration. Unit comparisons identify the contributing programs and levels. Concentrations have selectable contexts within their parent programs.
+
+Course mode orders candidates using exact references and normalized overlap. Language mode orders qualified matches by text similarity. Combined mode interleaves the course and language rankings and deduplicates units. There is no blended overall quality score or hidden academic weighting. Each result identifies whether coursework, language, or both supply its evidence.
+
+The initial results are suggestions under declared scope and display rules. Faculty can inspect courses, source passages, denominators, and concentration qualifications before interpreting their curricular significance.
+
+## Interface, routes, and project context
+
+Native controls and buttons support keyboard and phone use. Related-unit cards identify representative programs, and their detail panels expose supporting programs. Selection and expansion do not change the active Design baseline or faculty draft.
+
+Program routes retain public identities in `connectionsFor` and `connection`, with `#view=collaboration`; concentration and scope selections remain explicit. Requirements open in the same workspace. Saved-project connection context retains parent program identities for compatibility.
+
+The broader named-reference explorer and historical pilot keep their stated scopes. Historical data is not a silent fallback for missing current evidence.
+
+## Verification and interpretation
+
+Tests check source parity, public identities, conservative roles, nested choices, exclusions, General Education/supporting distinctions, concentration scope, counts and denominators, language thresholds, distinct-unit grouping, scope filters, and deterministic results. Non-Geography examples and small boundary fixtures supplement Geography examples. Browser checks exercise program/concentration/unit views, expansion, source links, keyboard and phone controls, direct routes, reload, history, and project preservation.
+
+These checks establish that the software implements its documented rules and exposes supporting evidence. They do not establish complete catalog capture, academic usefulness of every candidate, or predicted collaboration success. Faculty review of representative results across disciplines is the next source of academic validation. No participant study or faculty-rated accuracy result is claimed by this release.

@@ -62,3 +62,19 @@
 }
 @media(max-width:430px){.lv-example-chooser label{font-size:12px}.lv-example-chooser select{font-size:14px}.lv-guide-intro>p,.lv-example-text{font-size:14px}.lv-guidance-links{display:block}.lv-guidance-links a{display:block;margin:7px 0}.lv-learning-map .lv-empty-stages{gap:9px}.lv-learning-map .lv-empty-stage{padding-top:9px;gap:4px 8px}.lv-learning-map .lv-empty-stage>strong{font-size:15px;line-height:1.5}.lv-learning-map .lv-empty-stage>p{font-size:12px;line-height:1.5}}
 @media print{.lv-example-chooser{display:none}.lv-guide-top{grid-template-columns:1fr}.lv-example-pair{grid-template-columns:repeat(2,minmax(0,1fr))}.lv-outcome-guide{break-inside:avoid}.lv-teaching-guide:not([open]){display:none}}
+
+/* Course-by-outcome overview: compact and source-faithful, with access to full editable matrix. */
+.lv-alignment-snapshot{margin:15px 0!important;padding:8px 0;border-top:1px solid #dae5dd;border-bottom:1px solid #dae5dd}
+.lv-alignment-snapshot>summary{min-height:40px;padding:9px 3px;color:#17645f;font-size:14px;font-weight:650;cursor:pointer}
+.lv-alignment-snapshot>p{margin:8px 0;font-size:12px;line-height:1.5;color:#526963}
+.lv-alignment-scroll{max-width:100%;overflow:auto;border:1px solid #dbe5dd;border-radius:7px;scrollbar-width:thin}
+.lv-alignment-table{min-width:520px;width:100%;border-collapse:collapse;font-size:12px;line-height:1.4}
+.lv-alignment-table th,.lv-alignment-table td{border-bottom:1px solid #e3ebe5;padding:7px 9px;text-align:center}
+.lv-alignment-table th:first-child{text-align:left;position:sticky;left:0;background:#f8faf8;min-width:105px;z-index:1}
+.lv-alignment-table thead th{background:#f0f6f1;font-size:11px;color:#2a5b4b}
+.lv-alignment-table .lv-alignment-cell{display:block;min-width:36px;min-height:34px;margin:auto;padding:4px 7px;border:1px solid #dce6dd;border-radius:5px;background:#fafcfa;color:#566a60;font-weight:700;cursor:pointer}
+.lv-alignment-table .lv-alignment-cell[data-lv-stage="I"]{background:#e8f3ee;color:#255c4c;border-color:#cce4d8}
+.lv-alignment-table .lv-alignment-cell[data-lv-stage="R"]{background:#e9eef5;color:#34526d;border-color:#d7e1ed}
+.lv-alignment-table .lv-alignment-cell[data-lv-stage="D"]{background:#f8f0db;color:#685322;border-color:#ecdbad}
+.lv-alignment-table .lv-alignment-cell:focus-visible{outline:3px solid #ad8337;outline-offset:2px}
+@media(max-width:650px){.lv-alignment-table{min-width:510px}.lv-alignment-table th,.lv-alignment-table td{padding:6px}}

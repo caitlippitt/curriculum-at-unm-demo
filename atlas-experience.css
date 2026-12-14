@@ -255,6 +255,8 @@ html[data-atlas-hub="true"] .atlas-simple main{max-width:1280px;padding:20px 24p
 .atlas-simple #home-more .av-panel{height:auto}
 .atlas-simple #hub-explore .public-filters{margin:0 0 16px;gap:12px}
 .atlas-simple #hub-explore .atlas-explore-search{grid-template-columns:minmax(0,1fr) minmax(200px,300px)}
+.atlas-simple #hub-explore .atlas-explore-search>label{display:flex;flex-direction:column;gap:4px;min-width:0;margin:0}
+.atlas-simple #hub-explore .atlas-explore-search :is(input,select){display:block;box-sizing:border-box;width:100%;max-width:100%;min-width:0;min-height:44px;margin:0;padding:8px;border:1px solid var(--atlas-control-border,#80938b);border-radius:5px;background:#fff;color:var(--ink);font:inherit}
 .atlas-simple #hub-explore .public-summary{display:flex;align-items:baseline;flex-wrap:wrap;gap:10px 24px;margin:15px 0 18px}
 .atlas-simple #hub-explore .public-stat{display:flex;align-items:baseline;gap:7px;min-width:0;padding:0;border:0;background:transparent;box-shadow:none}
 .atlas-simple #hub-explore .public-stat strong{font-size:22px;line-height:1.2}

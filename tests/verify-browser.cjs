@@ -63,19 +63,16 @@ async function run(){
  await cmd('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
  await cmd('Emulation.setTouchEmulationEnabled',{enabled:true});
  await nav('index.html');
- const dashboardTap=await evaluate('(()=>{const a=document.getElementById("openDashboard"),r=a.getBoundingClientRect();return {href:a.getAttribute("href"),top:r.top,bottom:r.bottom,width:r.width,height:r.height,x:r.x+r.width/2,y:r.y+r.height/2,viewport:innerHeight,unobstructed:a.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))};})()');
- assert.equal(dashboardTap.href,'#dashboard');
- assert(dashboardTap.top>=0&&dashboardTap.bottom<=dashboardTap.viewport&&dashboardTap.width>0&&dashboardTap.height>=44&&dashboardTap.unobstructed,'Dashboard shortcut must be visible and tappable in the first phone viewport');
- await cmd('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:dashboardTap.x,y:dashboardTap.y}]});
+ const openingMap=await evaluate('(()=>{const m=document.querySelector("#av-treemap-panel .av-credential-treemap"),r=m?.getBoundingClientRect();return r?{top:r.top,bottom:r.bottom,width:r.width,height:r.height,viewport:innerHeight}:null;})()');
+ assert(openingMap&&openingMap.width>200&&openingMap.height>100&&openingMap.top<openingMap.viewport-100,'The credential map is visible on the initial phone screen without a separate dashboard action');
+ const tileTap=await evaluate('(()=>{const b=Array.from(document.querySelectorAll("#av-treemap-panel .av-tile")).find(b=>b.dataset.homeValue==="Undergraduate degrees");b.scrollIntoView({block:"center"});const r=b.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2,width:r.width,height:r.height,unobstructed:b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))};})()');
+ assert(tileTap.width>=44&&tileTap.height>=44&&tileTap.unobstructed,'The opening map tile has a usable native touch target');
+ await cmd('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:tileTap.x,y:tileTap.y}]});
  await cmd('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
- const dashboardInView='(()=>{const d=document.getElementById("dashboard"),p=document.querySelector("#av-treemap-panel .av-tile");if(!d||!p)return false;const r=d.getBoundingClientRect(),t=p.getBoundingClientRect();return location.hash==="#dashboard"&&!document.getElementById("hub-home").classList.contains("hidden")&&r.top>=-2&&r.top<=48&&t.width>0&&t.height>0&&t.top>=0&&t.top<innerHeight;})()';
- await until(()=>evaluate(dashboardInView),'phone dashboard shortcut reveals the first chart');
- assert(await evaluate('document.activeElement.id==="dashboard"'),'Dashboard shortcut moves focus to its destination');
- await evaluate('document.querySelector("[data-av-action=tree][data-av-value=level]").click()');
- await evaluate('Array.from(document.querySelectorAll("#av-treemap-panel .av-tile")).find(b=>b.dataset.homeValue==="Undergraduate degrees").click()');
  await until(()=>evaluate('location.hash==="#view=explore"&&!document.getElementById("hub-explore").classList.contains("hidden")'),'phone chart drill-down');
  await evaluate('history.back()');
- await until(()=>evaluate(dashboardInView),'Back returns to the dashboard chart');
+ await until(()=>evaluate('location.hash===""&&!document.getElementById("hub-home").classList.contains("hidden")'),'Back returns to Home');
+ const dashboardInView='(()=>{const d=document.getElementById("dashboard"),p=document.querySelector("#av-treemap-panel .av-tile");if(!d||!p)return false;const r=d.getBoundingClientRect(),t=p.getBoundingClientRect();return location.hash==="#dashboard"&&!document.getElementById("hub-home").classList.contains("hidden")&&r.top>=-2&&r.top<=48&&t.width>0&&t.height>0&&t.top>=0&&t.top<innerHeight;})()';
  await nav('index.html?dashboard-direct-check=1#dashboard');
  await until(()=>evaluate(dashboardInView),'direct dashboard link reveals the first chart');
  const dashboardLoadTime=await evaluate('performance.timeOrigin');await cmd('Page.reload');
@@ -259,17 +256,23 @@ async function run(){
  assert.equal(await evaluate('document.getElementById("publicProgramOpen").getAttribute("href")'),'?program='+geo.id+'#view=program');
  assert.equal(await evaluate('document.getElementById("publicProgramCatalog").getAttribute("href")'),geo.catalog);
  assert(await evaluate('!document.querySelector("[data-compare],#compareView")'),'Comparison must not be a directory action');
- assert(await evaluate('[...document.querySelectorAll("#publicResults .public-record h3 a")].some(a=>a.getAttribute("href")==="?program=868266ab8d980aa6#view=program"&&a.target==="_self")'),'Program name opens native requirements in the same Atlas tab');
+ assert(await evaluate('[...document.querySelectorAll("#publicResults .public-record h3 a")].some(a=>a.getAttribute("href")==="?program=868266ab8d980aa6#view=program"&&(!a.target||a.target==="_self"))'),'Program name opens native requirements in the same Atlas tab');
  await nav('index.html');await set('hubSearch','Geographic Information Science','input');await click('hubSearchGo');
  assert(await evaluate('(()=>{const sel=document.getElementById("publicLevel");return ![...sel.options].some(o=>o.value==="Concentrations"||o.value==="Other catalog records")})()'),'Concentrations and frameworks are not credential categories');
  assert(await evaluate('(()=>{const rows=window.AtlasProgramDirectory;const h=window.AtlasProgramHierarchy.build(rows);const p=rows.find(r=>r.name==="Master of Science in Geography");return h.filter({q:"Geographic Information Science"}).some(r=>r.id===p.id)&&[...document.querySelectorAll("#publicProgram optgroup")].some(g=>g.label.includes("Master of Science in Geography")&&[...g.querySelectorAll("option")].some(o=>o.textContent.includes("Geographic Information Science")))})()'),'Concentration search leads to parent and nested option');
  assert(await evaluate('!document.querySelector("#publicLevelBars [data-filter-value=Concentrations]")'),'No peer concentration chart');
  console.log('DASHBOARD CHECK: source counts, campus filters, chart drill-down, program dropdown and requirements-first links passed.');
- // Test the actual same-document navigation from the public directory iframe, not just link attributes.
+ // Ordinary workspace bookmarks enter the native application without creating an iframe.
+ for(const entry of ['/workspace/','/workspace/index.html']){
+  await cmd('Page.navigate',{url:origin+entry});
+  await until(()=>evaluate('location.pathname==="/"&&location.hash==="#view=explore"&&window.AtlasShell?.ready===true'),'canonical bare workspace entry '+entry);
+  assert(await evaluate('document.querySelectorAll("iframe").length===0&&!document.getElementById("hub-explore").classList.contains("hidden")'),'Bare workspace entry uses the same native directory');
+ }
+ // Explicit standalone compatibility retains the archived directory and program renderer.
  await nav('workspace/?v=20261212-4');
  await until(()=>evaluate('document.getElementById("frame").contentDocument?.documentElement.dataset.reviewReady==="true"'),'workspace public directory ready');
  await evaluate('document.getElementById("frame").contentWindow.location.hash="#view=workspace"');
- await until(()=>evaluate('!document.getElementById("frame").contentDocument.getElementById("hub-workspace").classList.contains("hidden")'),'iframe directory visible');
+ await until(()=>evaluate('!document.getElementById("frame").contentDocument.getElementById("hub-explore").classList.contains("hidden")'),'iframe directory visible');
  // The specialist archive renderer retains direct program routes. Native links are tested above.
  const programClick=id=>evaluate('location.hash="#program="+'+JSON.stringify(id));
  await programClick('868266ab8d980aa6');

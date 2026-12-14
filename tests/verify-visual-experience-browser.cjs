@@ -166,8 +166,9 @@ async function run(){
   assert(g.documentWidth<=g.width+2,name+' has no whole-page horizontal overflow: '+JSON.stringify(g));
  }
  for(const id of ['av-treemap-panel','av-campus-panel','av-trend-panel','av-path-panel','av-connections-panel'])assert((await text('#'+id)).trim().length>40,'Data visual is populated: '+id);
- await click('#openDashboard',true);await until(()=>browser(()=>document.activeElement.id==='dashboard'),'legacy dashboard link retains keyboard destination');
- assert(await visible('hub-home'),'The dashboard link remains inside Home');
+ await cmd('Page.navigate',{url:origin+'/#dashboard'});await ready();
+ await until(()=>browser(()=>location.hash==='#dashboard'&&document.activeElement.id==='dashboard'),'the legacy dashboard deep link retains its focus destination');
+ assert(await visible('hub-home'),'The legacy dashboard deep link remains inside Home');
  await viewport(1280,900);await top();
 
  // Every current academic portfolio is visible, with a consistent credential breakdown.

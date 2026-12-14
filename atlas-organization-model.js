@@ -62,7 +62,7 @@
    const unresolved=(mapping?.unresolved||[]).find(item=>item.department===department);
    const unitNode=add('unit',department,unitParent.id,[campus,college,department],{
     unit:department,division:assignment?.division||'',joint:department.includes(';'),
-    mappingStatus:mapping?(assignment?'published':'unconfirmed'):'catalog',
+    mappingStatus:mapping?(assignment?(assignment.mappingStatus||'published'):'unconfirmed'):'catalog',
     sourceIds:assignment?.sourceIds||unresolved?.sourceIds||[],basis:assignment?.basis||'',sourceDate:assignment?.sourceDate||unresolved?.sourceDate||'',
     organizationNote:assignment?.note||unresolved?.note||''
    });

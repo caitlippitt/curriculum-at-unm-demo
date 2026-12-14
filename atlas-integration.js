@@ -3,7 +3,7 @@
  const P=window.AtlasProject,N=window.AtlasNavigation,H=window.AtlasProgramHierarchy.build(window.AtlasProgramDirectory),D=window.AtlasDegreeDesign;
  const $=id=>document.getElementById(id),el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
  const processControls={type:'hub-type',level:'hub-level',gen:'hub-gen',term:'hub-term',campus:'hub-campus',programLevel:'hub-proglevel'},processDefaults=Object.fromEntries(Object.entries(processControls).map(([key,id])=>[key,$(id)?.value||'']));
- const version='20261214-collaborate-divisions-6',loaded=new Map(),assets=new Map();let currentSelection=null,catalogSerial=0,renderPending=false,autoStarting=false,lastBasisKey=null;
+ const version='20261214-division-confirmation-7',loaded=new Map(),assets=new Map();let currentSelection=null,catalogSerial=0,renderPending=false,autoStarting=false,lastBasisKey=null;
  const definitions={
   landscape:{file:'landscape.html',css:['landscape.css'],scripts:['landscape-model.js','landscape-app.js'],prefix:'land-'},
   profiles:{file:'unit-profiles.html',css:['unit-profile-dashboard.css'],scripts:['unit-profile-model.js','unit-profile-dashboard.js']},

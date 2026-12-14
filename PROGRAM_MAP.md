@@ -1,28 +1,40 @@
-# Program structure map
+# Program blueprint
 
-The default Design view organizes the shared degree inventory into editable program sections. Learning outcomes and Student pathway use the same project. The map deliberately keeps three decisions separate: where a course belongs in the program’s structure, what requirement rule it satisfies, and whether a particular student pathway selects it.
+The default Design view presents a compact visual program structure. The blueprint shows the program’s sections and opens one focused detail panel when a faculty member selects a section, the course inventory, or the requirement rules. Learning outcomes and Student pathway use the same project.
 
-## Faculty workflow
+The interface keeps three decisions separate: a course’s place in the program’s structure, its requirement role, and its selection or term in a student pathway. Tile position is organizational; the diagram does not assert prerequisites, a verified sequence, or evidence that students achieved an outcome.
 
-Start from a published program or a blank draft. The six initial headings are a planning template: foundations, gateway/methods, common requirements, advanced study, electives, and culminating work. Graduate programs use graduate-appropriate headings; minors and undergraduate certificates use credential-appropriate headings. Faculty can rename, add or remove every heading. These labels are not claims about UNM’s requirements.
+## Blueprint and focused work
 
-All course and credit entries remain visible, including entries marked **Not selected** in the student pathway. No course is automatically assigned to a section from its number, imported `stage`, title or selection status. The **Courses to place** list makes this initial work explicit. Each course’s **Move** button opens one section selector; other selectors stay closed. A course can appear in one structure section, while its requirement groups may span several sections.
+The six initial headings are a planning template: foundations, gateway/methods, common requirements, advanced study, electives, and culminating work. Graduate programs use graduate-appropriate headings; minors and undergraduate certificates use credential-appropriate headings. Every heading can be renamed or removed, and faculty may add sections. These headings are not claims about UNM’s requirements.
 
-Opening a course name or requirement rule uses the existing shared degree editor. The map has no second course, credit, requirement or term editor. Its actions call `AtlasDesignWorkspace.editCourse(id)`, `editGroup(id)`, `addCourse(kind)`, `addGroup()` or `startBlank()`. Removing a program section returns its entries to Courses to place; it does not delete courses, change rules or change term selections.
+Each real section tile shows its assigned entry count, qualified role counts, and a few actual course labels. Selecting it opens that section’s courses and the requirement rules that use them. The full curriculum and all rules are not repeated beneath the diagram. **Courses to place** opens the unassigned inventory; the inventory count opens every entry; **Requirement rules** opens the complete rule list. A course search appears for larger lists, and the list has a bounded scroll area.
 
-## Required courses, choices and source evidence
+Every course and credit entry remains available, including entries marked **Not selected** in the student pathway. No section is assigned from a course number, imported `stage`, title, or selection status. In a section, **Choose courses for this section** opens the unassigned entries with a direct **Place here** action. In the general inventory, **Move** opens one native section selector at a time. A course belongs to one structure section, while its requirement groups may span sections.
 
-The displayed role first reflects explicit draft requirement membership: an **All listed** group means Required in draft, and a **Minimum selection** group means Choice in draft. These are working rules; they do not silently become official requirements. Catalog context remains visible when it differs from the draft.
+Course names and requirement titles open the existing shared editor. The blueprint has no duplicate course, credit, requirement or term state. Removing a section returns its entries to Courses to place without deleting courses, changing requirements or changing pathway selections.
 
-For other named courses, the map reads classified catalog references from the existing connection analysis. Required, specified choice, elective, concentration-specific and unresolved references remain distinct. A concentration-only requirement is not presented as required of every student in the parent program. Unknown roles stay visible as work to review. Provisional credit blocks are clearly labeled.
+## Read-only illustration
 
-Catalog role evidence is linked only when the source basis matches the program, concentration and catalog edition, and the draft scope still matches its baseline. A source row whose code was renamed does not inherit a catalog role for its new code. These conditions also make `view()` a conservative source for any Learning outcomes role fallback. This display uses the captured catalog evidence; it does not establish substitutions, transfer equivalence or a complete degree audit.
+An untouched starter without authored section assignments initially shows **Illustrative example**. **Your map** switches to its actual structure. Authored maps open in Your map, and either view can be revisited without changing saved work. A project without a degree inventory offers the illustration alongside actions to choose a published program or start a blank map.
 
-Requirement summaries read the current degree groups directly. They show all-listed rules, minimum counts, minimum credits, linked selections, exclusions and notes in plain language. A cross-section rule retains its full member list. Empty rules or rules without a minimum remain flagged for review. Available elective credits are never summed and labeled as a required degree total. The only degree minimum displayed is the value explicitly entered in the degree record.
+The illustration has a distinct warm color, dashed tile outlines, an **Illustrative · read-only** badge, and abstract labels such as “Methods option A.” It presents possible course-group patterns and design questions. It has no course codes, course IDs, credits, prerequisites, or term assignments. Opening an illustrative tile gives an example rule and a question for faculty discussion; **Organize your courses** returns to the real inventory. The illustration cannot be edited, imported as a map, or copied into a proposal summary.
 
-## Data contract
+`AtlasProgramMap.illustration(template)` returns separate `illustrative-program-structure` data. Its sections contain `patterns`, not inventory `entries`. Illustration state is transient and never enters the project record. This distinction is tested explicitly.
 
-The project stores a nullable `programMap` record. Merely viewing the template does not create or save a map. The first structure edit writes the following versioned record through `AtlasProject.setRecord('programMap', value)`:
+## Requirements and source evidence
+
+Role counts summarize inventory entries with each displayed role. They are not minimum course counts, minimum credit requirements, or counts of students’ selected courses. Credit blocks and duplicate codes remain visible; available elective credits are never summed into a degree minimum. The only degree minimum displayed is the value entered in the degree record.
+
+Explicit draft requirements take precedence: membership in an **All listed** group means Required in draft, and membership in a **Minimum selection** group means Choice in draft. Source context remains visible when it differs. Other named courses use the existing classified catalog references, distinguishing required, specified choice, elective, concentration-specific, and unresolved roles. A concentration-only requirement is not promoted to a universal parent-program requirement.
+
+Catalog roles require matching source program, concentration and catalog edition, together with a draft scope that still matches its baseline. A renamed source row does not inherit a catalog role for its new code. Catalog evidence does not establish substitution, transfer equivalence, or a complete degree audit. Detailed source conditions remain in one supporting disclosure.
+
+Plain-language rule summaries read the existing degree groups. They preserve all-listed rules, minimum counts, minimum credits, linked selections, exclusions, and notes. Cross-section rules retain their full member lists. Incomplete rules remain flagged for review.
+
+## Persisted data contract
+
+The nullable `project.programMap` record is unchanged. Viewing a template or illustration does not save a map. The first structure edit writes a validated record through `AtlasProject.setRecord('programMap', value)`:
 
 ```json
 {
@@ -41,20 +53,33 @@ The project stores a nullable `programMap` record. Merely viewing the template d
 }
 ```
 
-The other template values are `graduate` and `credential`. The validator accepts up to 24 sections and 2,000 assignments, requires unique section and course identities, rejects unknown fields, and rejects assignments to missing sections. Titles allow 160 characters; section descriptions allow 600. Removing every section is allowed; courses then remain in Courses to place.
+Other template values are `graduate` and `credential`. The validator accepts up to 24 sections and 2,000 assignments, requires unique identities, rejects unknown fields, and rejects assignments to missing sections. Titles allow 160 characters and descriptions 600. All sections may be removed; the inventory remains in Courses to place.
 
-Assignments use a course’s persistent `creationId`. Legacy rows without that field use their row ID, kind and normalized code (or title for a credit block). Reusing a deleted row’s `c1` identifier cannot inherit its assignment. New course identity survives code/title edits. Renaming a legacy identity safely returns that entry to the unassigned list instead of guessing a match. Orphan assignments may remain in the saved map for recovery, but they are never displayed as a different course.
+Assignments use a course’s persistent `creationId`. Legacy rows use the row ID, kind, and normalized code, or the title for a credit block. A recycled `c1` cannot inherit a deleted row’s assignment. A persistent identity survives title/code edits. A renamed legacy identity returns safely to the unassigned inventory. Orphan assignments may remain for recovery but are never shown as another course.
 
-The pure model exports `empty`, `validate`, `courseKey`, `templateFor`, `assign`, `renameSection`, `addSection`, `removeSection`, `view` and `toText`. Mutations return validated copies. `view(project, {directory, analysis, evidence})` returns sections, all inventory entries, the unassigned tray, requirement summaries and source review notes. Each entry includes `role` (working display role), `catalog` (qualified source context) and `ruleIds`; no source record is mutated. Callers that derive a learning role may use only `required`, `choice` and `elective`, leaving `concentration`, `unresolved` and `block` undecided.
+The pure model exports `empty`, `validate`, `courseKey`, `templateFor`, `assign`, `renameSection`, `addSection`, `removeSection`, `view`, `toText`, `roleCounts`, and `illustration`. Mutation functions return validated copies. `view(project, {directory, analysis, evidence})` returns the full real inventory, sections with role counts, rules and source notes. No catalog record is changed.
 
-`AtlasProgramMapApp.summary()` produces a plain-text working map from the active project. The Review guide can offer an explicit **Use program map** action. Nothing automatically overwrites authored proposal text.
+`AtlasProgramMapApp.summary()` and `toText()` contain only the actual project. The Review guide may add that text through its explicit **Use program map** action. Viewing an illustration never changes proposal text.
 
-## Accessible controls and integration
+## UI and integration contract
 
-The app mounts at `#program-map`. Core integration owns the three Design tabs and their panes. Course rows use `[data-pm-row]`; `[data-pm-edit-course]` opens the shared editor; `[data-pm-move-course]` opens a native selector with `[data-pm-course]` and the accessible name “Program section for CODE.” The selected section saves on change, works by keyboard, and retains focus. Roles use `[data-pm-role]` with a `data-role` value.
+The app mounts at `#program-map`; root integration owns the three Design views and the shared editor. The blueprint is `#pm-blueprint`, with real `[data-pm-tile]` buttons and separate illustrative `[data-pm-illustration]` buttons. `#pm-mode-map` and `#pm-mode-example` switch views. Only one `#pm-detail` panel is rendered. Selecting a tile or inventory control focuses its heading; native buttons and selectors support keyboard use without dragging.
 
-Section controls use `[data-pm-edit-section]` and `#pm-add-section`. One inline section editor at a time exposes `#pm-section-title`, `#pm-section-description`, `#pm-save-section` and, for an existing section, `#pm-remove-section`. Removal explains the safe reassignment before the button. The layout has two columns on larger screens and one column on phones. Main course and requirement content stays visible; only supporting source conditions use a disclosure.
+The inventory controls are `#pm-browse-courses`, `#pm-show-unassigned`, and `#pm-show-requirements`. Existing course selectors remain within the focused panel: `[data-pm-row]`, `[data-pm-edit-course]`, `[data-pm-move-course]`, and the active `[data-pm-course]` selector. A targeted tray uses `[data-pm-assign-course]` for **Place here**. Role labels retain `[data-pm-role]` and `data-role`/`data-basis` qualifiers.
+
+Section details expose `[data-pm-edit-section]`; `#pm-add-section` opens a new section form. The form uses `#pm-section-title`, `#pm-section-description`, `#pm-save-section`, and `#pm-remove-section`. Removal explains the safe reassignment. Course and requirement edit launchers use stable IDs `pm-course-<id>` and `pm-requirement-<id>` for returning focus after shared edits.
+
+Root may open the relevant context before restoring editor focus with:
+
+```js
+AtlasProgramMapApp.showSection(sectionId, {focus: false});
+AtlasProgramMapApp.showInventory('all', {focus: false});
+AtlasProgramMapApp.showInventory('unassigned', {targetSection: sectionId});
+AtlasProgramMapApp.showRequirements({focus: false});
+```
+
+`AtlasProgramMapApp.state()` returns the transient mode and active panel for UI verification. Optional pedagogical copy is read from `AtlasProposalPedagogy.programMap.principle` and `.selfCheck`. It adds no persisted state.
 
 ## Verification
 
-Run `node tests/verify-program-map.cjs`. Its semantic fixtures check full inventory retention, source roles and conditional concentration requirements, template adaptation, section/rule/pathway independence, safe removal, persistent identity, duplicate code visibility, source edition/scope changes, complete cross-section rules, empty rules, import validation and plain-text summaries. Browser integration separately checks accessible controls, shared editor synchronization, project export/import and reload, navigation and mobile layout.
+Run `node tests/verify-program-map.cjs`. Semantic fixtures cover full inventory retention, source roles, conditional concentration references, template adaptation, independent structure/rule/pathway choices, safe removal, persistent identity, duplicate visibility, source scope changes, cross-section rules, incomplete rules, import validation and text summaries. The visual additions test qualified role counts and prove that read-only illustrations cannot mutate, import into, or appear in summaries of the real project. Browser checks cover focused panels, placement actions, keyboard use, shared editing, project round-trips and responsive layout.

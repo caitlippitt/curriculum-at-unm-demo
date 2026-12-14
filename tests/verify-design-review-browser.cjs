@@ -37,7 +37,16 @@ async function run(){
  async function ready(){await until(()=>browser(()=>document.readyState==='complete'&&window.AtlasShell?.ready&&!!window.AtlasProject&&!!window.AtlasDesignWorkspace),'native redesigned shell ready',30000);}
  async function stable(){await evaluate('new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))');}
  async function viewport(width,height,mobile=false){await cmd('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile});await stable();}
- async function reveal(selector){return browser(s=>{const node=document.querySelector(s);if(!node)throw Error('Missing control '+s);const ancestors=[];for(let p=node.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS'&&!(node.tagName==='SUMMARY'&&p===node.parentElement))ancestors.unshift(p);for(const item of ancestors)item.open=true;node.scrollIntoView({block:'center',behavior:'instant'});if(!node.checkVisibility({checkVisibilityCSS:true,checkOpacity:true})||node.disabled)throw Error('Unavailable control '+s);return true;},selector);}
+ async function reveal(selector){return browser(s=>{
+  const field=s.match(/^#pg-field-(.+)$/)?.[1]||s.match(/data-pg-(?:example-next|field-block|help-details|micro-example)="([^"]+)"/)?.[1];
+  const option=s.match(/data-pg-option="([^"]+)"/)?.[1];
+  const app=window.AtlasProposalGuideApp;
+  if(field&&app){const section=app.sectionForField(field);if(section&&section!=='administrative'&&app.activeSection()!==section)app.selectSection(section);}
+  if(option&&app&&!document.querySelector(s)){const studio=window.AtlasProposalGuide.studio(app.activeTemplate()),section=studio.sections.find(item=>item.options.some(item=>item.id===option));if(section)app.selectSection(section.id);}
+  let node=document.querySelector(s);if(!node)throw Error('Missing control '+s);
+  if(node.closest('#native-mapping')&&node.id.startsWith('map-')&&window.AtlasLearningEditor)window.AtlasLearningEditor.open(node.id,{focus:false});
+  node=document.querySelector(s);const ancestors=[];for(let p=node.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS'&&!(node.tagName==='SUMMARY'&&p===node.parentElement))ancestors.unshift(p);for(const item of ancestors)item.open=true;node.scrollIntoView({block:'center',behavior:'instant'});if(!node.checkVisibility({checkVisibilityCSS:true,checkOpacity:true})||node.disabled)throw Error('Unavailable control '+s);return true;
+ },selector);}
  async function click(selector,keyboard=false){observations.lastAction={type:keyboard?'Enter':'click',selector};await reveal(selector);if(!keyboard)return browser(s=>document.querySelector(s).click(),selector);assert(await browser(s=>{const node=document.querySelector(s);node.focus();return document.activeElement===node;},selector),'Keyboard focus reaches '+selector);await cmd('Input.dispatchKeyEvent',{type:'keyDown',key:'Enter',code:'Enter',windowsVirtualKeyCode:13,nativeVirtualKeyCode:13,text:'\r',unmodifiedText:'\r'});await cmd('Input.dispatchKeyEvent',{type:'keyUp',key:'Enter',code:'Enter',windowsVirtualKeyCode:13,nativeVirtualKeyCode:13});}
  async function set(selector,value,event='input'){observations.lastAction={type:event,selector};await reveal(selector);return browser((s,v,type)=>{const node=document.querySelector(s);node.focus();node.value=String(v);if(node.value!==String(v))throw Error('Rejected field value '+s);node.dispatchEvent(new Event(type,{bubbles:true}));return node.isConnected&&document.activeElement===node;},selector,value,event);}
  async function main(name){await click('#hub-nav [data-hub="'+name+'"]',true);await until(()=>visible('#hub-'+name),'primary '+name+' page');}
@@ -59,7 +68,16 @@ async function run(){
  assert(initial.degree.courses.length>4&&initial.degree.courses.every(c=>c.placement==='Not selected'),'The complete source inventory begins without an invented student pathway');
  assert(!initial.programMap||initial.programMap.assignments.length===0,'The program template does not invent faculty stage assignments');
  assert.deepEqual(await browser(()=>[...document.querySelectorAll('#design-view-tabs [data-design-view]')].map(n=>[n.dataset.designView,n.textContent.trim(),n.checkVisibility({checkVisibilityCSS:true,checkOpacity:true})])),[['map','Program map',true],['outcomes','Learning outcomes',true],['pathway','Student pathway',true]],'Three visible Design choices share one project');
- assert.deepEqual(await browser(()=>[...document.querySelectorAll('#program-map [data-pm-row]')].map(n=>n.dataset.pmRow).sort()),inventory,'Program map contains every source course, including all unselected candidates');
+ const beforeIllustration=await project();
+ assert(await visible('[data-pm-illustration]')&&!await visible('[data-pm-row]'),'An untouched catalog starter shows a compact, explicitly illustrative blueprint rather than the full course list');
+ assert((await browser(()=>document.getElementById('program-map').textContent)).includes('Illustrative'),'The abstract program example is labeled as an illustration');
+ await screenshot('program-map-illustration-desktop.png','#program-map');
+ await click('[data-pm-illustration]',true);assert.deepEqual(await project(),beforeIllustration,'Opening an illustrative tile never imports sample courses or changes the curriculum');
+ await click('#pm-mode-map',true);assert.deepEqual(await project(),beforeIllustration,'Switching from the illustration to Your map is read-only');
+ assert.equal(await browser(()=>document.querySelectorAll('[data-pm-tile]').length),6,'The undergraduate template has six compact editable sections');
+ assert(!await visible('[data-pm-row]'),'The actual blueprint keeps the full inventory behind an explicit action');
+ await click('#pm-browse-courses',true);
+ assert.deepEqual(await browser(()=>[...document.querySelectorAll('#program-map [data-pm-row]')].map(n=>n.dataset.pmRow).sort()),inventory,'The requested inventory contains every source course, including all unselected candidates');
  for(const [code,role] of [['CS 341L','required'],['ASTR 2110','choice'],['ENGL 1120','unresolved']]){
   const id=initial.degree.courses.find(c=>c.code===code)?.id;assert(id,'Published Computer Science retains '+code);
   assert.equal(await browser(key=>document.querySelector('[data-pm-role="'+key+'"]')?.dataset.role,id),role,'Program map preserves the catalog distinction for '+code+' independently of pathway selection');
@@ -71,7 +89,7 @@ async function run(){
  const section=await browser(s=>[...document.querySelector(s).options].find(o=>o.value)?.value,assignmentSelector);assert(section,'The program template offers an editable section');
  await set(assignmentSelector,section,'change');await until(async()=>(await project()).programMap?.assignments.some(a=>a.sectionId===section),'authored stage assignment persists');
  assert.deepEqual((await project()).degree,initial.degree,'Organizing a program section does not edit degree credits, requirements, or pathway placement');
- await click('[data-pm-edit-section="'+section+'"]',true);await set('#pm-section-title','Computational foundations');await click('#pm-save-section',true);
+ await click('[data-pm-tile="'+section+'"]',true);await click('[data-pm-edit-section="'+section+'"]',true);await set('#pm-section-title','Computational foundations');await click('#pm-save-section',true);
  await until(async()=>(await project()).programMap.sections.some(item=>item.id===section&&item.title==='Computational foundations'),'faculty-renamed template section persists');
  assert((await project()).programMap.assignments.some(item=>item.sectionId===section),'Renaming a section preserves its course membership');
  const beforeEditor=await project();await click('[data-pm-edit-course="'+first.id+'"]',true);
@@ -91,7 +109,7 @@ async function run(){
  await click('#pm-add-section',true);await set('#pm-section-title','Temporary seminar grouping');await click('#pm-save-section',true);
  await until(async()=>(await project()).programMap.sections.length===sectionCount+1,'a faculty-added section is saved');
  const temporarySection=(await project()).programMap.sections.find(item=>item.title==='Temporary seminar grouping');
- await click('[data-pm-edit-section="'+temporarySection.id+'"]',true);await click('#pm-remove-section',true);
+ await click('[data-pm-tile="'+temporarySection.id+'"]',true);await click('[data-pm-edit-section="'+temporarySection.id+'"]',true);await click('#pm-remove-section',true);
  await until(async()=>(await project()).programMap.sections.length===sectionCount,'removing an empty section returns to the intended template');
  assert.deepEqual((await project()).degree,authoredDegree,'Editing the map template never deletes or duplicates inventory courses');
  await screenshot('program-map-desktop.png','#program-map');
@@ -100,7 +118,8 @@ async function run(){
  await browser(()=>document.getElementById('design-tab-map').focus());
  await cmd('Input.dispatchKeyEvent',{type:'keyDown',key:'ArrowRight',code:'ArrowRight',windowsVirtualKeyCode:39,nativeVirtualKeyCode:39});await cmd('Input.dispatchKeyEvent',{type:'keyUp',key:'ArrowRight',code:'ArrowRight',windowsVirtualKeyCode:39,nativeVirtualKeyCode:39});
  await until(()=>visible('#design-outcomes-pane'),'Arrow Right activates the next Design view');assert.equal(await browser(()=>document.activeElement.id),'design-tab-outcomes','The active tab receives focus after keyboard navigation');
- await until(async()=>await visible('#map-add-outcome')&&await browser(()=>document.querySelector('#native-mapping')?.dataset.ready==='true'),'native learning map ready');
+ await until(()=>browser(()=>document.querySelector('#native-mapping')?.dataset.ready==='true'&&!!window.AtlasLearningEditor),'native learning map ready');
+ assert(!await visible('#native-mapping')&&await visible('#learning-visual-overview'),'Learning outcomes starts with its visual overview and keeps the worksheet closed');
  const mapping=(await project()).mapping,eligible=initial.degree.courses.filter(c=>c.kind==='Course').map(c=>c.code).sort();
  assert.deepEqual(mapping.courses.map(c=>c.code).sort(),eligible,'The learning map retains all eligible named courses even when none are selected');
  const unused=mapping.courses.find(c=>c.code==='ASTR 2110L'),degreeUnused=initial.degree.courses.find(c=>c.code===unused?.code);
@@ -114,6 +133,11 @@ async function run(){
  const evidence='A faculty-reviewed algorithm analysis and annotated implementation.';
  await set('#map-artifact-'+unused.id+'-'+outcome.id,evidence);
  const cellKey=unused.id+':'+outcome.id;await until(async()=>(await project()).mapping.cells[cellKey]?.artifact===evidence,'unused elective keeps authored outcome evidence');
+ const beforeMatrix=await project();await click('#learning-visual-overview [data-lv-section="map-matrix"]',true);
+ assert(await visible('#map-matrix')&&await visible('#native-mapping'),'The explicit Full matrix action opens the retained worksheet');
+ assert.equal(await browser(()=>[...document.querySelectorAll('#map-matrix select[id^="map-stage-"]')].filter(n=>n.checkVisibility({checkVisibilityCSS:true,checkOpacity:true})).length),eligible.length,'The complete matrix keeps every course relationship available');
+ assert.deepEqual(await project(),beforeMatrix,'Opening the full matrix does not author evidence');
+ await click('#le-done',true);assert(!await visible('#native-mapping')&&await visible('#learning-visual-overview'),'Done editing restores the compact learning overview');
  const outcomeRoute=await browser(()=>location.href);assert.equal(new URL(outcomeRoute).searchParams.get('designView'),'outcomes');assert.equal(new URL(outcomeRoute).hash,'#view=plan');
  await design('pathway');const pathwayRoute=await browser(()=>location.href);
  await set('#'+first.id+'-placement','Unplaced','change');await until(async()=>(await project()).degree.courses.find(c=>c.id===first.id).placement==='Unplaced','one course enters the draft pathway');
@@ -121,71 +145,103 @@ async function run(){
  assert.deepEqual((await project()).mapping.courses.map(c=>c.code).sort(),eligible,'Changing the pathway does not remove eligible courses from the learning map');
  assert.equal((await project()).mapping.cells[cellKey].artifact,evidence,'Evidence for an unselected elective survives pathway changes');
  assert.deepEqual(sources(await project()),protectedSources,'Program organization, outcome authorship, and pathway edits preserve the captured source baseline');
- const populated=await project();await saved();const epoch=await browser(()=>performance.timeOrigin);await cmd('Page.reload');await until(()=>browser(old=>document.readyState==='complete'&&performance.timeOrigin!==old,epoch),'reload of direct outcomes route');await ready();await until(()=>visible('#map-add-outcome'),'saved outcome workspace restored');
+ const populated=await project();await saved();const epoch=await browser(()=>performance.timeOrigin);await cmd('Page.reload');await until(()=>browser(old=>document.readyState==='complete'&&performance.timeOrigin!==old,epoch),'reload of direct outcomes route');await ready();await until(()=>browser(()=>document.querySelector('#native-mapping')?.dataset.ready==='true'&&!!window.AtlasLearningEditor),'saved outcome workspace restored');
  assert.equal(await browser(()=>location.href),outcomeRoute,'Reload retains the direct Design outcomes URL');
  assert.deepEqual(await project(),populated,'Reload retains the exact map organization, degree, learning evidence, and source baseline');
  await design('pathway');assert.equal(await browser(()=>location.href),pathwayRoute,'The Student pathway URL is stable');
  await browser(()=>history.back());await until(()=>visible('#design-outcomes-pane'),'Back restores Learning outcomes');
  assert.deepEqual(await project(),populated,'Design Back navigation is read-only');
- await design('map');assert.deepEqual(await browser(()=>[...document.querySelectorAll('#program-map [data-pm-row]')].map(n=>n.dataset.pmRow).sort()),inventory,'Program map retains the full inventory after selection and reload');
+ await design('map');await click('#pm-browse-courses',true);assert.deepEqual(await browser(()=>[...document.querySelectorAll('#program-map [data-pm-row]')].map(n=>n.dataset.pmRow).sort()),inventory,'Program map retains the full inventory after selection and reload');
 
- stage('Approval comes first and every proposal type has visible field guidance');
+ stage('Approval comes first and every proposal type has one focused section with field guidance');
  await main('reviewers');await until(()=>visible('#proposal-guide'),'proposal worksheet ready');
  const reviewOrder=await browser(()=>{const approval=document.getElementById('review-approval'),guide=document.getElementById('proposal-guide'),planning=document.getElementById('review-planning-notes');return {approvalVisible:approval.checkVisibility({checkVisibilityCSS:true,checkOpacity:true}),typeVisible:document.getElementById('hub-type').checkVisibility({checkVisibilityCSS:true,checkOpacity:true}),approvalBeforeGuide:!!(approval.compareDocumentPosition(guide)&Node.DOCUMENT_POSITION_FOLLOWING),guideBeforeNotes:!!(guide.compareDocumentPosition(planning)&Node.DOCUMENT_POSITION_FOLLOWING),planningOpen:planning.open};});
  assert.deepEqual(reviewOrder,{approvalVisible:true,typeVisible:true,approvalBeforeGuide:true,guideBeforeNotes:true,planningOpen:false},'Approval and the guided draft lead Review; planning notes follow as an optional disclosure');
+ assert(!await browser(()=>document.getElementById('review-context')?.open||document.getElementById('pg-administrative')?.open),'Routing context and administrative identifiers start collapsed');
  const types=await browser(()=>[...document.getElementById('hub-type').options].filter(o=>o.value&&!o.disabled).map(o=>({value:o.value,label:o.textContent.trim()})));
  assert(types.length>=10,'Every supported approval process is available');observations.proposalTypes=[];
  assert.deepEqual(types.map(t=>t.value),await browser(()=>window.AtlasProposalGuideData.types.map(t=>t.id)),'The single proposal selector exposes every supported guide');
  for(const type of types){
   await set('#hub-type',type.value,'change');await until(()=>browser(()=>document.querySelectorAll('#proposal-guide [data-pg-field]').length>0),'field guide for '+type.label);
   const fields=await browser(()=>[...document.querySelectorAll('#proposal-guide [data-pg-field]')].filter(n=>n.checkVisibility({checkVisibilityCSS:true,checkOpacity:true})).map(n=>n.dataset.pgField));
-  assert(fields.length>=2,type.label+' has useful proposal-specific drafting fields');await accessibleInputs('#proposal-guide [data-pg-field]');
+  assert(fields.length>=1,type.label+' opens on useful proposal-specific academic content');await accessibleInputs('#proposal-guide [data-pg-field]');
   assert((await browser(()=>document.getElementById('proposal-guide').textContent)).trim().length>400,type.label+' supplies substantive drafting guidance');
-  if(type.value==='programchange')assert(!await visible('#hub-level')&&!await visible('#hub-gen')&&await visible('#hub-proglevel'),'Program revisions show their relevant context and hide course-only questions');
+  const sections=await browser(()=>[...document.querySelectorAll('#pg-nav [data-pg-section]')].map(n=>n.dataset.pgSection)),seen=[];
+  for(const sectionId of sections){
+   await click('#pg-nav [data-pg-section="'+sectionId+'"]',true);
+   assert.deepEqual(await browser(()=>[...document.querySelectorAll('#proposal-guide [data-pg-active-section]')].map(n=>n.dataset.pgActiveSection)),[sectionId],'Only the selected academic section is mounted');
+   assert.equal(await browser(()=>document.activeElement.id),'pg-section-'+sectionId,'Section navigation gives the visible heading keyboard focus');
+   await accessibleInputs('#proposal-guide [data-pg-field]');
+   const sectionFields=await browser(()=>[...document.querySelectorAll('#pg-active-section [data-pg-field]')].map(n=>n.dataset.pgField));seen.push(...sectionFields);
+   assert(await browser(()=>[...document.querySelectorAll('#pg-active-section [data-pg-field]')].every(n=>document.querySelector('[data-pg-self-check="'+n.dataset.pgField+'"]')?.textContent.trim())),'Every academic response has an actionable self-check');
+  }
+  const adminFields=await browser(()=>[...document.querySelectorAll('#pg-administrative [data-pg-field]')].map(n=>n.dataset.pgField));
+  assert.deepEqual([...seen,...adminFields].sort(),await browser(()=>window.AtlasProposalGuideApp.activeTemplate().fields.map(f=>f.id).sort()),'Section navigation preserves every applicable field for '+type.label);
+  if(type.value==='programchange'){await click('#review-context > summary',true);assert(!await visible('#hub-level')&&!await visible('#hub-gen')&&await visible('#hub-proglevel'),'Program revisions show their relevant context and hide course-only questions');await click('#review-context > summary',true);}
   if(type.value==='catalog')assert.deepEqual(await browser(()=>[...document.querySelectorAll('#review-approval select')].filter(n=>n.checkVisibility({checkVisibilityCSS:true,checkOpacity:true})).map(n=>n.id)),['hub-type'],'An informational catalog edit requires no irrelevant routing dropdowns');
-  observations.proposalTypes.push({...type,fields});
+  observations.proposalTypes.push({...type,fields:seen,administrative:adminFields,sections});
  }
  await set('#hub-type','programchange','change');await set('[data-pg-option="program-change-kind"]','concentration','change');
- assert.deepEqual(await browser(()=>[...document.querySelectorAll('#proposal-guide [data-pg-field]')].filter(n=>n.checkVisibility({checkVisibilityCSS:true,checkOpacity:true})).map(n=>n.dataset.pgField)),['sponsor','affiliation','effective','justification','linked','parent-program','program-title','program-requirements'],'A concentration revision shows its distinct documented fields');
+ assert.deepEqual(await browser(()=>window.AtlasProposalGuideApp.activeTemplate().fields.map(f=>f.id)),['sponsor','affiliation','effective','justification','linked','parent-program','program-title','program-requirements'],'A concentration revision retains its exact distinct documented fields');
+ await reveal('#pg-field-program-requirements');
+ assert(!(await browser(()=>document.querySelector('[data-pg-micro-example="program-requirements"]')?.textContent||'')).includes('Adapted from a public UNM proposal'),'A concentration does not receive the whole-program choose-a-concentration example');
+ assert(!(await browser(()=>document.querySelector('[data-pg-example="program-requirements"]')?.textContent||'')).includes('Complete the common core, choose one concentration'),'The inapplicable public adaptation is also absent from optional guidance');
+ await reveal('#pg-field-program-title');
  assert((await browser(()=>document.querySelector('label[for="pg-field-program-title"]').textContent)).includes('Concentration'),'The concentration name uses its applicable label');
- await set('[data-pg-option="program-change-kind"]','program','change');assert(await visible('#pg-field-program-description'),'Switching back restores the degree, minor, or certificate guide');
+ await set('[data-pg-option="program-change-kind"]','program','change');await reveal('#pg-field-program-description');assert(await visible('#pg-field-program-description'),'Switching back restores the degree, minor, or certificate guide');
 
  stage('Illustrative examples never become faculty answers, and each type keeps its own draft');
- await set('#hub-type','newcourse','change');await until(()=>visible('#pg-field-course-description'),'new course fields shown');
- assert.equal(await browser(()=>document.querySelector('[data-pg-example="justification"] strong')?.textContent),'Example: A new course','The initial justification example matches the selected proposal type');
+ await set('#hub-type','newcourse','change');await reveal('#pg-field-justification');
+ assert.equal(await browser(()=>document.querySelector('[data-pg-example="justification"] strong')?.textContent),'Illustrative example: A new course','The initial justification example matches the selected proposal type and keeps the historical adaptation secondary');
  assert(!await visible('#pg-field-graduate-expectations'),'Graduate course guidance is conditional');
- await set('[data-pg-option="course-arrangement"]','double','change');await until(()=>visible('#pg-field-graduate-expectations'),'double-numbered course guidance appears');
+ await set('[data-pg-option="course-arrangement"]','double','change');await reveal('#pg-field-graduate-expectations');assert(await visible('#pg-field-graduate-expectations'),'Double-numbered course guidance appears in the learning section');
  const graduateText='Graduate students will evaluate competing approaches and defend an independent analysis using advanced disciplinary literature.';
  await set('#pg-field-graduate-expectations',graduateText);
  await set('[data-pg-option="course-arrangement"]','single','change');assert(!await visible('#pg-field-graduate-expectations'),'Returning to a single course hides the inapplicable guidance');
  await set('[data-pg-option="course-arrangement"]','double','change');
+ await reveal('#pg-field-graduate-expectations');
  assert.equal(await browser(()=>document.getElementById('pg-field-graduate-expectations').value),graduateText,'Changing context preserves an authored conditional response for later use');
  const courseText='This course provides a documented bridge between foundational programming and the analysis expected in advanced study.';
  assert(await set('#pg-field-justification',courseText),'Typing a justification preserves the focused text field');
  await set('#pg-field-course-description','Students compare algorithms, analyze tradeoffs, and communicate the assumptions behind a computational solution.');
  const beforeExamples=await project(),exampleSelector='[data-pg-example-next="justification"]';
+ await reveal('#pg-field-justification');assert(!await visible(exampleSelector),'Full examples begin inside optional guidance');
+ await click('[data-pg-help-details="justification"] > summary',true);
  assert(await visible(exampleSelector),'A single consistent control reveals another justification example');
  const examples=[];
- for(let i=0;i<3;i++){examples.push(await browser(()=>[...document.querySelectorAll('.pg-example')].map(n=>n.textContent.trim()).join('\n')));await click(exampleSelector,true);}
- assert(new Set(examples).size>=2,'The justification offers multiple distinct illustrative examples');
+ for(let i=0;i<4;i++){
+  examples.push(await browser(()=>{const example=document.querySelector('[data-pg-example="justification"]');return {text:example.textContent.trim(),links:[...example.querySelectorAll('a')].map(a=>({href:a.href,target:a.target}))};}));
+  if(examples.at(-1).text.includes('legacy form'))await screenshot('review-public-record-desktop.png','[data-pg-example="justification"]');
+  await click(exampleSelector,true);
+ }
+ assert(new Set(examples.map(e=>e.text)).size>=2,'The justification offers multiple distinct illustrative examples');
+ const historical=examples.find(e=>e.text.includes('legacy form'));assert(historical&&historical.text.includes('PDF page 325')&&historical.text.includes('Identifying details omitted'),'The historical course adaptation has a form-era label and precise public source locator');
+ assert.deepEqual(historical.links,[{href:'https://regents.unm.edu/meetings/documents/2015/bor-ebook-2015-04-10.pdf#page=325',target:'_blank'}],'The visible public-record source opens the exact inspected page');
  assert.deepEqual(await project(),beforeExamples,'Browsing examples does not insert draft text or change saved faculty work');
  assert.equal(await browser(()=>document.getElementById('pg-field-justification').value),courseText);
- await set('#hub-type','programchange','change');await until(()=>visible('#pg-field-justification'),'program revision guide shown');
+ await set('#hub-type','programchange','change');await reveal('#pg-field-justification');
  const programText='The revision makes the relationship between foundational study, advanced requirements, and electives explicit while preserving documented catalog requirements.';
  assert(await set('#pg-field-justification',programText),'Typing in a second proposal type preserves focus');
  const originalRequirements='Keep these faculty notes while preparing the final catalog requirements.';
  await set('#pg-field-program-requirements',originalRequirements);await click('#pg-use-program-map',true);
+ assert((await browser(()=>document.querySelector('[data-pg-micro-example="program-requirements"]').textContent)).includes('Adapted from a public UNM proposal'),'Program requirements prefer the newer public Kuali adaptation');
  const requirementsWithMap=await browser(()=>document.getElementById('pg-field-program-requirements').value);
  assert(requirementsWithMap.startsWith(originalRequirements+'\n\n')&&requirementsWithMap.includes('Computational foundations')&&requirementsWithMap.includes(first.code),'The explicit map transfer appends the actual program structure and preserves existing faculty prose');
  const transferred=await project();await click('#pg-use-program-map',true);assert.deepEqual(await project(),transferred,'Repeating the map action does not duplicate the same program summary');
- await set('#hub-type','newcourse','change');await until(()=>visible('#pg-field-course-description'),'course proposal restored');
+ await set('#hub-type','newcourse','change');await reveal('#pg-field-justification');
  assert.equal(await browser(()=>document.getElementById('pg-field-justification').value),courseText,'Returning to New course restores its exact draft');
+ await reveal('[data-pg-option="course-arrangement"]');
  assert.equal(await browser(()=>document.querySelector('[data-pg-option="course-arrangement"]').value),'double','Each proposal restores its own context choices');
+ await reveal('#pg-field-graduate-expectations');
  assert.equal(await browser(()=>document.getElementById('pg-field-graduate-expectations').value),graduateText,'Its conditional response is retained alongside the context');
  assert.equal((await project()).review.proposal.drafts.programchange.fields.justification,programText,'The program revision is retained independently');
+ await browser(()=>{document.getElementById('pg-administrative').open=false;for(const detail of document.querySelectorAll('[data-pg-help-details]'))detail.open=false;});
+ await reveal('#pg-field-justification');await browser(()=>{document.querySelector('[data-pg-help-details="justification"]').open=false;});
+ await screenshot('review-studio-desktop.png','#proposal-guide');
  await screenshot('review-justification-desktop.png','[data-pg-field-block="justification"]');
  await click('#pg-preview-toggle',true);await until(()=>visible('#pg-preview'),'proposal preview visible');
  const preview=await browser(()=>window.AtlasProposalGuideApp.previewText());assert(preview.includes(courseText),'Preview includes the actual faculty-authored justification');assert(!preview.includes(programText),'Preview includes only the chosen proposal type');
+ assert(!await browser(text=>Object.values(window.AtlasProposalRecordExamples.fields).flat().some(example=>text.includes(example.text)),preview),'Public examples never enter the proposal preview');
  const oldDownloads=new Set(fs.readdirSync(downloads));await click('#pg-download',true);
  const draftDownload=await until(()=>fs.readdirSync(downloads).find(file=>!oldDownloads.has(file)&&file.endsWith('.txt')&&!fs.existsSync(path.join(downloads,file+'.crdownload'))),'actual proposal text download');
  assert.equal(fs.readFileSync(path.join(downloads,draftDownload),'utf8'),preview,'The downloaded proposal is exactly the preview of the selected draft');
@@ -204,7 +260,7 @@ async function run(){
   if(width===390){await screenshot('review-guide-phone.png','#review-approval');await screenshot('review-justification-phone.png','[data-pg-field-block="justification"]');}
  }
  await viewport(1280,960);await saved();const beforeAlias=await project();
- await cmd('Page.navigate',{url:origin+'/#view=mapping'});await ready();await until(()=>visible('#design-outcomes-pane')&&visible('#map-add-outcome'),'old learning-map link resolves inside Design');
+ await cmd('Page.navigate',{url:origin+'/#view=mapping'});await ready();await until(()=>visible('#design-outcomes-pane')&&visible('#learning-visual-overview'),'old learning-map link resolves inside Design');
  assert.equal(await browser(()=>document.querySelector('#hub-nav [aria-current="page"]')?.dataset.hub),'plan','An old mapping link retains Design as the primary page');
  assert.deepEqual(await project(),beforeAlias,'Legacy deep-link migration retains the complete saved project');
  assert.deepEqual(sources(await project()),protectedSources);

@@ -144,4 +144,64 @@ test('Returned templates do not expose mutable source guidance', () => {
   t.fields[0].label = 'Edited'; t.sections[0].fields[3].examples[0].text = 'Edited sample';
   assert.equal(JSON.stringify(D), original); assert.notEqual(M.template('newcourse').fields[0].label, 'Edited');
 });
+test('The studio keeps every field once while starting with a concise purpose workspace', () => {
+  for (const type of M.types) for (const stage of ['preliminary','full']) {
+    const template = M.template(type.id, {level:'lower',gen:'yes'}, {stage}), before = copy(template), studio = M.studio(template);
+    const all = [...studio.sections.flatMap(section => section.fields), ...studio.administrative].map(f => f.id);
+    assert.deepEqual(all.sort(), template.fields.map(f => f.id).sort(), type.id);
+    assert.equal(new Set(all).size, all.length);
+    assert.ok(studio.sections.some(section => section.id === studio.initialSection));
+    assert.deepEqual(template, before, 'Creating the studio does not mutate the source-ordered template');
+    for (const section of studio.sections) assert.ok(!section.fields.some(f => D.studio.administrative.includes(f.id)));
+  }
+  const studio = M.studio(M.template('newcourse'));
+  assert.equal(studio.initialSection, 'proposal');
+  assert.deepEqual(studio.sections.find(section => section.id === 'proposal').fields.map(f => f.id), ['justification']);
+  const concentration = M.studio(M.template('programchange', {}, {'program-change-kind':'concentration'}));
+  assert.deepEqual(concentration.sections.map(s => s.id), ['proposal','requirements']);
+  assert.ok(concentration.administrative.some(f => f.id === 'parent-program'));
+  assert.equal(M.blank().version, 1, 'Ephemeral studio navigation needs no saved schema migration');
+});
+test('Pedagogical micro-guidance stays concise, sourced, and separate from authored responses', () => {
+  const registry = require('../pedagogy-guidance.js'), field = M.template('newcourse').fields.find(f => f.id === 'course-outcomes');
+  const before = JSON.stringify(registry), micro = M.microGuide(field, registry);
+  assert.equal(micro.principle, registry.fields['course-outcomes'].principle);
+  assert.equal(micro.selfCheck, registry.fields['course-outcomes'].selfCheck);
+  assert.ok(micro.example.text.length <= 300);
+  assert.ok(micro.sourceIds.length && micro.sourceIds.every(id => registry.sources[id]));
+  assert.equal(JSON.stringify(registry), before);
+  const fallback = M.microGuide(field); assert.equal(fallback.principle, field.help); assert.ok(fallback.selfCheck);
+  const text = M.preview(M.blank(), 'newcourse');
+  assert.ok(!text.includes(micro.example.text), 'Micro examples are never inserted into an exported response');
+  assert.ok(!text.includes(micro.selfCheck), 'Unanswered guidance remains separate from the faculty draft');
+});
+test('Public example adaptations keep their full source text without writing to a draft', () => {
+  const records = require('../proposal-record-examples.js'), before = JSON.stringify(records), blank = M.blank();
+  for (const [id, examples] of Object.entries(records.fields)) for (const example of examples) {
+    const field = Object.values(D.fields).find(f => f.id === id); assert.ok(field, id);
+    assert.ok(records.sources[example.sourceId]);
+    const micro = M.microGuide(field, {}, example);
+    assert.equal(micro.example.fullText, example.text); assert.equal(micro.example.sourceId, example.sourceId);
+    assert.equal(micro.example.label, example.label); assert.equal(micro.example.adapted, true);
+    assert.ok(micro.example.text.length <= 300);
+    if (example.legacy) assert.equal(example.primary, false, 'Historical forms are secondary examples');
+  }
+  assert.equal(JSON.stringify(records), before); assert.deepEqual(blank, M.blank());
+});
+test('Whole-program public examples are excluded from concentration and emphasis requirements', () => {
+  const registry = require('../proposal-record-examples.js'), before = JSON.stringify(registry);
+  const examples = (type, options) => M.recordExamples('program-requirements', type, M.template(type, {}, options).options, registry);
+  assert.ok(examples('programchange', {}).some(example => example.primary), 'The whole-program revision keeps its public example');
+  assert.ok(examples('newgrad', {}).some(example => example.primary), 'A new degree keeps the applicable program example');
+  assert.ok(examples('newminor', {'program-kind':'minor'}).some(example => example.primary), 'The program-form minor context is retained');
+  assert.deepEqual(examples('programchange', {'program-change-kind':'concentration'}), []);
+  assert.deepEqual(examples('newminor', {'program-kind':'concentration'}), []);
+  assert.deepEqual(examples('newminor', {'program-kind':'emphasis'}), []);
+  assert.deepEqual(M.recordExamples('program-requirements', 'newcourse', {}, registry), []);
+  const retained = examples('programchange', {}); retained[0].text = 'Caller-owned edit';
+  assert.equal(JSON.stringify(registry), before, 'Scope selection returns independent data and preserves the public record');
+  const concentration = M.template('programchange', {}, {'program-change-kind':'concentration'});
+  const field = concentration.fields.find(item => item.id === 'program-requirements');
+  assert.ok(M.microGuide(field).example.text, 'Concentration preparation still has its applicable illustrative guidance');
+});
 console.log('Proposal guide: ' + checks + ' behavioral checks passed.');

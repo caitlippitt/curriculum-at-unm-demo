@@ -281,7 +281,7 @@ async function run(){
   assert.deepEqual(await evaluate('Array.from(document.querySelectorAll("#hub-nav [data-hub]")).map(b=>b.dataset.hub)'),['home','explore','plan','collaboration','reviewers']);
   assert(await evaluate('document.querySelectorAll(".atlas-home-pathways").length===0&&!document.getElementById("home-more").open'),'Home keeps one primary navigation and its additional landscape tools closed');
   assert.deepEqual(await evaluate('Array.from(document.querySelectorAll("footer button[data-hub],footer a[href]")).map(a=>a.dataset.hub||a.getAttribute("href"))'),['sources'],'One About and help action replaces the footer resource menu');
-  assert.equal(await evaluate('document.getElementById("atlas-release").dataset.release'),'20261214-design-review-3','The working interface identifies its release');
+  assert.equal(await evaluate('document.getElementById("atlas-release").dataset.release'),'20261214-pedagogy-studio-4','The working interface identifies its release');
   assert(await evaluate('document.getElementById("earlier-atlas-tools").closest("#hub-resources")&&!document.getElementById("earlier-atlas-tools").open'),'Earlier worksheets are grouped in an optional Resources disclosure');
   assert(await evaluate('Array.from(document.querySelectorAll("input[type=file]")).every(e=>e.id==="ap-import-file"||(e.closest("#hub-plan")&&e.closest("#degree-reopen")))'),'File pickers belong to explicit project or legacy degree restore actions');
   await evaluate('AtlasProject.new()');
@@ -317,7 +317,10 @@ async function run(){
   await reveal('hub-type');
   assert(await evaluate('document.getElementById("hub-type").closest("#hub-reviewers")&&document.getElementById("hub-path-result").getBoundingClientRect().height>0&&!document.getElementById("hub-navigator")'),'Review contains one native approval-process aid');
   assert.deepEqual(await visibleWorksheets('reviewers'),[],'Opening the approval aid does not introduce a worksheet menu');
-  await set('hub-type','newcourse');assert((await text('proposal-guide')).toLowerCase().includes('learning outcomes'),'Selecting a course proposal exposes its learning-outcome guidance');
+  await set('hub-type','newcourse');
+  assert(await evaluate('document.querySelector("#pg-nav [data-pg-section=learning]")?.checkVisibility({checkVisibilityCSS:true,checkOpacity:true})'),'A course proposal exposes a direct Learning section');
+  await evaluate('document.querySelector("#pg-nav [data-pg-section=learning]").click()');
+  assert(await evaluate('document.getElementById("pg-field-course-outcomes")?.checkVisibility({checkVisibilityCSS:true,checkOpacity:true})&&document.getElementById("pg-help-course-outcomes")?.textContent.trim().length>20'),'Opening Learning exposes its actual outcome field and drafting guidance');
   await hub('plan');await until(()=>hubVisible('plan'),'return to native Design');
   assert.equal(await evaluate('document.getElementById("degree-program").value'),'Fictional in-hub revision');
   assert.equal(await evaluate('document.getElementById("c1-code").value'),'EX 101');assert.equal(await evaluate('document.getElementById("c1-credits").value'),'4');

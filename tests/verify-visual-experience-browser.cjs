@@ -69,7 +69,7 @@ async function run(){
  async function viewport(width,height,mobile=false){await cmd('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile});await stable();}
  async function ready(){await until(()=>evaluate('document.readyState==="complete"&&window.AtlasShell?.ready===true&&!!window.AtlasProject'),'native Atlas shell ready',30000);await stable();}
  async function reveal(selector){
-  return browser(s=>{const node=document.querySelector(s);if(!node)throw Error('Missing control '+s);if(node.closest('#degree-workspace')&&!node.closest('#degree-workspace').checkVisibility({checkVisibilityCSS:true,checkOpacity:true})&&window.AtlasDesignWorkspace)window.AtlasDesignWorkspace.show('pathway');const ancestors=[];for(let p=node.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS'&&!(node.tagName==='SUMMARY'&&p===node.parentElement))ancestors.unshift(p);for(const d of ancestors)d.open=true;node.scrollIntoView({block:'center',behavior:'instant'});if(!node.checkVisibility({checkVisibilityCSS:true,checkOpacity:true})||node.disabled)throw Error('Control is unavailable: '+s);return true;},selector);
+  return browser(s=>{const node=document.querySelector(s);if(!node)throw Error('Missing control '+s);if(node.closest('#native-mapping')&&node.id.startsWith('map-')&&window.AtlasLearningEditor)window.AtlasLearningEditor.open(node.id,{focus:false});if(node.closest('#degree-workspace')&&!node.closest('#degree-workspace').checkVisibility({checkVisibilityCSS:true,checkOpacity:true})&&window.AtlasDesignWorkspace)window.AtlasDesignWorkspace.show('pathway');const ancestors=[];for(let p=node.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS'&&!(node.tagName==='SUMMARY'&&p===node.parentElement))ancestors.unshift(p);for(const d of ancestors)d.open=true;node.scrollIntoView({block:'center',behavior:'instant'});if(!node.checkVisibility({checkVisibilityCSS:true,checkOpacity:true})||node.disabled)throw Error('Control is unavailable: '+s);return true;},selector);
  }
  async function click(selector,keyboard=false){
   observations.lastAction={type:keyboard?'keyboard Enter':'click',selector};
@@ -148,7 +148,7 @@ async function run(){
    if(headingStyle)assert.deepEqual(state.headingStyle,headingStyle,'Primary headings share typography at '+width+'px');else headingStyle=state.headingStyle;
    if(view!=='home')assert(state.title.startsWith(label+' |'),'The document title agrees with the current view');
    assert(state.details.every(d=>d.exists&&d.open===false),'Optional choices start closed in '+label+': '+JSON.stringify(state.details));
-   assert.deepEqual(state.release,{data:'20261214-design-review-3',meta:'20261214-design-review-3',text:'Interface updated December 14, 2026'},'The visible release and document metadata agree');
+   assert.deepEqual(state.release,{data:'20261214-pedagogy-studio-4',meta:'20261214-pedagogy-studio-4',text:'Interface updated December 14, 2026'},'The visible release and document metadata agree');
    assert.deepEqual(state.projectPanel,{visible:view==='plan',view:'hub-plan'},'Project controls are contained in Design and appear only there');
    assert.equal(state.notice,'');assert.equal(state.options,false);assert.equal(state.exportVisible,view==='plan','The complete project download is directly available in Design');
    if(view==='home')assert.equal(state.fields.homeConnectionProgram,false,'Detailed course exploration starts inside More of the curricular landscape');

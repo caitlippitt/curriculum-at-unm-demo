@@ -38,7 +38,7 @@
   function button(text,section,cls='lv-action'){const n=el('button',text,cls);n.type='button';if(section)n.dataset.lvSection=section;return n;}
   function routeButton(text,view){const n=button(text);n.dataset.lvView=view;return n;}
   function details(key,text){const n=el('details',null,'lv-details');n.dataset.lvDisclosure=key;n.append(el('summary',text));return n;}
-  function header(){const wrap=el('div',null,'lv-heading');wrap.append(el('p','LEARNING ALIGNMENT','lv-kicker'),el('h3','See how learning develops.'),el('p','Follow the recorded connections between courses, program learning outcomes and assessment evidence.','lv-intro'));return wrap;}
+  function header(){const wrap=el('div',null,'lv-heading');wrap.append(el('h3','Where learning develops'),el('p','Select an outcome to see where students encounter, practice and demonstrate the learning.','lv-intro'));return wrap;}
   function roleLabel(role){return role==='Required'?'Marked required':role==='Choice or elective'?'Choice / elective':'Role undecided';}
   function courseCard(course,outcomeId){
    const card=el('div',null,'lv-course-card');card.dataset.lvCourse=course.id;
@@ -51,7 +51,6 @@
     const artifact=button(course.artifactRecorded?'Assessment artifact recorded':'Add assessment artifact','map-artifact-'+course.id+'-'+outcomeId,'lv-artifact-action');
     artifact.dataset.lvArtifact=course.artifactRecorded?'recorded':'missing';card.append(artifact);
     if(course.artifactRecorded){const d=details('artifact-'+course.id+'-'+outcomeId,'Read the recorded artifact');d.append(el('p',course.artifact,'lv-artifact-text'));card.append(d);}
-    else card.append(el('p','No assessment artifact has been entered for this demonstration mapping.','lv-artifact-note'));
    }
    return card;
   }
@@ -67,13 +66,13 @@
    else copy.append(el('p','Select courses in Design, or add course entries in the map, then enter the program’s actual learning outcomes. No learning relationships have been inferred.'));
    const actions=el('div',null,'lv-actions');actions.append(button('Open outcome editor','map-add-outcome'));if(!view.totalCourses)actions.append(routeButton('Open Program map','plan'),button('Open course editor','map-add-course'));copy.append(actions);panel.append(copy);
    const stages=el('div',null,'lv-empty-stages');for(const stage of stageOrder){const item=el('div',null,'lv-empty-stage lv-stage-'+stage);item.append(el('span',stage,'lv-stage-symbol'),el('strong',stageTitles[stage]),el('p',stageDescriptions[stage]));stages.append(item);}panel.append(stages);
-   if(view.totalCourses){const palette=el('div',null,'lv-palette');palette.append(el('h4','Courses ready for review'),el('p','Each role is the role recorded in this map. These course cards open the role editor; no outcome has been assigned.','lv-note'),courseCards(view.state.courses,null,'empty-courses'));panel.append(palette);}
+   if(view.totalCourses){const palette=details('empty-courses','Review '+view.totalCourses+' course roles');palette.append(courseCards(view.state.courses,null,'empty-courses-more',6));panel.append(palette);}
    return panel;
   }
   function filterControls(view){
    const controls=el('div',null,'lv-controls'),modes=el('div',null,'lv-modes');modes.setAttribute('role','group');modes.setAttribute('aria-label','Courses included in the learning view');
    for(const [mode,text] of [['all','All entered courses'],['required','Courses marked required']]){const b=button(text,null,'lv-mode');b.dataset.lvMode=mode;b.setAttribute('aria-pressed',String(view.mode===mode));modes.append(b);}controls.append(modes);
-   const selector=el('div',null,'lv-outcome-selector'),label=el('label','Learning outcome'),select=el('select');select.id='lv-outcome-select';label.htmlFor=select.id;
+   const selector=el('div',null,'lv-outcome-selector'),label=el('label','Program learning outcome'),select=el('select');select.id='lv-outcome-select';label.htmlFor=select.id;
    for(const row of view.outcomes){const option=el('option',row.label);option.value=row.id;select.append(option);}select.value=view.selected.id;selector.append(label,select);controls.append(selector);return controls;
   }
   function overview(view){
@@ -90,14 +89,14 @@
    if(view.mode==='required'&&!view.visibleCourses){const note=el('div',null,'lv-no-required');note.append(el('p','No courses are currently marked required in this map. Review course roles or show all entered courses.'));const all=button('Show all entered courses');all.dataset.lvMode='all';note.append(all);panel.append(note);}
    const lanes=el('div',null,'lv-lanes');
    for(const lane of view.lanes){const column=el('section',null,'lv-lane lv-stage-'+lane.stage);column.dataset.lvStage=lane.stage;const top=el('div',null,'lv-lane-heading');top.append(el('span',lane.stage,'lv-stage-symbol'),el('h5',lane.title),el('span',String(lane.courses.length),'lv-lane-count'));column.append(top);
-    if(lane.courses.length)column.append(courseCards(lane.courses,view.selected.id,'lane-'+view.selected.id+'-'+lane.stage,6));else column.append(el('p','No '+(lane.stage==='I'?'introduction':lane.stage==='R'?'reinforcement':'demonstration')+' mapping recorded for this outcome in this view.','lv-lane-empty'));
+    if(lane.courses.length)column.append(courseCards(lane.courses,view.selected.id,'lane-'+view.selected.id+'-'+lane.stage,3));else column.append(el('p','No mapping recorded.','lv-lane-empty'));
     lanes.append(column);
    }
    panel.append(lanes);
-   const unmapped=el('div',null,'lv-unmapped'),unmappedHead=el('div',null,'lv-unmapped-heading');unmappedHead.append(el('h5','Not yet mapped to this outcome'),el('span',view.unmapped.length+' '+(view.unmapped.length===1?'course':'courses'),'lv-unmapped-count'));unmapped.append(unmappedHead);
+   const unmapped=details('unmapped-panel-'+view.selected.id,view.unmapped.length+' '+(view.unmapped.length===1?'course not':'courses not')+' mapped to this outcome');unmapped.classList.add('lv-unmapped');
    if(view.unmapped.length){unmapped.append(el('p','Open a course card to record its learning stage. A blank cell means no relationship has been recorded.','lv-note'),courseCards(view.unmapped,view.selected.id,'unmapped-'+view.selected.id,8));}
    else unmapped.append(el('p',view.visibleCourses?'Every course in this view has a recorded learning stage for this outcome.':'There are no courses in the current view.','lv-note'));
-   panel.append(unmapped,el('p','Learning stages describe the mappings entered by faculty. They do not establish a course sequence, student attainment or universal coverage through elective choices.','lv-basis'));
+   panel.append(unmapped,el('p','Faculty-entered learning opportunities. Confirm coverage through elective choices; this map does not establish student achievement or course sequence.','lv-basis'));
    return panel;
   }
   let project=P.get(),mode='all',outcomeId='',currentView=null,lastSignature='',scheduled=false;
@@ -111,7 +110,10 @@
    try{
     const view=derive(project,{mode,outcomeId});currentView=view;outcomeId=view.selected?.id||'';
     const body=el('div',null,'lv-visual');body.append(header());
-    if(!view.outcomes.length)body.append(empty(view));else{body.append(filterControls(view),overview(view));if(!view.totalCourses){const prompt=el('div',null,'lv-course-prompt');prompt.append(el('p','Your learning outcomes are recorded. Add curriculum courses to begin mapping them.'),routeButton('Open Program map','plan'),button('Open course editor','map-add-course'));body.append(prompt);}body.append(selectedOutcome(view));}
+    if(!view.outcomes.length)body.append(empty(view));else{body.append(filterControls(view));if(!view.totalCourses){const prompt=el('div',null,'lv-course-prompt');prompt.append(el('p','Add curriculum courses to begin mapping these outcomes.'),routeButton('Open Program map','plan'),button('Open course editor','map-add-course'));body.append(prompt);}body.append(selectedOutcome(view));}
+    const actions=el('div',null,'lv-actions');if(view.outcomes.length)actions.append(button('Add learning outcome','map-add-outcome'));actions.append(button('Full matrix','map-matrix'),button('Coverage counts','map-summary'));
+    const more=details('map-tools','Course roles, files and teaching guidance');const tools=el('div',null,'lv-actions');tools.append(button('Edit course roles','map-add-course'),button('Export or restore map','map-save'));more.append(tools);
+    const guide=global.AtlasProposalPedagogy;if(guide){more.append(el('p',guide.mapping.selfCheck,'lv-note'));const p=el('p',null,'lv-note'),a=el('a','Research and mapping principles');a.href='PEDAGOGY.md';a.target='_blank';a.rel='noopener noreferrer';p.append(a);more.append(p);}body.append(actions,more);
     host.replaceChildren(body);host.classList.add('atlas-learning-visuals');
     for(const d of host.querySelectorAll('[data-lv-disclosure]'))d.open=disclosures.get(project.id+':'+d.dataset.lvDisclosure)===true;
     lastSignature=JSON.stringify([project.id,project.mapping,project.degree?.courses?.map(c=>[c.kind,c.placement]),mode,outcomeId]);

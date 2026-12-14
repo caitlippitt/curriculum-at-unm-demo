@@ -197,6 +197,36 @@
     if (['programchange', 'newminor', 'cert', 'retireprogram'].includes(t.id)) visibleControls.push('hub-proglevel');
     return {id: t.id, label: t.label, family: t.family, intro: preliminary ? 'Draft the executive-summary content before completing Kuali. This shorter planning worksheet is not the initial Kuali form; choose Kuali program form above to prepare all published program fields.' : t.intro, source: t.source, context: c, options: o, sections, fields: sections.flatMap(s => s.fields), visibleControls, route: routeFor(t, c, o), preliminary, concentration, note: D.note};
   }
+  function studio(t) {
+    if (!t || !Array.isArray(t.sections)) throw Error('A proposal template is required.');
+    const admin = new Set(D.studio.administrative), primaryOptions = new Set(['stage','program-kind','program-change-kind']);
+    const administrative = [], sections = [], preparationOptions = [];
+    for (const section of t.sections) {
+      const visibleFields = [];
+      for (const f of section.fields) (admin.has(f.id) ? administrative : visibleFields).push(clone(f));
+      const visibleOptions = [];
+      for (const o of section.options) (primaryOptions.has(o.id) ? preparationOptions : visibleOptions).push(clone(o));
+      if (visibleFields.length || visibleOptions.length) sections.push({id:section.id, title:D.studio.sections[section.id]?.title || section.title, prompt:D.studio.sections[section.id]?.prompt || '', fields:visibleFields, options:visibleOptions});
+    }
+    return {sections, administrative, preparationOptions, initialSection:sections.find(s => s.fields.some(f => ['justification','retirement'].includes(f.id)))?.id || sections[0]?.id || ''};
+  }
+  function microGuide(field, registry = {}, exampleOverride = null) {
+    const supplied = registry.fields?.[field.id] || {}, example = exampleOverride?.text ? exampleOverride : supplied.example?.text ? supplied.example : field.examples?.[0];
+    const sentence = example?.text?.match(/^.+?[.!?](?:\s|$)/s)?.[0]?.trim() || example?.text || '';
+    const short = sentence.length <= 300 ? sentence : sentence.slice(0, 297).replace(/\s+\S*$/, '') + '…';
+    return {principle: supplied.principle || field.help,
+      selfCheck: supplied.selfCheck || D.studio.checks[field.id] || 'Is the response clear, accurate, and consistent with the supporting material?',
+      example: example ? {text:short, fullText:example.text, label:example.label || 'Illustrative example', why:example.why || '', title:example.title || '', adapted:example.adapted === true, sourceId:example.sourceId || ''} : null,
+      sourceIds: Array.isArray(supplied.sourceIds) ? supplied.sourceIds.filter(id => registry.sources?.[id]) : []};
+  }
+  function recordExamples(fieldId, typeId, resolvedOptions = {}, registry = {}) {
+    const examples = registry.fields?.[fieldId];
+    if (!Array.isArray(examples)) return [];
+    return examples.filter(example => example.text && registry.sources?.[example.sourceId] &&
+      (!example.scope?.types || example.scope.types.includes(typeId)) &&
+      Object.entries(example.scope?.excludeOptions || {}).every(([id, values]) => !values.includes(resolvedOptions[id]))
+    ).map(clone);
+  }
   function preview(record, typeId, context = {}, project = {}) {
     const r = validate(record), draft = r.drafts[typeId] || {fields: {}, options: {}}, t = template(typeId, context, draft.options);
     const lines = ['# ' + t.label + ' — working proposal draft', '', 'Prepared in Curriculum Atlas at UNM. Review and enter the final responses in the current Kuali form.'];
@@ -220,5 +250,5 @@
     lines.push('', 'This is a preparation document. It has not been submitted to Kuali and does not record an institutional approval.');
     return lines.join('\n') + '\n';
   }
-  return {VERSION, MAX_FIELD, MAX_TOTAL, blank, validate, setField, setOption, template, preview, types: D.types.map(t => ({id: t.id, label: t.label, family: t.family}))};
+  return {VERSION, MAX_FIELD, MAX_TOTAL, blank, validate, setField, setOption, template, studio, microGuide, recordExamples, preview, types: D.types.map(t => ({id: t.id, label: t.label, family: t.family}))};
 });

@@ -504,7 +504,9 @@ console.log('Persistent baseline/proposal comparison and explicit change review 
 {
  const boundaries=[...html.matchAll(/<div\b[^>]*\bclass="[^"]*\bhub-view\b[^"]*"[^>]*>/g)];
  const section=view=>{const i=boundaries.findIndex(m=>new RegExp('\\bid="hub-'+view+'"').test(m[0]));assert(i>=0,'Missing view '+view);return html.slice(boundaries[i].index,boundaries[i+1]?.index??html.indexOf('</main>',boundaries[i].index));};
- const home=section('home'),explore=section('explore');
+ const home=section('home'),explore=section('explore'),collaborate=section('collaboration');
+ assert(home.includes('</details><div id="av-trend-panel"></div>'),'History follows the optional Home content');
+ assert(!home.includes('id="av-connections-panel"')&&collaborate.indexOf('id="av-connections-panel"')<collaborate.indexOf('id="programConnections"')&&collaborate.includes('id="av-connections-panel"'),'One matrix leads Collaborate');
  assert(home.includes('id="homeCampus"')&&home.includes('id="homeSummary"'));
  assert(app.includes('By academic area')&&app.includes('By program & credential type'));
  assert(!home.includes('atlas-card-marker')&&!home.includes('Faculty preview')&&!home.includes('Use CEDAR to understand'));
@@ -516,7 +518,7 @@ console.log('Persistent baseline/proposal comparison and explicit change review 
   const tag=html.match(new RegExp('<details\\b[^>]*\\bid="'+id+'"[^>]*>'))?.[0];assert(tag,'Optional content has a native disclosure: '+id);assert(!/\bopen(?:\s|=|>)/.test(tag),'Optional content starts closed: '+id);
  }
  assert(explore.includes('id="publicQ"')&&explore.includes('id="publicResults"'),'Explore contains the actual searchable program directory');
- assert(html.includes('id="atlas-release" data-release="20261213-five-views-1"')&&html.includes('Interface updated December 13, 2026'),'The visible release marker identifies the tested interface');
+ assert(html.includes('id="atlas-release" data-release="20261213-history-connections-1"')&&html.includes('Interface updated December 13, 2026'),'The visible release marker identifies the tested interface');
  for(const path of ['design-workbench.html','degree-design.html','curriculum-map.html','rotation-feasibility.html','project-review.html','evidence-note.html'])assert(!home.includes('href="'+path+'"'),'Home opens a work area rather than an earlier worksheet: '+path);
  assert(home.includes('href="landscape.html"'),'The static homepage retains a usable exploration link');
  assert.deepEqual([...nav.matchAll(/<button[^>]*>([^<]+)<\/button>/g)].map(m=>m[1]),['Home','Explore','Design','Collaborate','Review']);

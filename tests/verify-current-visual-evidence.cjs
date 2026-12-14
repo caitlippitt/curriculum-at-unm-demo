@@ -3,7 +3,7 @@
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');
 const H=require('../program-hierarchy.js'),C=require('../program-connections-model.js'),V=require('../atlas-visual-model.js');
 const ctx={window:{}},root=path.resolve(__dirname,'..');
-for(const file of ['program-directory-data.js','atlas-connections-data.js','program-connections-data.js'])vm.runInNewContext(fs.readFileSync(path.join(root,file),'utf8'),ctx);
+for(const file of ['program-directory-data.js','atlas-connections-data.js','program-connections-data.js','history-inventory-data.js'])vm.runInNewContext(fs.readFileSync(path.join(root,file),'utf8'),ctx);
 const directory=ctx.window.AtlasProgramDirectory,projection=ctx.window.AtlasVisualCourseReferences,curated=ctx.window.AtlasDisciplinaryConnections;
 const h=H.build(directory),model=C.create(directory,projection,h,curated),before=JSON.stringify([directory,projection,curated]);
 const bs='868266ab8d980aa6',sorted=items=>Array.from(items).sort(),raw=new Map(projection.records),direct=id=>new Set(Array.from(raw.get(id)||[],index=>projection.codes[index]));
@@ -52,5 +52,23 @@ for(const campus of ['',...V.campuses]){
 const repeated=V.portfolioComposition([{...a,unit:'Same area'},{...branch,unit:'Same area'},{...a,id:'fixture-joint',unit:'College A; College B'}]);
 assert.equal(repeated.length,3,'Same-named areas in separate campuses stay distinct, and a joint source affiliation is one portfolio.');
 assert(repeated.some(group=>group.unit==='College A; College B'&&group.n===1));
+const historical=ctx.window.AtlasHistoricalInventory;
+assert.deepEqual(V.historicalSeries(historical).map(x=>x.n),[585,594,593,598]);
+const names=V.collegeNames(h.parents);
+assert.equal(names.length,14,'Every recorded college and school has a history scope');
+for(const name of names){
+ const scope=h.parents.filter(r=>r.campus==='Main + North Campus'&&r.unit.split(';').map(s=>s.trim()).includes(name));
+ const history=V.collegeHistory(historical,h.parents,name);
+ assert.equal(history.currentOfferings,scope.length);
+ assert.equal(history.matchedIds,scope.length);
+ assert.equal(history.series.at(-1).n,scope.length);
+ const departments=V.connectionDepartments(h.parents,h,projection,name);
+ for(const g of departments)for(const [code,hits] of g.codes)for(const hit of hits){
+  assert.equal(hit.r.unit,name);assert.equal(hit.r.department,g.key);
+  assert(codes(hit.r).has(projection.codes[code]));
+ }
+}
+assert.deepEqual(V.collegeHistory(historical,h.parents,'College of Arts & Sciences').series.map(x=>x.n),[197,200,201,202]);
+assert.equal(V.collegeHistory(historical,h.parents,'Nonexistent college').series.every(x=>x.n===null),true);
 assert.equal(JSON.stringify([directory,projection,curated]),before,'Read-only visual calculations must not alter source records.');
 console.log('Current visual evidence passed: all nine Geography connections, cross-credential exact references, concentration provenance, campus boundaries, preserved curated map and every portfolio count.');

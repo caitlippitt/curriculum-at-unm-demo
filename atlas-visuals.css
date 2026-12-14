@@ -285,3 +285,11 @@ html[data-atlas-hub="true"] .atlas-dashboard-home{max-width:none}
 .av-matrix-key li{display:flex;align-items:baseline;gap:7px;min-width:0;margin:0;font-size:12px;line-height:1.45;color:#405d52;overflow-wrap:anywhere}
 .av-matrix-key-number{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;min-width:21px;min-height:21px;border:1px solid #d3dfd6;border-radius:4px;background:#f0f5ef;color:#244e43;font-weight:650;font-variant-numeric:tabular-nums}
 @media(max-width:470px){.av-matrix-key{grid-template-columns:minmax(0,1fr)}}
+
+/* Restored history and Collaborate matrix: same visual language and frame. */
+.atlas-simple #av-connections-panel{margin:0 0 20px;min-width:0}
+.atlas-simple #av-connections-panel>.av-panel{height:auto;border-radius:8px;box-shadow:none}
+.atlas-simple #av-trend-panel>.av-panel{height:auto}
+.av-history-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.av-history-controls .av-field{min-width:0}
+@media(max-width:700px){.av-history-controls{grid-template-columns:minmax(0,1fr);gap:0}}

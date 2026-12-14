@@ -89,87 +89,32 @@ async function run(){
  }finally{await cmd('Emulation.setScriptExecutionDisabled',{value:false});await cmd('Emulation.setTouchEmulationEnabled',{enabled:false});}
  console.log('MOBILE DASHBOARD CHECK: first-screen touch shortcut, direct link, reload, browser Back and script-disabled fallback passed.');
  await cmd('Emulation.setDeviceMetricsOverride',{width:1280,height:900,deviceScaleFactor:1,mobile:false});
- // The program map is usable as a direct destination, with interpretation separate from course evidence.
+ // The universal explorer opens a non-Geography program with real external-unit evidence.
  {
-  const bs='868266ab8d980aa6',ba='0b8a8b54b09b795d',environment='c4fa4dc688314cb7',statistics='439abc024ac7e88e',planning='adf51193a815d83f';
-  const expectedNeighbors=[ba,environment,statistics,planning,'1ca5f04aa9370308','264c85d84fe72f4a'].sort();
-  const pcEvaluate=(fn,...args)=>evaluate('('+fn.toString()+')(...'+JSON.stringify(args)+')');
-  const pcState=(focusId,selectedId)=>pcEvaluate((f,s)=>{
-   const panel=document.getElementById('programConnections'),active=document.querySelectorAll('#pcMap button[aria-pressed="true"]');
-   return !!panel&&panel.getBoundingClientRect().height>0&&!document.getElementById('hub-collaboration').classList.contains('hidden')&&document.getElementById('pcProgram').value===f&&active.length===1&&active[0].dataset.pcProgram===s&&!document.getElementById('pcDetail').hidden;
-  },focusId,selectedId);
-  const pcRoute=(focusId,selectedId)=>pcEvaluate((f,s)=>{const q=new URL(location.href).searchParams;return q.get('connectionsFor')===f&&q.get('connection')===s&&location.hash==='#view=collaboration';},focusId,selectedId);
-  const pcClick=id=>pcEvaluate(target=>document.querySelector('#pcMap button[data-pc-program="'+target+'"]').click(),id);
-  async function pcDetail(focusId,selectedId){
-   const info=await pcEvaluate((f,s)=>{
-    const expected=window.AtlasProgramConnections.model.related(f).find(n=>n.program.id===s);
-    return {expected,title:document.getElementById('pcDetailTitle').textContent,reason:document.getElementById('pcReason').textContent,compare:document.getElementById('pcCompare').textContent,courses:[...document.querySelectorAll('#pcCourseList li')].map(e=>e.textContent),sources:[...document.querySelectorAll('#pcSources a')].map(a=>({title:a.textContent,url:a.href})),requirements:document.getElementById('pcRequirements').href,campusNavigation:document.getElementById('pcProgram').selectedOptions[0].textContent};
-   },focusId,selectedId);
-   assert(info.expected,'Selected neighbor has model evidence');
-   assert(info.title.includes(info.expected.program.name.replace(/^Bachelor of (?:Science|Arts) in /,'')),'Selected program name appears in the comparison heading');
-   assert.equal(info.reason,info.expected.reason);assert.equal(info.compare,info.expected.compare);
-   assert.deepEqual(info.courses.sort(),info.expected.shared.slice().sort(),'Course details render exactly the named references, including an empty intersection');
-   assert.deepEqual(info.sources,info.expected.sources,'Displayed explanation retains its supporting source links');
-   const requirements=new URL(info.requirements);assert.equal(requirements.origin,origin);assert.equal(requirements.pathname,'/index.html');assert.equal(requirements.searchParams.get('program'),selectedId);assert.equal(requirements.hash,'#view=program');
-   assert(info.campusNavigation.includes(info.expected.program.campus==='Main + North Campus'?'Albuquerque':info.expected.program.campus),'Program navigation identifies the catalog campus');
-   return info;
-  }
-  await nav('index.html#view=collaboration');
-  await until(()=>pcState(bs,ba),'default Geography comparison visible');
-  assert.deepEqual(await pcEvaluate(()=>[...document.querySelectorAll('#pcMap button[data-pc-program]')].map(b=>b.dataset.pcProgram).sort()),expectedNeighbors);
-  const initial=await pcDetail(bs,ba);assert(/B\.?S\.?/.test(initial.title)&&/B\.?A\.?/.test(initial.title),'The two Geography degrees remain distinguishable in the detail title');
-  assert.equal(initial.courses.length,10);
-  assert(await pcEvaluate(()=>document.getElementById('pcCourses').tagName==='DETAILS'&&!document.getElementById('pcCourses').open),'Evidence is available without lengthening the initial comparison');
-  await pcEvaluate(()=>document.querySelector('#pcCourses summary').click());
-  assert(await pcEvaluate(()=>document.getElementById('pcCourses').open&&document.getElementById('pcCourseList').getClientRects().length>0),'Named references can be expanded');
-  await until(()=>pcEvaluate(()=>document.querySelectorAll('#pcMap svg path').length===6),'six connection paths drawn');
-  const paths=await pcEvaluate(()=>[...document.querySelectorAll('#pcMap svg path')].map(p=>({kind:p.dataset.kind,length:p.getTotalLength(),dash:getComputedStyle(p).strokeDasharray})));
-  assert(paths.every(p=>p.length>0&&Number.isFinite(p.length)),'Connection paths have visible finite geometry');
-  assert.equal(paths.filter(p=>p.kind==='discipline'&&p.dash!=='none').length,5,'Five disciplinary lines have their own visual treatment');
-  assert.equal(paths.filter(p=>p.kind==='course'&&p.dash==='none').length,1,'Verified named-course references use a different line treatment');
-  // Activate a native map button with the keyboard, then confirm that Back restores selection.
-  const {root:pcDocument}=await cmd('DOM.getDocument',{depth:0});
-  const {nodeId:pcKeyboardNode}=await cmd('DOM.querySelector',{nodeId:pcDocument.nodeId,selector:'#pcMap button[data-pc-program="'+environment+'"]'});
-  assert(pcKeyboardNode);await cmd('DOM.focus',{nodeId:pcKeyboardNode});await key('Enter',13);
-  await until(()=>pcRoute(bs,environment),'keyboard-selected connection has a shareable URL');
-  assert(await pcState(bs,environment));const disciplinary=await pcDetail(bs,environment);assert.equal(disciplinary.courses.length,0);
-  assert(await pcEvaluate(()=>!document.getElementById('pcCourses').open),'A new comparison starts with its optional evidence closed');
-  await pcClick(statistics);await until(()=>pcRoute(bs,statistics),'second connection selected');
-  await evaluate('history.back()');await until(async()=>await pcRoute(bs,environment)&&await pcState(bs,environment),'Back restores the prior connection and detail');
-  await pcClick(ba);await set('pcProgram',ba);
-  await until(async()=>await pcRoute(ba,bs)&&await pcState(ba,bs),'focus-program selector redraws the map and URL');
-  assert.deepEqual(await pcEvaluate(()=>[...document.querySelectorAll('#pcMap button[data-pc-program]')].map(b=>b.dataset.pcProgram).sort()),expectedNeighbors.filter(id=>id!==ba).concat(bs).sort());
-  await evaluate('history.back()');await until(async()=>await pcRoute(bs,ba)&&await pcState(bs,ba),'Back restores the prior focus program');
-  const direct='index.html?connectionsFor='+bs+'&connection='+statistics+'#view=collaboration';
-  await nav(direct);await until(()=>pcState(bs,statistics),'direct selected-connection link');await pcDetail(bs,statistics);
-  const connectionLoadTime=await evaluate('performance.timeOrigin');await cmd('Page.reload');
-  await until(async()=>await evaluate('document.readyState==="complete"&&performance.timeOrigin!=='+JSON.stringify(connectionLoadTime))&&await pcState(bs,statistics),'reload preserves the direct selection');
-  // Requirements and the selected program's reciprocal connection stay in the same document.
-  await click('pcRequirements');
-  await until(()=>evaluate('location.hash==="#view=program"&&new URL(location.href).searchParams.get("program")==="'+statistics+'"&&!document.getElementById("catalog-start").disabled'),'selected connection opens its own program requirements');
-  assert((await text('catalog-body')).includes('Bachelor of Science in Statistics'));
-  await click('catalog-connections');
-  await until(()=>pcEvaluate(id=>document.getElementById('pcProgram')?.value===id&&!document.getElementById('hub-collaboration').classList.contains('hidden'),statistics),'requirements link opens connections for the selected program');
-  await evaluate('history.back()');await until(()=>evaluate('location.hash==="#view=program"&&new URL(location.href).searchParams.get("program")==="'+statistics+'"&&!document.getElementById("catalog-start").disabled'),'Back restores selected requirements');
-  await evaluate('history.back()');await until(()=>pcState(bs,statistics),'Back from requirements restores the original connection');
-  // A phone uses the same map and native controls, without a wide chart or a hover requirement.
-  await cmd('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
-  await cmd('Emulation.setTouchEmulationEnabled',{enabled:true});
-  try{
-   await nav('index.html?connectionsFor='+bs+'&connection='+ba+'#view=collaboration');await until(()=>pcState(bs,ba),'phone direct connection map');
-   await until(()=>pcEvaluate(()=>document.querySelectorAll('#pcMap svg path').length===6),'phone connection paths drawn');
-   const phone=await pcEvaluate(()=>{const map=document.getElementById('pcMap').getBoundingClientRect(),svg=document.querySelector('#pcMap svg').getBoundingClientRect();return {width:innerWidth,scroll:document.documentElement.scrollWidth,mapWidth:map.width,svgWidth:svg.width,svgHeight:svg.height,buttons:[...document.querySelectorAll('#pcMap button[data-pc-program]')].map(b=>{const r=b.getBoundingClientRect();return {width:r.width,height:r.height,left:r.left-map.left,right:r.right-map.left};})};});
-   assert(phone.width<=393&&phone.scroll<=phone.width+3,'Connection map has no whole-page horizontal overflow at phone width');
-   assert(phone.svgWidth>0&&phone.svgHeight>0&&phone.buttons.length===6,'Map and all six neighbors render on a phone');
-   assert(phone.buttons.every(b=>b.width>=44&&b.height>=44&&b.left>=-1&&b.right<=phone.mapWidth+1),'Phone map buttons are large enough to tap and stay within the map');
-   const tap=await pcEvaluate(id=>{const b=document.querySelector('#pcMap button[data-pc-program="'+id+'"]');b.scrollIntoView({block:'center'});const r=b.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;return {x,y,unobstructed:b.contains(document.elementFromPoint(x,y))};},planning);
-   assert(tap.unobstructed,'Phone connection is reachable by touch');
-   await cmd('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:tap.x,y:tap.y}]});await cmd('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
-   await until(async()=>await pcRoute(bs,planning)&&await pcState(bs,planning),'touch changes connection and direct URL');await pcDetail(bs,planning);
-   await evaluate('history.back()');await until(()=>pcState(bs,ba),'phone Back restores the selected degree');
-   assert(await pcEvaluate(()=>document.documentElement.scrollWidth<=innerWidth+3),'Restored phone comparison remains within the viewport');
-  }finally{await cmd('Emulation.setTouchEmulationEnabled',{enabled:false});await cmd('Emulation.setDeviceMetricsOverride',{width:1280,height:900,deviceScaleFactor:1,mobile:false});}
-  console.log('PROGRAM CONNECTIONS CHECK: six neighbors, distinct evidence lines, keyboard and phone touch selection, exact source/course details, focus selector, direct link/reload/Back and reciprocal requirements navigation passed.');
+  const computer='264c85d84fe72f4a';
+  await nav('index.html?connectionsFor='+computer+'#view=collaboration');
+  await until(()=>evaluate('window.AtlasProgramConnections?.analysis&&window.AtlasProgramConnections?.currentResult?.items.length>0'),'universal connection analysis');
+  const snapshot=await evaluate('(()=>{const explorer=window.AtlasProgramConnections,result=explorer.currentResult;return {focus:document.getElementById("pcProgram").value,total:result.total,cards:[...document.querySelectorAll("#pcMap button[data-pc-program]")].map(b=>({id:b.dataset.pcProgram,unit:b.dataset.pcUnit})),selected:document.querySelector("#pcMap button[aria-pressed=true]")?.dataset.pcProgram};})()');
+  assert.equal(snapshot.focus,computer,'A direct connection link retains its actual program');
+  assert.equal(snapshot.cards.length,Math.min(8,snapshot.total),'The initial map shows eight distinct units when supported');
+  assert.equal(new Set(snapshot.cards.map(c=>c.unit)).size,snapshot.cards.length,'Related programs are grouped into distinct units');
+  assert(snapshot.cards.length>=2,'Computer Science provides several evidence-supported choices');
+  assert(await evaluate('(()=>{const r=window.AtlasProgramConnections.currentResult;return r.items.every(x=>x.match.shared.length>0||x.match.language.qualified);})()'),'Every card has course or qualified catalog-language evidence');
+  const selected=snapshot.cards[1].id;
+  const {root:connectionDocument}=await cmd('DOM.getDocument',{depth:0});
+  const {nodeId:connectionNode}=await cmd('DOM.querySelector',{nodeId:connectionDocument.nodeId,selector:'#pcMap button[data-pc-program="'+selected+'"]'});
+  await cmd('DOM.focus',{nodeId:connectionNode});await key('Enter',13);
+  await until(()=>evaluate('new URL(location.href).searchParams.get("connection")==='+JSON.stringify(selected)),'keyboard-selected connection has a direct URL');
+  const detail=await evaluate('(()=>{const p=document.getElementById("pcDetail");return {visible:!p.hidden&&!!p.getClientRects().length,title:document.getElementById("pcDetailTitle").textContent,reason:document.getElementById("pcReason").textContent,sources:[...document.querySelectorAll("#pcSources a")].map(a=>a.href),requirements:document.getElementById("pcRequirements").href};})()');
+  assert(detail.visible&&detail.title.trim()&&detail.reason.trim(),'Selected connection explains its evidence');
+  assert(detail.sources.length>0&&detail.sources.every(s=>/^https:\/\//.test(s)),'Selected connection retains public source links');
+  assert.equal(new URL(detail.requirements).searchParams.get('program'),selected,'Requirements link uses the actual selected public program');
+  const epoch=await evaluate('performance.timeOrigin');await click('pcRequirements');
+  await until(()=>evaluate('location.hash==="#view=program"&&new URL(location.href).searchParams.get("program")==='+JSON.stringify(selected)+'&&!document.getElementById("catalog-start").disabled'),'selected connection opens native requirements');
+  assert.equal(await evaluate('performance.timeOrigin'),epoch,'Connection requirements preserve the document and project');
+  await evaluate('history.back()');
+  await until(()=>evaluate('!document.getElementById("hub-collaboration").classList.contains("hidden")&&document.querySelector("#pcMap button[aria-pressed=true]")?.dataset.pcProgram==='+JSON.stringify(selected)),'Back restores the selected connection');
+  console.log('PROGRAM CONNECTIONS CHECK: universal non-Geography analysis, distinct external units, documented evidence, keyboard selection, direct routing and native requirements passed.');
  }
  await nav('unit-profiles.html');
  assert((await text('up-profile-heading')).includes('Geography & Environmental Studies'));
@@ -336,7 +281,7 @@ async function run(){
   assert.deepEqual(await evaluate('Array.from(document.querySelectorAll("#hub-nav [data-hub]")).map(b=>b.dataset.hub)'),['home','explore','plan','collaboration','reviewers']);
   assert(await evaluate('document.querySelectorAll(".atlas-home-pathways").length===0&&!document.getElementById("home-more").open'),'Home keeps one primary navigation and its additional landscape tools closed');
   assert.deepEqual(await evaluate('Array.from(document.querySelectorAll("footer button[data-hub],footer a[href]")).map(a=>a.dataset.hub||a.getAttribute("href"))'),['sources'],'One About and help action replaces the footer resource menu');
-  assert.equal(await evaluate('document.getElementById("atlas-release").dataset.release'),'20261214-home-cleanup-1','The working interface identifies its release');
+  assert.equal(await evaluate('document.getElementById("atlas-release").dataset.release'),'20261214-connections-2','The working interface identifies its release');
   assert(await evaluate('document.getElementById("earlier-atlas-tools").closest("#hub-resources")&&!document.getElementById("earlier-atlas-tools").open'),'Earlier worksheets are grouped in an optional Resources disclosure');
   assert(await evaluate('Array.from(document.querySelectorAll("input[type=file]")).every(e=>e.id==="ap-import-file"||(e.closest("#hub-plan")&&e.closest("#degree-reopen")))'),'File pickers belong to explicit project or legacy degree restore actions');
   await evaluate('AtlasProject.new()');

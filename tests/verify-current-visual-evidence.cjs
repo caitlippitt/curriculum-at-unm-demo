@@ -5,7 +5,7 @@ const H=require('../program-hierarchy.js'),C=require('../program-connections-mod
 const ctx={window:{}},root=path.resolve(__dirname,'..');
 for(const file of ['program-directory-data.js','atlas-connections-data.js','program-connections-data.js','history-inventory-data.js'])vm.runInNewContext(fs.readFileSync(path.join(root,file),'utf8'),ctx);
 const directory=ctx.window.AtlasProgramDirectory,projection=ctx.window.AtlasVisualCourseReferences,curated=ctx.window.AtlasDisciplinaryConnections;
-const h=H.build(directory),model=C.create(directory,projection,h,curated),before=JSON.stringify([directory,projection,curated]);
+const h=H.build(directory),model=C.create(directory,projection,h,{links:[]}),before=JSON.stringify([directory,projection,curated]);
 const bs='868266ab8d980aa6',sorted=items=>Array.from(items).sort(),raw=new Map(projection.records),direct=id=>new Set(Array.from(raw.get(id)||[],index=>projection.codes[index]));
 const codes=parent=>new Set([parent.id,...h.childrenOf(parent).map(child=>child.id)].flatMap(id=>[...direct(id)]));
 const focus=model.program(bs),focusCodes=codes(focus),expected=h.parents.filter(parent=>parent.id!==bs&&parent.campus===focus.campus).map(program=>({program,shared:[...codes(program)].filter(code=>focusCodes.has(code))})).filter(item=>item.shared.length);
@@ -14,7 +14,7 @@ assert.equal(exact.length,9,'Geography has nine other current parent offerings w
 assert.deepEqual(sorted(exact.map(item=>item.program.id)),sorted(expected.map(item=>item.program.id)));
 assert(exact.some(item=>item.program.level==='Minors'),'Exact-reference exploration must include minors.');
 assert(exact.some(item=>item.program.level==='Shared-credit & dual-degree pathways'),'Exact-reference exploration must include published pathways.');
-assert.equal(model.related(bs).length,6,'The established curated Collaborate presentation remains unchanged.');
+assert(model.related(bs).every(item=>item.kind==='course'&&item.shared.length>0),'The exact-reference helper does not inject authored disciplinary neighbors.');
 for(const item of exact){const oracle=expected.find(other=>other.program.id===item.program.id);assert.deepEqual(sorted(item.shared),sorted(oracle.shared));}
 const course=model.programsReferencing(' geog  381l ',{campus:focus.campus});
 assert.equal(course.length,7,'GEOG 381L appears in the focus plus six other parent offerings.');
@@ -71,4 +71,4 @@ for(const name of names){
 assert.deepEqual(V.collegeHistory(historical,h.parents,'College of Arts & Sciences').series.map(x=>x.n),[197,200,201,202]);
 assert.equal(V.collegeHistory(historical,h.parents,'Nonexistent college').series.every(x=>x.n===null),true);
 assert.equal(JSON.stringify([directory,projection,curated]),before,'Read-only visual calculations must not alter source records.');
-console.log('Current visual evidence passed: all nine Geography connections, cross-credential exact references, concentration provenance, campus boundaries, preserved curated map and every portfolio count.');
+console.log('Current visual evidence passed: all nine Geography reference connections, cross-credential exact references, concentration provenance, campus boundaries, no authored neighbor injection and every portfolio count.');

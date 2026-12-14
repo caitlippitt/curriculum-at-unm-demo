@@ -27,7 +27,7 @@
   if(isArts&&window.AtlasOrganization&&window.AtlasOrganizationData){
    const tree=window.AtlasOrganization.build(H.parents,window.AtlasOrganizationData),college=tree.find({campus:scope.campus,college:asCollege});
    const divisions=college?tree.children(college.id).filter(node=>node.type==='division'):[];
-   divisionNav='<section class="up-as-division-navigation"><h4>Arts &amp; Sciences divisions</h4><p>The same documented divisions are available in Home, Explore, and Collaborate. Select a division to view its parent program listings in Explore.</p><div class="up-as-division-links">'+divisions.map(d=>'<button type="button" data-home-key="division" data-home-value="'+esc(d.division)+'"><span>'+esc(d.label)+'</span><strong>'+num(d.rows.length)+'</strong></button>').join('')+'</div></section>';
+   divisionNav='<section class="up-as-division-navigation"><h4>Arts &amp; Sciences divisions</h4><p>The same documented divisions are available in Home, Explore, and Collaborate. Select a division to view its parent program listings in Explore.</p><div class="up-as-division-links">'+divisions.map(d=>'<button type="button" data-profile-division="'+esc(d.division)+'"><span>'+esc(d.label)+'</span><strong>'+num(d.rows.length)+'</strong></button>').join('')+'</div></section>';
   }
   const missing=scope.kind==='group'?scope.rows.filter(r=>!r.department):[];
   const unavailable=missing.length?'<div class="up-scope-unavailable" data-up-count="'+missing.length+'"><details><summary>Department information unavailable · '+num(missing.length)+' programs and credentials</summary><p>These offerings remain in this portfolio and in the complete program list below.</p><ul>'+missing.map(r=>'<li>'+link(r)+'</li>').join('')+'</ul></details></div>':'';

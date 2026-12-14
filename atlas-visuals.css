@@ -483,3 +483,16 @@ html[data-atlas-hub="true"] .atlas-dashboard-home{max-width:none}
 .atlas-collab-degree-tools #collab-course-map{margin:0}
 @media(max-width:760px){#homeVisuals.av-dashboard{grid-template-columns:minmax(0,1fr)}#homeVisuals.av-dashboard>#av-trend-panel{grid-column:1;grid-row:3}#homeVisuals.av-dashboard>#av-campus-panel{grid-column:1;grid-row:4}#homeVisuals.av-dashboard>.av-home-next{grid-column:1;grid-row:5}.av-home-areas{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:470px){.av-home-credentials{grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 7px}.av-home-credential.av-tile{min-height:49px}.av-home-credential.av-tile span:not(.av-home-dot){font-size:11px}.av-home-credential.av-tile strong{font-size:14px}.av-home-toolbar{align-items:flex-start}.av-home-toolbar .av-modes button{font-size:12px;padding:6px 8px}.av-home-proportions{height:29px}.av-home-areas{grid-template-columns:1fr}.av-home-trend{max-height:110px}}
+
+/* Compact college navigation on Home, with the sourced A&S divisions visible. */
+.av-home-areas{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px 9px}
+.av-home-arts{grid-column:1/-1;display:grid;grid-template-columns:minmax(165px,.85fr) minmax(0,2.15fr);gap:10px;align-items:center;border:1px solid #d7e5dd;border-radius:7px;background:#f5faf7;padding:8px}
+.av-home-arts .av-home-area{background:#fff}
+.av-home-division-links{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.av-home-division{display:flex;gap:7px;align-items:center;justify-content:space-between;min-height:40px;padding:5px 8px;border:1px solid #cfdfd5;border-radius:5px;background:#fff;color:#24534c;text-align:left;cursor:pointer}
+.av-home-division:hover{background:#e8f4ec}
+.av-home-division span{font-size:12px;font-weight:600;line-height:1.3}
+.av-home-division strong{font-size:13px;font-variant-numeric:tabular-nums}
+.av-home-division:focus-visible{outline:3px solid #ad8337;outline-offset:2px}
+@media(max-width:850px){.av-home-arts{grid-template-columns:1fr}.av-home-division-links{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:470px){.av-home-division-links{grid-template-columns:1fr}.av-home-areas{grid-template-columns:1fr}}

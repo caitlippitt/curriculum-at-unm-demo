@@ -1,6 +1,12 @@
 # Map Courses to Program Learning Outcomes
 
-This Area 02 tool supports faculty-authored learning alignment, complementing rather than replicating CEDAR's analytical tools. Use CEDAR's Degree Explorer for published degree sequencing and Student Pathways for observed course-taking patterns. Use the Atlas mapping tool to discuss what students should learn, which courses develop that learning, and where assessment opportunities might be created.
+The Learning outcomes view in Design supports faculty-authored learning alignment. Use it to discuss what students should learn, which courses develop that learning, and where assessment evidence could be collected. Relevant CEDAR reports can inform that discussion; Atlas does not fetch authenticated CEDAR data. See [the compatibility and evidence boundaries](CEDAR_COMPATIBILITY.md).
+
+## Visual workspace
+
+The visual is the default view. Select a program outcome, compare all entered courses with courses marked required, and review the recorded Introduce, Reinforce and Demonstrate relationships. Unmapped courses are available in a separate disclosure. Selecting a course, outcome or artifact opens its exact existing control in a focused editor. **Done editing** returns to the visual; **Full matrix** provides the complete editing table when needed. Coverage counts and worksheet files remain available as secondary tools.
+
+The focused editor reuses the existing mapping controls, validation and project binding. It changes visibility and keyboard focus, not the mapping schema or the content of an exported matrix. Outcome guidance shows a brief principle, an illustrative statement and a self-check, with research available on demand. See [PEDAGOGY.md](PEDAGOGY.md) for source scope and the distinction between learning opportunities and measured attainment.
 
 ## Workflow
 
@@ -16,12 +22,12 @@ This Area 02 tool supports faculty-authored learning alignment, complementing ra
 
 Learning stages, outcome statements and assessment artifacts are faculty-authored planning information. In the native Design view, all named curriculum courses are included regardless of sample student placement. Initial course roles use authored requirement groups or matched published catalog evidence; conditional concentration references and unresolved catalog language are not treated as universal requirements. Faculty can review classifications, and their authored classifications are retained when unrelated pathway placements change. Counts describe entered relationships, not student achievement, actual sequencing, curriculum quality, degree completion, or instructional capacity. Optional courses do not establish guaranteed coverage across every student's pathway. Even mapped required courses are not proof of achieved learning. Review different pathways separately; this version does not solve elective choice groups, prerequisite constraints or credit-hour feasibility.
 
-No student-level information or restricted records should be entered. No automatic persistence, analytics, server submission or external requests are used by the tool. Save locally in appropriate institutional storage. Refreshing or leaving the page can discard unsaved work. JSON restore is validated and capped at 30 courses, 12 outcomes and one million input characters. CSV cells that could be interpreted as spreadsheet formulas are prefixed with an apostrophe. Printed views may truncate long text or wide tables; CSV and JSON are the reliable export formats.
+The integrated Design view saves the learning map with the active project in this browser. Check its save status and use Download project for a portable copy; optional worksheet JSON and CSV exports remain available. Standalone legacy worksheet behavior is separate from project autosave. This tool does not submit curriculum proposals or student records. Map validation allows 200 course entries and 12 outcomes; pasted worksheet JSON has a one-million-character input limit. CSV cells that could be interpreted as spreadsheet formulas are prefixed with an apostrophe. Printed views may truncate long text or wide tables; CSV and JSON retain the full exported content.
 
 This original planning resource is informed by faculty curricular redesign experience, including Escalera discussions. It is not an official UNM or Escalera template. See [project acknowledgments](ACKNOWLEDGMENTS.md) and [evidence and design practice](EVIDENCE_AND_DESIGN.md).
 
 ## Tests
 
-The mapping model regression checks cover required/elective counts, stage/artifact behavior, lossless JSON round trips, invalid records, row removal, CSV quoting and spreadsheet formula mitigation. The site checks verify that scripts are linked in dependency order and the resource is reachable from Area 02. Full browser, keyboard, screen-reader, mobile, export and deployment verification remains required before a public release.
+The mapping model checks cover required/elective counts, stage/artifact behavior, lossless JSON round trips, invalid records, row removal, CSV quoting and spreadsheet formula mitigation. Browser gates exercise the focused controls, exact card-to-editor keyboard focus, mobile layout, source preservation, project reload and complete exports. Automated checks do not substitute for faculty usability testing or a full assistive-technology audit.
 
 The complete project and legacy source context are preserved during synchronization. Courses removed from the curriculum inventory remain as outside-scope map rows with their outcome evidence, until faculty explicitly remove them. Removing a course from the sample pathway alone does not remove or demote its curricular learning role.

@@ -19,7 +19,10 @@
  }
  function closeEditor(restoreFocus=true){
   flush();editing=null;clearFocus();$('design-pathway-editor').append(root);editor.hidden=true;
-  if(restoreFocus){const replacement=$(returnId),n=replacement|| (lastLauncher?.isConnected&&lastLauncher.getClientRects().length?lastLauncher:$('design-tab-map'));n?.focus();}
+  if(restoreFocus){
+   if(!$(returnId)){if(returnId.startsWith('pm-requirement-'))window.AtlasProgramMapApp?.showRequirements({focus:false});else if(returnId.startsWith('pm-course-'))window.AtlasProgramMapApp?.showInventory('all',{focus:false});}
+   const replacement=$(returnId),n=replacement|| (lastLauncher?.isConnected&&lastLauncher.getClientRects().length?lastLauncher:$('design-tab-map'));n?.focus();
+  }
  }
  function activate(view,focus=false){
   active=views.includes(view)?view:'map';

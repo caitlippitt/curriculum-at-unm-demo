@@ -64,7 +64,7 @@ function renderSummary(){
   tr.append(el('td',questions.join(' ')||'No listed coverage prompt triggered; still review sequence and evidence.'));body.append(tr);
  }t.append(body);sc.append(t);host.append(sc);
 }
-function renderAll(){renderEditors();renderMatrix();renderSummary();}
+function renderAll(){renderEditors();renderMatrix();renderSummary();window.AtlasLearningEditor?.refresh();}
 $('map-add-course').addEventListener('click',()=>{const c=M.addCourse(state);renderAll();$(c.id+'-code').focus();});
 $('map-add-outcome').addEventListener('click',()=>{const o=M.addOutcome(state);renderAll();$(o.id+'-label').focus();});
 function download(data,type,name){try{const url=URL.createObjectURL(new Blob([data],{type})),a=el('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);status('Download requested. Check your downloads before leaving.');}catch(e){status('Download unavailable in this browser. Keep the page open and try another browser.');}}

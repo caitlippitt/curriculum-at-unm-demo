@@ -31,6 +31,9 @@ jobs:
           node --check atlas-experience.js
           node --check atlas-project-visuals.js
           node --check atlas-learning-visuals.js
+          node --check atlas-learning-editor.js
+          node --check pedagogy-guidance.js
+          node --check proposal-record-examples.js
           node --check atlas-rotation-visuals.js
           node tests/verify-project-visuals.cjs
           node tests/verify-current-visual-evidence.cjs

@@ -74,7 +74,7 @@ async function run(){
  const project=()=>evaluate('window.AtlasProject.get()');
  const visible=id=>browser(key=>{const node=document.getElementById(key);return !!node&&node.checkVisibility({checkVisibilityCSS:true,checkOpacity:true});},id);
  async function reveal(id){
-  return browser(key=>{const node=document.getElementById(key);if(!node)throw Error('Missing control '+key);if(node.closest('#degree-workspace')&&!node.closest('#degree-workspace').checkVisibility({checkVisibilityCSS:true,checkOpacity:true})&&window.AtlasDesignWorkspace)window.AtlasDesignWorkspace.show('pathway');const ancestors=[];for(let p=node.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')ancestors.unshift(p);for(const d of ancestors)d.open=true;node.scrollIntoView({block:'center'});if(!node.checkVisibility({checkVisibilityCSS:true,checkOpacity:true}))throw Error('Control is not visible: '+key);if(node.disabled)throw Error('Control is disabled: '+key);return true;},id);
+  return browser(key=>{if(key.startsWith('pg-field-')&&window.AtlasProposalGuideApp){const section=window.AtlasProposalGuideApp.sectionForField(key.slice(9));if(section&&section!=='administrative')window.AtlasProposalGuideApp.selectSection(section);}const node=document.getElementById(key);if(!node)throw Error('Missing control '+key);if(node.closest('#native-mapping')&&key.startsWith('map-')&&window.AtlasLearningEditor)window.AtlasLearningEditor.open(key,{focus:false});if(node.closest('#degree-workspace')&&!node.closest('#degree-workspace').checkVisibility({checkVisibilityCSS:true,checkOpacity:true})&&window.AtlasDesignWorkspace)window.AtlasDesignWorkspace.show('pathway');const ancestors=[];for(let p=node.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')ancestors.unshift(p);for(const d of ancestors)d.open=true;node.scrollIntoView({block:'center'});if(!node.checkVisibility({checkVisibilityCSS:true,checkOpacity:true}))throw Error('Control is not visible: '+key);if(node.disabled)throw Error('Control is disabled: '+key);return true;},id);
  }
  async function click(id){await reveal(id);return browser(key=>document.getElementById(key).click(),id);}
  async function set(id,value,event='input'){
@@ -118,7 +118,7 @@ async function run(){
  await cmd('Page.navigate',{url:origin+'/'});await ready();
  assert(await visible('hub-home'),'The clean canonical entry displays Home');
  assert.equal(await evaluate('location.search'),'','The normal entry needs no cache-busting query');
- assert.equal(await browser(()=>document.getElementById('atlas-release')?.dataset.release),'20261214-design-review-3','The rendered interface identifies the expected release');
+ assert.equal(await browser(()=>document.getElementById('atlas-release')?.dataset.release),'20261214-pedagogy-studio-4','The rendered interface identifies the expected release');
  const fresh=await project();assert.equal(fresh.baseline,null);assert.equal(fresh.programId,'');
  await main('explore');
  assert(await browser(()=>document.getElementById('publicQ')?.closest('#hub-explore')&&document.getElementById('publicQ').checkVisibility({checkVisibilityCSS:true,checkOpacity:true})),'Explore opens the usable program directory directly');
@@ -142,6 +142,7 @@ async function run(){
  const candidate=started.degree.courses.find(course=>course.kind==='Course'&&course.code);
  assert(candidate,'Catalog conversion retains an editable named course');
  assert(await visible('program-map'),'A published curriculum starts in Program map');
+ await click('pm-mode-map');await click('pm-browse-courses');
  await browser(id=>{const button=document.querySelector('[data-pm-move-course="'+id+'"]');if(!button?.checkVisibility({checkVisibilityCSS:true,checkOpacity:true}))throw Error('The candidate has no visible section action');button.click();},candidate.id);
  const sectionAssignment=await browser(id=>{const field=document.querySelector('[data-pm-course="'+id+'"]');if(!field?.checkVisibility({checkVisibilityCSS:true,checkOpacity:true}))throw Error('The candidate has no visible program-section control');const value=[...field.options].find(option=>option.value)?.value;if(!value)throw Error('Program template has no section');field.value=value;field.dispatchEvent(new Event('change',{bubbles:true}));return value;},candidate.id);
  await until(async()=>(await project()).programMap?.assignments.some(item=>item.sectionId===sectionAssignment),'an authored program-section assignment joins the shared project');
@@ -182,7 +183,7 @@ async function run(){
  await set('hub-type','programchange','change');await until(()=>visible('pg-field-justification'),'program revision proposal guidance');
  const programJustification='The proposed methods sequence connects the published foundations with the advanced field requirement.';
  await focusedInput('pg-field-justification',programJustification);
- await set('hub-type','newcourse','change');await until(()=>visible('pg-field-course-description'),'the earlier course draft is available again');
+ await set('hub-type','newcourse','change');await reveal('pg-field-justification');
  assert.equal(await browser(()=>document.getElementById('pg-field-justification').value),courseJustification,'Switching proposal types restores the matching draft');
  assert.equal((await project()).review.proposal.drafts.programchange.fields.justification,programJustification,'The program revision remains a separate saved draft');
  await saved();const fiveViewProject=await project();
@@ -196,7 +197,7 @@ async function run(){
  await until(()=>browser((url,previous)=>location.href===url&&performance.timeOrigin!==previous&&document.readyState==='complete',sharedEntry,beforeEntryChecks),'the actual shared URL loads a new document');await ready();
  assert.equal(await evaluate('location.href'),sharedEntry);
  assert(await visible('hub-home'),'The previously supplied visual-2 URL opens the current Home');
- assert.equal(await browser(()=>document.getElementById('atlas-release')?.dataset.release),'20261214-design-review-3');
+ assert.equal(await browser(()=>document.getElementById('atlas-release')?.dataset.release),'20261214-pedagogy-studio-4');
  assert.deepEqual(await project(),fiveViewProject,'The actual shared entry retains the complete saved project');
  const beforeCleanReload=await evaluate('performance.timeOrigin');
  const cleanEntry=origin+'/';await cmd('Page.navigate',{url:cleanEntry});
@@ -204,11 +205,11 @@ async function run(){
  assert.equal(await evaluate('location.href'),cleanEntry);
  assert(await visible('hub-home'),'The clean entry resumes through Home');
  assert.equal(await evaluate('location.search'),'');
- assert.equal(await browser(()=>document.getElementById('atlas-release')?.dataset.release),'20261214-design-review-3');
+ assert.equal(await browser(()=>document.getElementById('atlas-release')?.dataset.release),'20261214-pedagogy-studio-4');
  assert.deepEqual(await project(),fiveViewProject,'The clean canonical entry resumes the complete saved project');
  await saved();
  documentEpoch=await evaluate('performance.timeOrigin');
- await route('mapping');await until(()=>visible('map-add-outcome'),'learning map loaded');
+ await route('mapping');await until(()=>browser(()=>document.querySelector('#native-mapping[data-ready="true"]')&&!!window.AtlasLearningEditor),'learning map loaded');
  await until(async()=>!!(await project()).mapping,'learning map attached to the project');
  assert.deepEqual((await project()).mapping.degreeContext,editedDegree,'Learning map starts from the active draft');
  if(!(await project()).mapping.courses.length){await click('map-add-course');await until(async()=>!!(await project()).mapping.courses.length,'learning-map course added');}
@@ -270,7 +271,7 @@ async function run(){
  await main('plan');assert.equal(await browser(()=>document.getElementById('degree-program').value),draftName);
  assert.equal(await browser(id=>document.getElementById(id).value,candidate.id+'-credits'),String(credit));
  await main('reviewers');for(const [key,value] of Object.entries(review))assert.equal(await browser(id=>document.getElementById(id).value,'review-'+key),value);
- await route('mapping');await until(()=>visible('map-stage-'+mapCourse.id+'-'+outcome.id),'saved learning map hydrated');
+ await route('mapping');await until(()=>browser(()=>document.querySelector('#native-mapping[data-ready="true"]')&&!!window.AtlasLearningEditor),'saved learning map hydrated');await reveal('map-stage-'+mapCourse.id+'-'+outcome.id);
  assert.equal(await browser(id=>document.getElementById(id).value,'map-stage-'+mapCourse.id+'-'+outcome.id),'D');
  assert.equal(await browser(id=>document.getElementById(id).value,'map-artifact-'+mapCourse.id+'-'+outcome.id),artifact);
  await route('rotation');await until(async()=>await browser(()=>document.getElementById('native-rotation')?.dataset.ready==='true')&&await visible('rot-assumptions'),'saved rotation hydrated');assert.equal(await browser(()=>document.getElementById('rot-assumptions').value),assumption);

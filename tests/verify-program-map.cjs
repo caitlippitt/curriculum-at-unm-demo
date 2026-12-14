@@ -106,4 +106,30 @@ assert.throws(()=>M.validate({...M.empty(),assignments:[{courseKey:'creation:one
 const many=M.empty();while(many.sections.length<M.MAX_SECTIONS)many.sections.push({id:'section-'+(many.sections.length+1),title:'Section',description:''});
 assert.throws(()=>M.addSection(many,'One too many'),/up to/);
 assert.deepEqual(M.validate(clone(removed)),removed,'The persisted schema round-trips without changing authored headings.');
-console.log('Program map: full inventory, separate roles/structure/pathways, safe identities, source scope, rules, templates and validation passed.');
+
+// Visual summaries count the inventory's qualified roles, never selected credits.
+const counts=M.roleCounts(withRules.entries);
+assert.equal(counts.total,withRules.entries.length);
+assert.equal(counts.required,1);assert.equal(counts.choice,2);assert.equal(counts.concentration,1);assert.equal(counts.unresolved,1);
+assert.equal(Object.entries(counts).filter(([key])=>key!=='total').reduce((sum,[,count])=>sum+count,0),counts.total);
+assert.equal(withRules.sections[0].roleCounts.choice,1);
+assert.equal(withRules.sections[0].roleCounts.required,0,'A foundations tile does not promote its course to required.');
+assert.deepEqual(withRules.summary.roleCounts,counts);
+
+// Demonstration patterns are a read-only illustration, separate from all real
+// courses, portable projects and proposal summaries. Viewing them cannot seed
+// sample enrollments, stages, requirements or credit values into a program.
+const priorProject=JSON.stringify(p),priorText=M.toText(p,options);
+for(const template of ['undergraduate','graduate','credential']){
+ const example=M.illustration(template);
+ assert.equal(example.kind,'illustrative-program-structure');assert.equal(example.readOnly,true);assert.equal(example.sections.length,6);
+ assert(example.sections.every(section=>section.id.startsWith('example-')&&Array.isArray(section.patterns)&&!('entries' in section)));
+ for(const section of example.sections){assert.equal(section.roleCounts.total,section.patterns.length);for(const pattern of section.patterns)assert.deepEqual(Object.keys(pattern).sort(),['label','role']);}
+ assert.throws(()=>M.validate(example),/fields/,'An illustration cannot be imported as a faculty map.');
+ example.sections[0].title='Changed in this caller';example.sections[0].patterns[0].label='Changed pattern';
+ assert.notEqual(M.illustration(template).sections[0].title,'Changed in this caller');
+ assert.notEqual(M.illustration(template).sections[0].patterns[0].label,'Changed pattern');
+}
+assert.equal(JSON.stringify(p),priorProject);assert.equal(M.toText(p,options),priorText);
+assert(!priorText.includes('Example pattern'),'Proposal summaries contain only the real project.');
+console.log('Program blueprint: full inventory, qualified role counts, separate read-only illustrations, safe identities, source scope, requirements and validation passed.');

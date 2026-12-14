@@ -1,8 +1,18 @@
 # Guided proposal preparation in Review
 
-Review starts with **Approval process and Kuali**, followed by one continuous proposal worksheet. The proposal selector determines the guidance shown. Course, program, campus, and preparation options appear where relevant. Faculty can go directly to a section, draft responses beside illustrative examples, preview the resulting proposal, and copy or download the draft.
+Review is a compact **proposal preparation studio**. The proposal selector and Open Kuali remain prominent, while detailed routing and administrative identifiers are secondary. Faculty start with the educational purpose, choose a section, and work in one active workspace. The visible prompt combines a brief principle, a short example, and a practical self-check. The complete draft remains available through **Review draft**, followed by copy or download.
 
-The worksheet prepares content for the official process. It does not connect to Kuali, submit a proposal, attach a file, determine approval, or certify compliance with the current form. Mandatory fields, field limits, conditional questions, routing, and deadlines must be checked in the live institutional form and with the responsible offices.
+The studio connects the Atlas map and evidence considered in CEDAR with preparation for the institutional process. It does not fetch CEDAR data, connect to Kuali, submit a proposal, attach a file, determine approval, or certify compliance with the current form. Mandatory fields, limits, conditional questions, routing, and deadlines must be checked in the live form and with the responsible offices.
+
+## A shorter editing experience
+
+Only the active content section is mounted in the editor. For a new course, the initial Purpose workspace contains the justification rather than a long list of administrative questions. Section buttons show which responses have been started; these counts do not assess quality, completeness, or approval readiness. Previous/Next buttons and direct section selection provide two clear ways to move through the preparation.
+
+Administrative names, affiliations, effective terms, and related-record identifiers are in a closed **Proposal details and identifiers** panel. Full field help, qualifications, additional examples, and source links are inside **More guidance and examples**. Detailed routing is also a disclosure. All drafting content is preserved when these panels close or another section is selected.
+
+Section selection, expanded guidance, and preview state are temporary interface state. They are not added to the saved project schema. Reload starts with Purpose; switching proposal types during the session remembers each type's selected section when that section still applies.
+
+The full source-ordered template remains available to the model and exported draft. The shorter interface reorganizes how faculty work with that content; it does not remove documented concentration/graduate distinctions or silently drop saved responses.
 
 ## Source basis and scope
 
@@ -22,7 +32,11 @@ Public materials were reviewed on December 14, 2026. The principal form referenc
 
 Headings use published names where available or group related published fields into a drafting area. An Atlas text area does not replicate a Kuali rule builder, linked-record field, checkbox, or file upload. Faculty must use the correct structured field and attach actual documents in Kuali. No unverified official word or character limit is enforced; conflicting public descriptions of the description limit are not turned into an application requirement.
 
-All examples are original, fictional drafting examples from varied disciplines, not approved proposals. Narrative areas generally have two or three examples, with one visible at a time. Each explains why its detail is useful. Cycling examples never writes sample prose into a response or changes the project.
+Original examples are labeled illustrative. Verified adaptations from public UNM records are labeled and attributed separately, with identifying details omitted. Current public Kuali packet examples may appear as the short default example where applicable; historical Form B/C examples remain secondary and are explicitly identified as legacy forms. A proposal-review comment is identified as such rather than attributed to a proposer. Sources open the relevant public PDF page when available. See [PUBLIC_PROPOSAL_EXAMPLES.md](PUBLIC_PROPOSAL_EXAMPLES.md) for selection and anonymization decisions.
+
+Each active narrative prompt shows one short example; fuller examples are available on demand. Browsing examples does not write sample prose to a response, change the source record, or alter the project. No example establishes approval of the faculty member's proposal.
+
+`pedagogy-guidance.js` supplies concise principles and self-checks for outcomes, assessment, requirements, pathways, preparation, and related topics. Research and institutional sources retain distinct scope labels. The studio does not treat an outcome verb alone as evidence of complexity or pedagogical quality. See [PEDAGOGY.md](PEDAGOGY.md) for the research basis and qualifications. If the optional registry is unavailable, the existing field guidance remains usable.
 
 ## Conditional guidance
 
@@ -76,17 +90,19 @@ The model allows 20,000 characters per response and 2,000,000 characters in the 
 
 ## Code and integration
 
-`proposal-guide-data.js` holds sources, original guidance, examples, options, and base templates. `proposal-guide-model.js` validates drafts, applies conditional templates, creates qualified route outlines, and serializes a preview. `proposal-guide-app.js` renders the worksheet and saves through `AtlasProject`. `proposal-guide.css` scopes layout and responsive styling to Review.
+`proposal-guide-data.js` holds sources, original guidance, examples, options, base templates, studio section labels, and fallback self-checks. `proposal-guide-model.js` validates drafts, applies conditional templates, derives the studio organization, creates concise guidance, and serializes the complete preview. `proposal-guide-app.js` renders the active section and saves through `AtlasProject`. `proposal-guide.css` scopes the responsive layout to Review.
 
 Data/model load before the project model; the app loads after project integration. The root is `#proposal-guide`. Existing approval control IDs and project saving are reused. Missing retirement choices are appended before restoring a saved retirement selection. The app replaces the old illustrative route renderer and follows existing process change events without a separate state store.
 
-Model API: `blank`, `validate`, `setField`, `setOption`, `template`, `preview`. Browser API: `AtlasProposalGuideApp.render`, `activeTemplate`, `previewText`, `state`. Templates expose their sections, fields, options, visible controls, and qualified route. Returned descriptors can be edited without mutating shared source guidance.
+Model API: `blank`, `validate`, `setField`, `setOption`, `template`, `studio`, `microGuide`, `recordExamples`, `preview`. The full template retains its source-oriented sections; `studio(template)` separates administrative fields and returns compact section descriptors without mutating that template. `microGuide(field, registry, optionalExample)` returns a principle, self-check, bounded short example, and relevant research source IDs without touching any draft. `recordExamples(fieldId, typeId, resolvedOptions, registry)` applies both proposal-type and option-specific source scope. A whole-program example about selecting a concentration is excluded from concentration and emphasis requirements.
 
-Stable hooks: `[data-pg-field]`, `[data-pg-option]`, `[data-pg-help]`, `[data-pg-source]`, `[data-pg-example-next]`, `#pg-preview-toggle`, `#pg-preview-text`, `#pg-copy`, `#pg-download`, and `#pg-use-program-map`. Every response/option has a label and linked help. Section buttons move focus within the worksheet without interfering with site routing.
+Browser API: `AtlasProposalGuideApp.render`, `activeTemplate`, `activeSection`, `selectSection`, `sectionForField`, `previewText`, `state`. `sectionForField(id)` identifies the content section or returns `administrative` for a secondary identifier field. The app reads optional `AtlasProposalPedagogy` and `AtlasProposalRecordExamples` globals loaded before it. Public example scope is matched to the current proposal type; `primary:false` legacy records stay secondary.
+
+Stable hooks: `[data-pg-section]`, `#pg-active-section`, `[data-pg-field]`, `[data-pg-option]`, `[data-pg-help]`, `[data-pg-self-check]`, `[data-pg-micro-example]`, `[data-pg-help-details]`, `[data-pg-source]`, `[data-pg-example-next]`, `#pg-administrative`, `#pg-preview-toggle`, `#pg-preview-text`, `#pg-copy`, `#pg-download`, and `#pg-use-program-map`. Every response/option has a label and linked help. Section buttons move keyboard focus without changing the site route or saved project.
 
 ## Verification and maintenance
 
-Run `node tests/verify-proposal-guide.cjs` for model regressions. The checks cover all proposal types, source-linked guidance and examples, type isolation, immutable updates, conditional answer retention, concentration fields, form versus executive-summary scope, hidden-context isolation, program resource examples, exports, and invalid inputs.
+Run `node tests/verify-proposal-guide.cjs` for model regressions. The checks cover all proposal types, source-linked guidance and examples, type isolation, immutable updates, conditional answer retention, concentration fields, form versus executive-summary scope, hidden-context isolation, program resource examples, exports, invalid inputs, lossless studio organization, concise pedagogical guidance, and source-preserving public adaptations.
 
 The independent browser gate in `tests/verify-design-review-browser.cjs` exercises the real page, responsive layout, labels, focus, examples, type and option switching, text download, reload, and explicit map use. The integration gate checks populated project exports/imports and browser restart persistence. Shared project tests cover migration and saving.
 

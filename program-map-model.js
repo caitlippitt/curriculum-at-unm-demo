@@ -40,6 +40,47 @@
  const normalizedCode=value=>String(value||'').trim().toUpperCase().replace(/\s+/g,' ');
  const edition=value=>String(value||'').replace(/[-–—]/g,'-').replace(/\s+/g,'');
  const unique=values=>[...new Set(values)];
+ const ROLE_KEYS=['required','choice','elective','concentration','unresolved','block'];
+ // Abstract patterns illustrate a design discussion. They are not inventory
+ // entries, catalog claims, prerequisites or a recommended student schedule.
+ const EXAMPLES={
+  undergraduate:[
+   {patterns:[['Introductory concepts','required'],['Supporting foundation','required']],rule:'An example rule: complete both shared foundations.',question:'What preparation should all students have in common?'},
+   {patterns:[['Methods option A','choice'],['Methods option B','choice']],rule:'An example rule: choose one approved methods course.',question:'Which methods open access to more advanced work?'},
+   {patterns:[['Core study A','required'],['Core study B','required']],rule:'An example rule: complete the common core.',question:'Which ideas and practices define the program?'},
+   {patterns:[['Advanced option A','choice'],['Advanced option B','choice'],['Advanced option C','choice']],rule:'An example rule: select advanced work within a defined area.',question:'Where can students develop a coherent area of depth?'},
+   {patterns:[['Elective option A','elective'],['Elective option B','elective'],['Elective option C','elective']],rule:'An example rule: choose from an approved elective list to meet a stated credit minimum.',question:'Where should students have room to broaden or personalize their study?'},
+   {patterns:[['Capstone option','choice'],['Applied project option','choice']],rule:'An example rule: complete one culminating option.',question:'Where will students bring their learning together and demonstrate it?'}
+  ],
+  graduate:[
+   {patterns:[['Disciplinary preparation','required'],['Research orientation','required']],rule:'An example rule: define the shared preparation needed for this program.',question:'What preparation is needed, and how will different entry backgrounds be handled?'},
+   {patterns:[['Research design','required'],['Specialist method','choice']],rule:'An example rule: complete research design and an appropriate specialist method.',question:'How will students develop sound disciplinary inquiry?'},
+   {patterns:[['Graduate core A','required'],['Graduate core B','required']],rule:'An example rule: complete the common graduate core.',question:'What advanced knowledge and practices should every graduate develop?'},
+   {patterns:[['Specialist seminar A','choice'],['Specialist seminar B','choice']],rule:'An example rule: choose a coherent set of advanced seminars.',question:'How does focused study support students’ scholarly or professional goals?'},
+   {patterns:[['Graduate elective A','elective'],['Graduate elective B','elective']],rule:'An example rule: choose approved electives within the program’s limits.',question:'What breadth or complementary expertise will support the program’s goals?'},
+   {patterns:[['Research route','choice'],['Professional project route','choice']],rule:'An example rule: define the coursework and milestones for each approved route.',question:'What final work demonstrates the program’s learning expectations?'}
+  ],
+  credential:[
+   {patterns:[['Shared introduction','required']],rule:'An example rule: complete a shared introduction.',question:'What foundation gives this credential a coherent starting point?'},
+   {patterns:[['Methods option A','choice'],['Methods option B','choice']],rule:'An example rule: choose the preparation appropriate to the credential.',question:'Which skills make the focused study accessible?'},
+   {patterns:[['Core course A','required'],['Core course B','required']],rule:'An example rule: complete the credential’s common core.',question:'What learning defines this minor or certificate?'},
+   {patterns:[['Focused option A','choice'],['Focused option B','choice']],rule:'An example rule: choose focused study from a defined set.',question:'Where can students deepen a particular interest or skill?'},
+   {patterns:[['Elective option A','elective'],['Elective option B','elective']],rule:'An example rule: use approved electives for additional breadth or depth.',question:'Which choices add value without obscuring the credential’s purpose?'},
+   {patterns:[['Applied project option','choice'],['Portfolio option','choice']],rule:'An example rule: include a demonstration of learning where it fits the credential.',question:'How might students connect and demonstrate what they have learned?'}
+  ]
+ };
+ function roleCounts(entries){
+  const counts=Object.fromEntries(ROLE_KEYS.map(key=>[key,0]));
+  for(const entry of entries){const key=entry.role?.key||entry.role;counts[ROLE_KEYS.includes(key)?key:'unresolved']++;}
+  return {...counts,total:entries.length};
+ }
+ function illustration(template='undergraduate'){
+  const map=empty(template);
+  return {kind:'illustrative-program-structure',readOnly:true,template,sections:map.sections.map((section,index)=>{
+   const example=EXAMPLES[template][index],patterns=example.patterns.map(([label,role])=>({label,role}));
+   return {id:'example-'+(index+1),title:section.title,description:section.description,patterns,rule:example.rule,question:example.question,roleCounts:roleCounts(patterns)};
+  })};
+ }
  function exact(value,keys,label){if(!object(value)||Object.keys(value).length!==keys.length||keys.some(key=>!own(value,key)))throw Error('Incomplete or unexpected '+label+' fields.');}
  function text(value,max,label,required=false){if(typeof value!=='string'||value.length>max||required&&!value.trim())throw Error('Enter a valid '+label+(required?' that is not blank.':'.'));return value;}
  function empty(template='undergraduate'){
@@ -161,12 +202,12 @@
    else if(renamed||!catalogByCode.has(normalizedCode(course.code)))role.basis='unresolved';
    return {id:course.id,key,kind:course.kind||'Course',code:course.code||'',title:course.title||'',label:course.code||course.title||'Untitled entry',credits:course.credits??null,level:course.level||'Unknown',placement:course.placement||'Unplaced',selected:course.placement!=='Not selected',sectionId:assignments.get(key)||'',role,catalog,ruleIds:courseRules.map(rule=>rule.id),duplicate:(codeCounts.get(normalizedCode(course.code))||0)>1};
   });
-  const sections=map.sections.map(section=>({...section,entries:entries.filter(entry=>entry.sectionId===section.id),rules:rules.filter(rule=>rule.memberIds.some(id=>entries.some(entry=>entry.id===id&&entry.sectionId===section.id)))}));
+  const sections=map.sections.map(section=>{const assigned=entries.filter(entry=>entry.sectionId===section.id);return {...section,entries:assigned,roleCounts:roleCounts(assigned),rules:rules.filter(rule=>rule.memberIds.some(id=>assigned.some(entry=>entry.id===id)))};});
   const unassigned=entries.filter(entry=>!entry.sectionId);
   for(const rule of rules)rule.spansSections=new Set(rule.memberIds.map(id=>entries.find(entry=>entry.id===id)?.sectionId||'')).size>1;
   const catalogIssues=unique([...(project.sourceBasis?.unresolved||[]).map(issueText),...(source.profile?.issues||[]).map(issueText)].filter(Boolean));
   return {hasDegree:!!degree,map,template,templateIsSuggested:!project.programMap,sections,entries,unassigned,rules,catalogIssues,sourceMatched:!!source.profile,sourceReason:source.reason,catalog:source.profile?{id:source.profile.id,name:source.profile.name,url:source.profile.catalog,roleBasis:source.profile.roleBasis,edition:project.catalogEdition}:null,
-   summary:{entryCount:entries.length,namedCourseCount:entries.filter(entry=>entry.kind==='Course').length,creditBlockCount:entries.filter(entry=>entry.kind==='Credit block').length,assignedCount:entries.length-unassigned.length,unassignedCount:unassigned.length,selectedCount:entries.filter(entry=>entry.selected).length,unselectedCount:entries.filter(entry=>!entry.selected).length,uniqueNamedCodes:codeCounts.size,degreeMinimum:degree?.totalMin??null,unresolvedRoleCount:entries.filter(entry=>entry.role.key==='unresolved').length}};
+   summary:{entryCount:entries.length,namedCourseCount:entries.filter(entry=>entry.kind==='Course').length,creditBlockCount:entries.filter(entry=>entry.kind==='Credit block').length,assignedCount:entries.length-unassigned.length,unassignedCount:unassigned.length,selectedCount:entries.filter(entry=>entry.selected).length,unselectedCount:entries.filter(entry=>!entry.selected).length,uniqueNamedCodes:codeCounts.size,degreeMinimum:degree?.totalMin??null,unresolvedRoleCount:entries.filter(entry=>entry.role.key==='unresolved').length,roleCounts:roleCounts(entries)}};
  }
  function toText(project={},options={}){
   const data=view(project,options),lines=['Program map — working draft',project.programName||project.degree?.program||'Program name not entered',''];
@@ -185,5 +226,5 @@
   if(!data.sourceMatched)lines.push('',data.sourceReason);
   return lines.join('\n');
  }
- return {VERSION,MAX_SECTIONS,MAX_ASSIGNMENTS,empty,validate,courseKey,templateFor,assign,renameSection,addSection,removeSection,view,toText};
+ return {VERSION,MAX_SECTIONS,MAX_ASSIGNMENTS,empty,validate,courseKey,templateFor,assign,renameSection,addSection,removeSection,view,toText,roleCounts,illustration};
 });

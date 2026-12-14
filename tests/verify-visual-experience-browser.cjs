@@ -121,6 +121,19 @@ async function run(){
   return {width:innerWidth,chart:box(chart),tiles};
  });}
  async function noOverflow(label){const dims=await browser(()=>({content:document.documentElement.scrollWidth,viewport:innerWidth}));assert(dims.content<=dims.viewport+2,label+' has no whole-page horizontal overflow: '+JSON.stringify(dims));}
+ async function boundedRoster(label,keyboard=false){
+  const info=await browser(()=>{const region=document.getElementById('av-organization-roster'),hint=document.getElementById('av-org-roster-hint'),tiles=[...region.querySelectorAll('.av-org-tile')];return {count:tiles.length,height:region.getBoundingClientRect().height,clientHeight:region.clientHeight,scrollHeight:region.scrollHeight,overflow:getComputedStyle(region).overflowY,role:region.getAttribute('role'),tabIndex:region.tabIndex,describedBy:region.getAttribute('aria-describedby'),hint:hint?.textContent||'',lastId:tiles.at(-1)?.dataset.avNode};});
+  assert(info.count>6,label+' exercises a complete large roster');assert(info.height<=450&&info.scrollHeight>info.clientHeight,label+' stays bounded while retaining the complete roster');assert.equal(info.overflow,'auto');assert.equal(info.role,'region');assert.equal(info.tabIndex,0);assert.equal(info.describedBy,'av-org-roster-hint');assert(info.hint.includes(String(info.count))&&/scroll vertically/i.test(info.hint),'The scroll cue states the complete roster count and direction');
+  if(keyboard){
+   await reveal('#av-organization-roster');await browser(()=>document.querySelector('#av-organization-roster .av-org-tile').focus());
+   for(let i=1;i<info.count;i++){await cmd('Input.dispatchKeyEvent',{type:'keyDown',key:'Tab',code:'Tab',windowsVirtualKeyCode:9,nativeVirtualKeyCode:9});await cmd('Input.dispatchKeyEvent',{type:'keyUp',key:'Tab',code:'Tab',windowsVirtualKeyCode:9,nativeVirtualKeyCode:9});}
+   await stable();const focus=await browser(()=>{const region=document.getElementById('av-organization-roster'),r=region.getBoundingClientRect(),node=document.activeElement,b=node.getBoundingClientRect();return {id:node.dataset.avNode,scrollTop:region.scrollTop,visible:b.top>=r.top-1&&b.bottom<=r.bottom+1};});
+   assert.equal(focus.id,info.lastId,'Native Tab navigation reaches the final roster tile');assert(focus.scrollTop>0&&focus.visible,'Native keyboard focus scrolls the last tile fully into view');info.lastTileFocus=focus;
+   await screenshot('collaborate-roster-last-tile-mobile.png','#av-organization-roster');
+   await browser(()=>{const region=document.getElementById('av-organization-roster');region.scrollTop=0;region.focus();});await stable();
+  }
+  return info;
+ }
  const essential=p=>({id:p.id,programId:p.programId,concentrationId:p.concentrationId,catalogEdition:p.catalogEdition,degree:p.degree,baseline:p.baseline,sourceBasis:p.sourceBasis,sourceSnapshot:p.sourceSnapshot});
 
  // Inspect default choices before any compatibility helper opens optional tools.
@@ -149,7 +162,7 @@ async function run(){
    if(headingStyle)assert.deepEqual(state.headingStyle,headingStyle,'Primary headings share typography at '+width+'px');else headingStyle=state.headingStyle;
    if(view!=='home')assert(state.title.startsWith(label+' |'),'The document title agrees with the current view');
    assert(state.details.every(d=>d.exists&&d.open===false),'Optional choices start closed in '+label+': '+JSON.stringify(state.details));
-   assert.deepEqual(state.release,{data:'20261214-project-footer-5',meta:'20261214-project-footer-5',text:'Interface updated December 14, 2026'},'The visible release and document metadata agree');
+   assert.deepEqual(state.release,{data:'20261214-collaborate-divisions-6',meta:'20261214-collaborate-divisions-6',text:'Interface updated December 14, 2026'},'The visible release and document metadata agree');
    const projectView=view==='plan'||view==='reviewers';
    assert.deepEqual(state.projectPanel,{count:1,visible:projectView,view:view==='reviewers'?'hub-reviewers':'hub-plan',footer:view==='reviewers'?'review-project-footer':'design-project-footer',last:true,afterContent:projectView?true:null},'One set of project controls follows the content at the bottom of Design or Review');
    assert.equal(state.notice,'');assert.equal(state.options,false);assert.equal(state.exportVisible,projectView,'The complete project download is directly available at the bottom of Design and Review');
@@ -436,49 +449,60 @@ async function run(){
  await main('home');await click('#homeConnectionRequirements');await until(()=>visible('hub-program'),'homepage published requirements action');
  assert.deepEqual(essential(await project()),protectedProject,'Homepage requirement preview preserves the project');
 
- // Every one of the eight displayed area columns remains discoverable on a phone.
- stage('Discoverable mobile matrix scrolling, complete labels and exact pair selection');
- await main('collaboration');await viewport(390,844,true);await reveal('#av-matrix-scroll');await stable();
+ // Every organizational group remains available, including groups without course evidence.
+ stage('Complete organizational matrix with mobile scrolling and exact pair selection');
+ await main('collaboration');await set('av-connection-campus','Main + North Campus','change');await set('av-connection-college','','change');
+ await viewport(390,844,true);observations.boundedCollegeRoster=await boundedRoster('The complete college roster',true);await screenshot('collaborate-colleges-bounded-mobile.png','#av-connections-panel');await reveal('#av-matrix-scroll');await stable();
  const beforeMatrix=await project();
  await until(()=>browser(()=>{const region=document.getElementById('av-matrix-scroll'),hint=document.getElementById('av-matrix-scroll-hint');return region&&region.scrollWidth>region.clientWidth&&hint?.checkVisibility({checkVisibilityCSS:true,checkOpacity:true});}),'the overflowing matrix exposes a visible horizontal-scroll cue');
  const matrixBefore=await browser(()=>{
   const region=document.getElementById('av-matrix-scroll'),table=region.querySelector('table'),box=n=>{const r=n.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height};};
-  const columns=[...table.querySelectorAll('thead th[data-av-column]')].map(th=>({area:th.dataset.avColumn,index:th.dataset.avIndex,label:th.getAttribute('aria-label')}));
-  const rows=[...table.querySelectorAll('tbody tr')].map(tr=>({label:tr.querySelector('th').getAttribute('aria-label'),title:tr.querySelector('th').title,position:getComputedStyle(tr.querySelector('th')).position,cells:[...tr.querySelectorAll('td')].map(td=>{const b=td.querySelector('.av-heat-cell');return b?{first:b.dataset.avFirst,second:b.dataset.avSecond,label:b.getAttribute('aria-label')}:null;})}));
-  const last=table.querySelector('tbody tr:first-child td:last-child .av-heat-cell');
-  return {region:box(region),scrollLeft:region.scrollLeft,scrollWidth:region.scrollWidth,clientWidth:region.clientWidth,columns,rows,key:document.querySelector('.av-matrix-key')?.textContent||'',hint:document.getElementById('av-matrix-scroll-hint').textContent,target:{first:last.dataset.avFirst,second:last.dataset.avSecond,count:Number(last.dataset.avCount)},lastCell:box(last)};
+  const H=window.AtlasProgramHierarchy.build(window.AtlasProgramDirectory),tree=window.AtlasOrganization.build(H.parents,window.AtlasOrganizationData);
+  const tiles=[...document.querySelectorAll('#av-connections-panel .av-org-tile')];
+  const columns=[...table.querySelectorAll('thead th[data-av-column]')].map(th=>({id:th.dataset.avColumn,name:th.dataset.avLabel,index:th.dataset.avIndex,label:th.getAttribute('aria-label')}));
+  const rows=[...table.querySelectorAll('tbody tr')].map(tr=>({label:tr.querySelector('th').getAttribute('aria-label'),title:tr.querySelector('th').title,position:getComputedStyle(tr.querySelector('th')).position,cells:[...tr.querySelectorAll('td')].map(td=>{const b=td.querySelector('.av-heat-cell');return b?{first:b.dataset.avFirst,second:b.dataset.avSecond,label:b.getAttribute('aria-label'),disabled:b.disabled,count:b.dataset.avCount}:null;})}));
+  const candidates=[...table.querySelectorAll('tbody tr')].flatMap((tr,row)=>[...tr.querySelectorAll('td')].map((td,col)=>({node:td.querySelector('.av-heat-cell:not(:disabled)'),row,col}))).filter(item=>item.node).sort((a,b)=>b.col-a.col||a.row-b.row),last=candidates[0];
+  if(!last)throw Error('No selectable matrix comparison');
+  const selector='#av-matrix-scroll tbody tr:nth-child('+(last.row+1)+') td:nth-of-type('+(last.col+1)+') .av-heat-cell';
+  return {region:box(region),scrollLeft:region.scrollLeft,scrollWidth:region.scrollWidth,clientWidth:region.clientWidth,columns,rows,rosterIds:tiles.map(tile=>tile.dataset.avNode),rosterPrograms:tiles.flatMap(tile=>tree.get(tile.dataset.avNode).rows.map(row=>row.id)).sort(),expectedPrograms:H.parents.filter(row=>row.campus==='Main + North Campus').map(row=>row.id).sort(),key:document.querySelector('.av-matrix-key')?.textContent||'',hint:document.getElementById('av-matrix-scroll-hint').textContent,target:{first:last.node.dataset.avFirst,second:last.node.dataset.avSecond,count:Number(last.node.dataset.avCount),selector,row:last.row},lastCell:box(last.node)};
  });
- observations.matrix35Colors=await browser(()=>[...document.querySelectorAll('#av-matrix-scroll .av-heat-cell[data-av-count="35"]')].map(n=>({first:n.dataset.avFirst,second:n.dataset.avSecond,color:getComputedStyle(n).color,backgroundColor:getComputedStyle(n).backgroundColor,heat:getComputedStyle(n).getPropertyValue('--heat')})));
  observations.matrixMobile={before:matrixBefore};
- await screenshot('home-matrix-mobile.png','#av-connections-panel');
- assert.equal(matrixBefore.columns.length,8,'All eight academic areas have a column header');
- assert.equal(matrixBefore.rows.length,8,'All eight academic areas retain their row labels');
+ await screenshot('collaborate-colleges-mobile.png','#av-connections-panel');
+ assert(matrixBefore.columns.length>8,'The college matrix is not silently truncated to eight groups');
+ assert.deepEqual(matrixBefore.columns.map(column=>column.id).sort(),matrixBefore.rosterIds.slice().sort(),'Every browsable college or recorded affiliation has a matrix column');
+ assert.equal(matrixBefore.rows.length,matrixBefore.columns.length,'Each comparison group also has its row label');
+ assert.deepEqual(matrixBefore.rosterPrograms,matrixBefore.expectedPrograms,'The complete college roster partitions every recorded parent offering exactly once');
  assert(/scroll.*horizontally/i.test(matrixBefore.hint),'The phone cue states how to reach the hidden columns');
  for(const [i,column] of matrixBefore.columns.entries()){
-  assert.equal(column.index,String(i+1),'Each numeric column retains its corresponding area index');
-  assert.equal(column.label,(i+1)+'. '+column.area,'The column exposes its full academic-area name');
-  assert(matrixBefore.key.includes(column.area),'The numbered legend includes '+column.area);
-  assert.equal(matrixBefore.rows[i].label,column.label,'Row and column numbering identify the same full academic area');
-  assert.equal(matrixBefore.rows[i].title,column.area,'The row retains the full affiliation label');
+  assert.equal(column.index,String(i+1),'Each numeric column retains its corresponding index');
+  assert.equal(column.label,(i+1)+'. '+column.name,'The column exposes its full name separately from the stable node identity');
+  assert(matrixBefore.key.includes(column.name),'The numbered legend includes '+column.name);
+  assert.equal(matrixBefore.rows[i].label,column.label,'Row and column numbering identify the same group');
+  assert.equal(matrixBefore.rows[i].title,column.name,'The row retains its full affiliation label');
   assert.equal(matrixBefore.rows[i].position,'sticky','Row labels remain anchored while columns scroll');
-  for(const [j,cell] of matrixBefore.rows[i].cells.entries())if(cell){assert.equal(cell.first,column.area);assert.equal(cell.second,matrixBefore.columns[j].area);assert(cell.label.includes(cell.first)&&cell.label.includes(cell.second),'A matrix cell exposes both complete area labels');}
+  for(const [j,cell] of matrixBefore.rows[i].cells.entries())if(cell){
+   assert.equal(cell.first,column.id);assert.equal(cell.second,matrixBefore.columns[j].id);
+   assert(cell.label.includes(column.name)&&cell.label.includes(matrixBefore.columns[j].name),'A matrix cell exposes both complete group names');
+   if(cell.disabled)assert.equal(cell.count,undefined,'Absent reference evidence is not presented as zero shared courses');
+  }
  }
- assert(matrixBefore.lastCell.right>matrixBefore.region.right,'The final column initially lies beyond the phone viewport');
+ assert(matrixBefore.lastCell.right>matrixBefore.region.right,'The final selectable column initially lies beyond the phone viewport');
  const wheel=await browser(()=>{const r=document.getElementById('av-matrix-scroll').getBoundingClientRect();return {x:r.right-20,y:Math.max(1,Math.min(innerHeight-2,r.top+Math.min(100,r.height/2)))};});
  observations.lastAction={type:'native horizontal wheel',selector:'#av-matrix-scroll'};
- await cmd('Input.dispatchMouseEvent',{type:'mouseWheel',x:wheel.x,y:wheel.y,deltaX:1200,deltaY:0});
- await until(()=>browser(()=>{const region=document.getElementById('av-matrix-scroll'),cell=region.querySelector('tbody tr:first-child td:last-child .av-heat-cell'),r=region.getBoundingClientRect(),c=cell.getBoundingClientRect();return region.scrollLeft>0&&c.right<=r.right+1&&c.left>=r.left;}),'native horizontal scrolling reveals the last matrix column');
- observations.matrixMobile.after=await browser(()=>{const region=document.getElementById('av-matrix-scroll'),r=region.getBoundingClientRect(),row=region.querySelector('tbody tr:first-child th').getBoundingClientRect(),cell=region.querySelector('tbody tr:first-child td:last-child .av-heat-cell').getBoundingClientRect();return {scrollLeft:region.scrollLeft,region:{left:r.left,right:r.right},row:{left:row.left,right:row.right},lastCell:{left:cell.left,right:cell.right}};});
+ await cmd('Input.dispatchMouseEvent',{type:'mouseWheel',x:wheel.x,y:wheel.y,deltaX:Math.ceil(matrixBefore.lastCell.right-matrixBefore.region.right+8),deltaY:0});
+ await until(()=>browser(selector=>{const region=document.getElementById('av-matrix-scroll'),cell=document.querySelector(selector),r=region.getBoundingClientRect(),c=cell.getBoundingClientRect();return region.scrollLeft>0&&c.right<=r.right+1&&c.left>=r.left;},matrixBefore.target.selector),'native horizontal scrolling reveals the final selectable matrix column');
+ observations.matrixMobile.after=await browser(target=>{const region=document.getElementById('av-matrix-scroll'),r=region.getBoundingClientRect(),row=region.querySelectorAll('tbody tr')[target.row].querySelector('th').getBoundingClientRect(),cell=document.querySelector(target.selector).getBoundingClientRect();return {scrollLeft:region.scrollLeft,region:{left:r.left,right:r.right},row:{left:row.left,right:row.right},lastCell:{left:cell.left,right:cell.right}};},matrixBefore.target);
  const scrolled=observations.matrixMobile.after;
  assert(scrolled.row.left>=scrolled.region.left-1&&scrolled.row.left<=scrolled.region.left+8,'The row label remains visible after scrolling');
- assert(scrolled.lastCell.left>=scrolled.row.right-1,'The final column is not obscured by the anchored row label');
- await screenshot('home-matrix-mobile-scrolled.png','#av-connections-panel');await noOverflow('Scrolled phone matrix');
- await click('#av-matrix-scroll tbody tr:first-child td:last-child .av-heat-cell',true);
- await until(()=>browser(target=>document.getElementById('av-first-area').value===target.first&&document.getElementById('av-second-area').value===target.second&&Number(document.querySelector('#av-connections-panel .av-pair-metric strong').textContent)===target.count,matrixBefore.target),'keyboard activation of the final column selects the exact area pair and count');
+ assert(scrolled.lastCell.left>=scrolled.row.right-1,'The selected column is not obscured by the anchored row label');
+ await screenshot('collaborate-colleges-mobile-scrolled.png','#av-connections-panel');await noOverflow('Scrolled phone matrix');
+ await click(matrixBefore.target.selector,true);
+ await until(()=>browser(target=>document.getElementById('av-first-area').value===target.first&&document.getElementById('av-second-area').value===target.second&&Number(document.querySelector('#av-connections-panel .av-pair-metric strong').textContent)===target.count,matrixBefore.target),'keyboard activation selects the exact group pair and count');
+ assert.equal(await browser(()=>document.activeElement.id),'av-pair-title','Matrix activation focuses the visible comparison heading');
  assert.deepEqual(await project(),beforeMatrix,'Matrix scrolling and pair selection preserve the complete authored project');
  assert.equal(await evaluate('performance.timeOrigin'),epoch,'Matrix exploration retains the same native document');
  await viewport(1280,900);
- stage('Restored Home history and within-college matrix');
+ stage('Restored Home history and organizational division navigation');
  await main('home');assert(await visible('av-trend-panel'),'History is visible without opening Home details');
  assert.equal(await browser(()=>document.getElementById('av-trend-panel').parentElement.lastElementChild.id),'av-trend-panel','History is the final Home visual');
  assert.equal(await browser(()=>document.querySelector('#av-trend-panel .av-trend-stat strong').textContent),'598','University-wide current inventory count');
@@ -489,30 +513,81 @@ async function run(){
  await viewport(390,844,true);await screenshot('home-college-history-mobile.png','#av-trend-panel');await noOverflow('College history on phone');await viewport(1280,900);
  await set('av-history-scope','university','change');
  await main('collaboration');assert(await visible('av-connections-panel'),'Connections are visible on Collaborate');
- assert(await browser(()=>!!(document.getElementById('av-connections-panel').compareDocumentPosition(document.getElementById('programConnections'))&Node.DOCUMENT_POSITION_FOLLOWING)),'Matrix precedes the universal program and unit explorer');
+ assert(await browser(()=>!!(document.getElementById('av-connections-panel').compareDocumentPosition(document.getElementById('programConnections'))&Node.DOCUMENT_POSITION_FOLLOWING)),'Organizational navigation precedes the universal program and unit explorer');
  await set('av-connection-college','College of Arts & Sciences','change');
- assert(await browser(()=>document.querySelectorAll('#av-matrix-scroll .av-heat-cell').length>0&&[...document.querySelectorAll('#av-first-area option')].some(n=>n.value==='Geography & Environmental Studies')),'Within-college matrix exposes real recorded departments');
- await screenshot('collaborate-within-college-desktop.png','#av-connections-panel');
- await viewport(390,844,true);await screenshot('collaborate-within-college-mobile.png','#av-connections-panel');await noOverflow('Within-college matrix on phone');await viewport(1280,900);
- // Required and optional evidence is a real filter on the shared course sets.
- await set('av-first-area','Biology','change');await set('av-second-area','Mathematics & Statistics','change');
+ const orgTiles=()=>browser(()=>{const H=window.AtlasProgramHierarchy.build(window.AtlasProgramDirectory),tree=window.AtlasOrganization.build(H.parents,window.AtlasOrganizationData);return [...document.querySelectorAll('#av-connections-panel .av-org-tile')].map(tile=>{const node=tree.get(tile.dataset.avNode);return {id:node.id,type:tile.dataset.avType,label:node.label,unit:node.unit,program:node.record?.id||'',rows:node.rows.map(row=>row.id),hasReferences:node.rows.some(row=>(window.AtlasProgramConnections.analysis.profile(row.id,{includeGeneralEducation:false})?.courses.size||0)>0)};});});
+ const orgSelector=(id,breadcrumb=false)=>browser((key,crumb)=>crumb?'#av-organization-breadcrumb [data-av-action="connection-node"][data-av-value="'+CSS.escape(key)+'"]':'#av-connections-panel .av-org-tile[data-av-node="'+CSS.escape(key)+'"]',id,breadcrumb);
+ const artScope=await browser(()=>{const H=window.AtlasProgramHierarchy.build(window.AtlasProgramDirectory),tree=window.AtlasOrganization.build(H.parents,window.AtlasOrganizationData),college=tree.find({campus:'Main + North Campus',college:'College of Arts & Sciences'}),expected=H.parents.filter(row=>row.campus==='Main + North Campus'&&row.unit==='College of Arts & Sciences');return {id:college.id,programs:expected.map(row=>row.id).sort(),units:[...new Set(expected.map(row=>(row.department||'').trim()||'Unit not recorded'))].sort()};});
+ const divisions=await orgTiles();
+ assert.deepEqual(divisions.filter(node=>node.type==='division').map(node=>node.label).sort(),['Humanities','Natural Sciences','Social Sciences'],'Arts & Sciences opens its three published divisions');
+ assert.deepEqual(divisions.flatMap(node=>node.rows).sort(),artScope.programs,'Confirmed and unresolved division groups retain every A&S parent offering exactly once');
+ assert(divisions.every(node=>node.type==='division'||node.type==='unassigned'),'The college does not silently skip the division level');
+ assert(await browser(()=>{const roster=document.getElementById('av-organization-roster');return !roster.classList.contains('av-org-scroll')&&roster.querySelectorAll('.av-org-tile').length===3&&roster.scrollHeight<=roster.clientHeight+1;}),'All three division tiles remain fully displayed without a nested roster scroller');
+ await screenshot('collaborate-divisions-desktop.png','#av-connections-panel');
+ await viewport(390,844,true);await screenshot('collaborate-divisions-mobile.png','#av-connections-panel');await noOverflow('A&S divisions on phone');await viewport(1280,900);
+ const allUnitTiles=[];
+ for(const division of divisions){
+  await click(await orgSelector(division.id),true);await stable();
+  assert.equal(await browser(()=>document.activeElement.id),'av-organization-title','Drilling into an organization focuses its heading');
+  assert((await text('#av-organization-breadcrumb')).includes(division.label),'The breadcrumb identifies the selected division or unresolved group');
+  const units=await orgTiles();assert(units.every(node=>node.type==='unit'),'Every recorded unit remains available beneath '+division.label);allUnitTiles.push(...units);
+  assert.deepEqual(units.flatMap(node=>node.rows).sort(),division.rows.slice().sort(),'The complete unit roster retains every parent offering in '+division.label);
+  await click(await orgSelector(artScope.id,true),true);await stable();
+ }
+ assert.deepEqual(allUnitTiles.map(node=>node.unit).sort(),artScope.units,'All recorded A&S units are available, including beyond the initial eight and without course-reference evidence');
+ assert.equal(new Set(allUnitTiles.map(node=>node.id)).size,allUnitTiles.length,'A unit does not appear in multiple divisions');
+ observations.organization={divisions:divisions.map(node=>({label:node.label,type:node.type,programs:node.rows.length})),units:allUnitTiles.length,unitsWithoutReferences:allUnitTiles.filter(node=>!node.hasReferences).map(node=>node.label)};
+ const social=divisions.find(node=>node.label==='Social Sciences'),natural=divisions.find(node=>node.label==='Natural Sciences');
+ await click(await orgSelector(social.id),true);
+ await click('[data-av-action="connection-scope"][data-av-value="across"]',true);await stable();
+ const acrossDivision=await browser(()=>({columns:[...document.querySelectorAll('#av-matrix-scroll thead th[data-av-column]')].map(node=>node.dataset.avColumn),pair:[document.getElementById('av-first-area')?.value,document.getElementById('av-second-area')?.value],scope:document.querySelector('#av-connections-panel section[data-av-node]')?.dataset.avScope}));
+ assert.equal(acrossDivision.scope,'across');
+ assert.deepEqual(acrossDivision.columns.slice().sort(),divisions.map(node=>node.id).sort(),'Across divisions retains the full college comparison');
+ assert(acrossDivision.pair.includes(social.id),'The selected division remains one side of the cross-division comparison');
+ await screenshot('collaborate-across-divisions-desktop.png','#av-connections-panel');
+ await viewport(390,844,true);await screenshot('collaborate-across-divisions-mobile.png','#av-connections-panel');await noOverflow('Across divisions on phone');await viewport(1280,900);
+ await click(await orgSelector(artScope.id,true),true);await click(await orgSelector(natural.id),true);
+ await click('[data-av-action="connection-scope"][data-av-value="within"]',true);await stable();
+ const naturalUnits=await orgTiles(),biology=naturalUnits.find(node=>node.label==='Biology'),mathematics=naturalUnits.find(node=>node.label==='Mathematics & Statistics');
+ assert(biology&&mathematics,'The documented Natural Sciences grouping exposes Biology and Mathematics & Statistics');
+ const pairSelector=await browser((left,right)=>'#av-matrix-scroll .av-heat-cell[data-av-first="'+CSS.escape(left)+'"][data-av-second="'+CSS.escape(right)+'"]',biology.id,mathematics.id);
+ await click(pairSelector,true);
+ // Derive source sets independently of the organizational evidence aggregator.
  const matrixEvidence=()=>browser(()=>{
-  const M=window.AtlasVisualModel,H=window.AtlasProgramHierarchy.build(window.AtlasProgramDirectory),projection=window.AtlasVisualCourseReferences;
-  const groups=M.connectionEvidenceAreas(H.parents,projection,window.AtlasProgramConnections.analysis,{campus:document.getElementById('av-connection-campus').value,college:document.getElementById('av-connection-college').value,includeGeneralEducation:document.getElementById('av-connection-gened').checked});
-  const a=groups.find(group=>group.key===document.getElementById('av-first-area').value),b=groups.find(group=>group.key===document.getElementById('av-second-area').value),measure=document.getElementById('av-connection-measure').value;
-  return {expected:M.sharedRoleCodes(a,b,measure).length,shown:Number(document.querySelector('#av-connections-panel .av-pair-metric strong').textContent),codes:[...document.querySelectorAll('#av-shared-code option')].map(option=>projection.codes[Number(option.value)]),roles:[...document.querySelectorAll('#av-connections-panel .av-reference-lists small')].map(node=>node.textContent)};
+  const M=window.AtlasVisualModel,H=window.AtlasProgramHierarchy.build(window.AtlasProgramDirectory),tree=window.AtlasOrganization.build(H.parents,window.AtlasOrganizationData),projection=window.AtlasVisualCourseReferences,analysis=window.AtlasProgramConnections.analysis,includeGeneralEducation=document.getElementById('av-connection-gened').checked;
+  const codeIndex=new Map(projection.codes.map((code,index)=>[code,index]));
+  function group(id){const node=tree.get(id),codes=new Map();for(const r of node.rows){const profile=analysis.profile(r.id,{includeGeneralEducation});for(const course of profile?.courses.values()||[]){const index=codeIndex.get(course.code);if(index===undefined)continue;if(!codes.has(index))codes.set(index,[]);codes.get(index).push({r,course,concentrationOnly:Boolean(course.concentrationDependent),required:Boolean(course.requiredInScope)});}}return {key:id,codes};}
+  const a=group(document.getElementById('av-first-area').value),b=group(document.getElementById('av-second-area').value),measure=document.getElementById('av-connection-measure').value;
+  const shared=[...a.codes.keys()].filter(index=>b.codes.has(index)&&(measure==='all'||M.connectionRole(a,b,index)===measure)),current=document.getElementById('av-shared-code')?.value;
+  return {expected:shared.length,expectedCodes:shared.map(index=>projection.codes[index]).sort(),shown:Number(document.querySelector('#av-connections-panel .av-pair-metric strong').textContent),codes:[...document.querySelectorAll('#av-shared-code option')].map(option=>projection.codes[Number(option.value)]).sort(),roles:[...document.querySelectorAll('#av-connections-panel .av-reference-lists small')].map(node=>node.textContent),sourcePrograms:[...document.querySelectorAll('#av-connections-panel .av-reference-lists>div')].map(column=>[...column.querySelectorAll('a')].map(link=>new URL(link.href).searchParams.get('program')).sort()),expectedPrograms:current===undefined?[]:[a,b].map(side=>(side.codes.get(Number(current))||[]).map(ref=>ref.r.id).sort())};
  });
- await set('av-connection-measure','all','change');const allReferenceEvidence=await matrixEvidence();assert.equal(allReferenceEvidence.shown,allReferenceEvidence.expected);assert(allReferenceEvidence.shown>0,'The Biology/Mathematics fixture has actual shared references');
- await set('av-connection-measure','required','change');const requiredEvidence=await matrixEvidence();assert.equal(requiredEvidence.shown,requiredEvidence.expected,'Required-only counts follow the common supported role profiles');assert(requiredEvidence.shown>0&&requiredEvidence.shown<=allReferenceEvidence.shown,'Required evidence is a nonempty subset of captured overlap');assert(requiredEvidence.roles.some(role=>role.startsWith('Required')),'Displayed course evidence labels the program-specific required role');
- for(const measure of ['requiredOptional','optional','concentration','unresolved']){await set('av-connection-measure',measure,'change');const filtered=await matrixEvidence();assert.equal(filtered.shown,filtered.expected,'The '+measure+' filter shows its own evidence count');}
+ await set('av-connection-measure','all','change');const allReferenceEvidence=await matrixEvidence();assert.equal(allReferenceEvidence.shown,allReferenceEvidence.expected);assert.deepEqual(allReferenceEvidence.codes,allReferenceEvidence.expectedCodes);assert.deepEqual(allReferenceEvidence.sourcePrograms,allReferenceEvidence.expectedPrograms,'Shared courses open their exact contributing source programs');assert(allReferenceEvidence.shown>0,'The Biology/Mathematics fixture has actual shared references');
+ await set('av-connection-measure','required','change');const requiredEvidence=await matrixEvidence();assert.equal(requiredEvidence.shown,requiredEvidence.expected,'Required-only counts follow the common supported role profiles');assert.deepEqual(requiredEvidence.codes,requiredEvidence.expectedCodes);assert(requiredEvidence.shown>0&&requiredEvidence.shown<=allReferenceEvidence.shown,'Required evidence is a nonempty subset of captured overlap');assert(requiredEvidence.roles.some(role=>role.startsWith('Required')),'Displayed course evidence labels the program-specific required role');
+ for(const measure of ['requiredOptional','optional','concentration','unresolved']){await set('av-connection-measure',measure,'change');const filtered=await matrixEvidence();assert.equal(filtered.shown,filtered.expected,'The '+measure+' filter shows its own evidence count');assert.deepEqual(filtered.codes,filtered.expectedCodes,'The '+measure+' filter retains exactly its supported course codes');}
  await set('av-connection-measure','all','change');
  await browser(()=>{const control=document.getElementById('av-connection-gened');control.checked=true;control.dispatchEvent(new Event('change',{bubbles:true}));});const withGeneralEducation=await matrixEvidence();assert.equal(withGeneralEducation.shown,withGeneralEducation.expected);assert(withGeneralEducation.shown>=allReferenceEvidence.shown,'Explicit General Education inclusion does not remove existing references');
  await browser(()=>{const control=document.getElementById('av-connection-gened');control.checked=false;control.dispatchEvent(new Event('change',{bubbles:true}));});
+ await screenshot('collaborate-within-division-desktop.png','#av-connections-panel');
+ await viewport(390,844,true);await screenshot('collaborate-within-division-mobile.png','#av-connections-panel');await noOverflow('Within-division matrix on phone');await viewport(1280,900);
+ await click(await orgSelector(biology.id),true);await stable();const biologyPrograms=await orgTiles();
+ assert(biologyPrograms.length>0&&biologyPrograms.every(node=>node.type==='program'),'Selecting a unit reveals its individual parent programs');
+ assert.deepEqual(biologyPrograms.map(node=>node.program).sort(),biology.rows.slice().sort(),'The unit shows all of its parent offerings without repeating concentrations');
+ assert.deepEqual(await project(),beforeMatrix,'Organization, matrix, and source inspection preserve the complete authored project');
+ await click(await orgSelector(biologyPrograms[0].id),true);await until(()=>browser(id=>document.getElementById('pcProgram').value===id,biologyPrograms[0].program),'A program tile opens the same program in the connection explorer');
+ const afterProgramSelection=await project(),expectedSelection=await browser(()=>({programId:window.AtlasProgramConnections.state.programId,relatedId:window.AtlasProgramConnections.state.selectedId}));
+ assert.equal(expectedSelection.programId,biologyPrograms[0].program,'The explorer keeps the selected program identity');assert.deepEqual(afterProgramSelection.selectedConnection,expectedSelection,'Program navigation records the same selected relationship as the existing explorer');
+ assert.deepEqual(afterProgramSelection,{...beforeMatrix,selectedConnection:expectedSelection},'Program navigation changes only the selected relationship and preserves all authored curriculum and evidence');
+ const fallback=await browser(()=>{const H=window.AtlasProgramHierarchy.build(window.AtlasProgramDirectory),tree=window.AtlasOrganization.build(H.parents,window.AtlasOrganizationData),campus=tree.find({campus:'Main + North Campus'});const college=tree.children(campus.id).find(node=>/College|School/.test(node.label)&&node.label!=='College of Arts & Sciences'&&tree.children(node.id).length>1&&tree.children(node.id).every(unit=>unit.type==='unit'));return {label:college.label,programs:college.rows.map(row=>row.id).sort()};});
+ await set('av-connection-college',fallback.label,'change');const fallbackUnits=await orgTiles();
+ assert(fallbackUnits.every(node=>node.type==='unit'),'A college without documented divisions keeps its actual unit structure');
+ assert.deepEqual(fallbackUnits.flatMap(node=>node.rows).sort(),fallback.programs,'Other colleges also retain their full program coverage');
  await set('av-connection-campus','','change');assert(await browser(()=>document.getElementById('av-connection-campus').value===''),'Cross-campus scope is available');
- await set('av-connection-campus','Main + North Campus','change');
- await set('av-connection-college','','change');assert(await browser(()=>document.querySelectorAll('#av-matrix-scroll thead th[data-av-column]').length===8),'Between-college matrix is restored');
- assert.deepEqual(await project(),beforeMatrix,'History and within-college exploration preserve the complete project');
- for(const [from,selector,view] of [['home','#av-trend-panel a[href*="history"]','history'],['home','#av-path-panel .av-path-list a','program'],['explore','#explore-more a[href="#view=profiles"]','profiles'],['collaboration','#av-connections-panel a.av-link','profiles']]){
+ const campusTiles=await orgTiles();assert(campusTiles.every(node=>node.type==='campus'),'The university level clearly labels campus groupings');
+ assert.deepEqual(campusTiles.map(node=>node.label).sort(),await browser(()=>[...new Set(window.AtlasProgramDirectory.map(row=>row.campus))].sort()),'Every recorded campus remains browsable');
+ await set('av-connection-campus','Main + North Campus','change');await set('av-connection-college','','change');
+ assert.deepEqual(await browser(()=>[...document.querySelectorAll('#av-matrix-scroll thead th[data-av-column]')].map(node=>node.dataset.avColumn).sort()),matrixBefore.columns.map(column=>column.id).sort(),'The complete between-college matrix is restored');
+ assert.deepEqual(await project(),afterProgramSelection,'Later campus and college browsing preserves the selected relationship and the complete project');
+ for(const [from,selector,view] of [['home','#av-trend-panel a[href*="history"]','history'],['home','#av-path-panel .av-path-list a','program'],['explore','#explore-more a[href="#view=profiles"]','profiles'],['collaboration','#av-connections-panel a[href*="unit-profiles.html"]','profiles']]){
   await main(from);await click(selector);await until(()=>visible('hub-'+view),'available supporting link opens '+view);assert.deepEqual(essential(await project()),protectedProject,'Exploring '+view+' preserves authored work');
  }
  assert.equal(await evaluate('performance.timeOrigin'),epoch,'All visual routes remain in one native document');

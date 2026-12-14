@@ -1,5 +1,7 @@
 # Planning summary
 
+For the current native Review page, see [guided proposal preparation](REVIEW_GUIDANCE.md). Approval process and Kuali now appear first, with saved field responses and original examples for each proposal type. The earlier planning-summary workflow described below remains available as supporting material and for compatible saved files.
+
 Planning summary helps faculty prepare a focused discussion about a curricular change. Start by describing the change being considered, why it matters, what needs a decision and the next steps. No saved files or completed Atlas worksheets are required. The summary is a working document for colleagues; official proposals and approvals remain in the established institutional process.
 
 ## Write, review and share

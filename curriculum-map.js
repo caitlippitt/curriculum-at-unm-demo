@@ -1,5 +1,5 @@
 (function(){'use strict';
-const embedded=document.documentElement.dataset.atlasHub==='true',root=embedded?document.getElementById('hub-mapping'):document;
+const embedded=document.documentElement.dataset.atlasHub==='true',root=embedded?document.getElementById('native-mapping'):document;
 if(!root||root.dataset?.atlasMappingBound)return;if(embedded)root.dataset.atlasMappingBound='true';
 const M=window.AtlasCurriculumMap,dynamicId=id=>embedded?'map-'+id:id,$=id=>embedded?(root.querySelector('[id="'+id+'"]')||root.querySelector('[id="'+dynamicId(id)+'"]')):document.getElementById(id);
 let state=M.empty(),projectBinding=null;let cellControls=[],courseHeadings=[],outcomeHeadings=[];

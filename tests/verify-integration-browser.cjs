@@ -74,7 +74,7 @@ async function run(){
  const project=()=>evaluate('window.AtlasProject.get()');
  const visible=id=>browser(key=>{const node=document.getElementById(key);return !!node&&node.checkVisibility({checkVisibilityCSS:true,checkOpacity:true});},id);
  async function reveal(id){
-  return browser(key=>{const node=document.getElementById(key);if(!node)throw Error('Missing control '+key);const ancestors=[];for(let p=node.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')ancestors.unshift(p);for(const d of ancestors)d.open=true;node.scrollIntoView({block:'center'});if(!node.checkVisibility({checkVisibilityCSS:true,checkOpacity:true}))throw Error('Control is not visible: '+key);if(node.disabled)throw Error('Control is disabled: '+key);return true;},id);
+  return browser(key=>{const node=document.getElementById(key);if(!node)throw Error('Missing control '+key);if(node.closest('#degree-workspace')&&!node.closest('#degree-workspace').checkVisibility({checkVisibilityCSS:true,checkOpacity:true})&&window.AtlasDesignWorkspace)window.AtlasDesignWorkspace.show('pathway');const ancestors=[];for(let p=node.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')ancestors.unshift(p);for(const d of ancestors)d.open=true;node.scrollIntoView({block:'center'});if(!node.checkVisibility({checkVisibilityCSS:true,checkOpacity:true}))throw Error('Control is not visible: '+key);if(node.disabled)throw Error('Control is disabled: '+key);return true;},id);
  }
  async function click(id){await reveal(id);return browser(key=>document.getElementById(key).click(),id);}
  async function set(id,value,event='input'){
@@ -96,7 +96,8 @@ async function run(){
  }
  async function route(view,params={}){
   await browser((name,options)=>window.AtlasShell.route(name,options),view,params);
-  await until(()=>visible('hub-'+view),'visible native view '+view);
+  await until(()=>visible('hub-'+(view==='mapping'?'plan':view)),'visible native view '+view);
+  if(view==='mapping')await until(()=>visible('design-outcomes-pane'),'Learning outcomes is part of Design');
  }
  async function saved(){
   await until(()=>evaluate('window.AtlasProject.status().state==="saved"&&!window.AtlasProject.status().dirty'),'project autosaved');
@@ -117,7 +118,7 @@ async function run(){
  await cmd('Page.navigate',{url:origin+'/'});await ready();
  assert(await visible('hub-home'),'The clean canonical entry displays Home');
  assert.equal(await evaluate('location.search'),'','The normal entry needs no cache-busting query');
- assert.equal(await browser(()=>document.getElementById('atlas-release')?.dataset.release),'20261214-connections-2','The rendered interface identifies the expected release');
+ assert.equal(await browser(()=>document.getElementById('atlas-release')?.dataset.release),'20261214-design-review-3','The rendered interface identifies the expected release');
  const fresh=await project();assert.equal(fresh.baseline,null);assert.equal(fresh.programId,'');
  await main('explore');
  assert(await browser(()=>document.getElementById('publicQ')?.closest('#hub-explore')&&document.getElementById('publicQ').checkVisibility({checkVisibilityCSS:true,checkOpacity:true})),'Explore opens the usable program directory directly');
@@ -140,6 +141,10 @@ async function run(){
  const originalBaseline=started.baseline,sourceSnapshot=started.sourceSnapshot,sourceBasis=started.sourceBasis;
  const candidate=started.degree.courses.find(course=>course.kind==='Course'&&course.code);
  assert(candidate,'Catalog conversion retains an editable named course');
+ assert(await visible('program-map'),'A published curriculum starts in Program map');
+ await browser(id=>{const button=document.querySelector('[data-pm-move-course="'+id+'"]');if(!button?.checkVisibility({checkVisibilityCSS:true,checkOpacity:true}))throw Error('The candidate has no visible section action');button.click();},candidate.id);
+ const sectionAssignment=await browser(id=>{const field=document.querySelector('[data-pm-course="'+id+'"]');if(!field?.checkVisibility({checkVisibilityCSS:true,checkOpacity:true}))throw Error('The candidate has no visible program-section control');const value=[...field.options].find(option=>option.value)?.value;if(!value)throw Error('Program template has no section');field.value=value;field.dispatchEvent(new Event('change',{bubbles:true}));return value;},candidate.id);
+ await until(async()=>(await project()).programMap?.assignments.some(item=>item.sectionId===sectionAssignment),'an authored program-section assignment joins the shared project');
  const credit=candidate.credits===4?5:4,draftName='Geography integrated browser draft';
  await set('ap-title','One connected faculty project');await set('degree-program',draftName);
  await set(candidate.id+'-placement','Unplaced','change');await focusedInput(candidate.id+'-credits',credit);
@@ -170,6 +175,16 @@ async function run(){
  const review={change:'Revise the field-course pathway.',rationale:'Make the progression visible.',consultations:'Discuss the shared course with its academic unit.',decisions:'Confirm the proposed credit value.',nextSteps:'Bring the draft to the faculty meeting.'};
  for(const [key,value] of Object.entries(review))await set('review-'+key,value);
  await until(async()=>{const p=await project();return Object.entries(review).every(([key,value])=>p.review[key]===value);},'review notes saved with the curriculum');
+ await set('hub-type','newcourse','change');await until(()=>visible('pg-field-justification'),'new course proposal guidance');
+ const courseJustification='A field inquiry course will give students repeated practice selecting evidence and defending interpretations.';
+ await focusedInput('pg-field-justification',courseJustification);
+ await set('pg-field-course-description','Students collect, interpret, and communicate field evidence through a supervised investigation.');
+ await set('hub-type','programchange','change');await until(()=>visible('pg-field-justification'),'program revision proposal guidance');
+ const programJustification='The proposed methods sequence connects the published foundations with the advanced field requirement.';
+ await focusedInput('pg-field-justification',programJustification);
+ await set('hub-type','newcourse','change');await until(()=>visible('pg-field-course-description'),'the earlier course draft is available again');
+ assert.equal(await browser(()=>document.getElementById('pg-field-justification').value),courseJustification,'Switching proposal types restores the matching draft');
+ assert.equal((await project()).review.proposal.drafts.programchange.fields.justification,programJustification,'The program revision remains a separate saved draft');
  await saved();const fiveViewProject=await project();
  await main('home');
  assert.deepEqual(await project(),fiveViewProject,'Returning Home retains the source, baseline, draft, selected relationship and review notes');
@@ -181,7 +196,7 @@ async function run(){
  await until(()=>browser((url,previous)=>location.href===url&&performance.timeOrigin!==previous&&document.readyState==='complete',sharedEntry,beforeEntryChecks),'the actual shared URL loads a new document');await ready();
  assert.equal(await evaluate('location.href'),sharedEntry);
  assert(await visible('hub-home'),'The previously supplied visual-2 URL opens the current Home');
- assert.equal(await browser(()=>document.getElementById('atlas-release')?.dataset.release),'20261214-connections-2');
+ assert.equal(await browser(()=>document.getElementById('atlas-release')?.dataset.release),'20261214-design-review-3');
  assert.deepEqual(await project(),fiveViewProject,'The actual shared entry retains the complete saved project');
  const beforeCleanReload=await evaluate('performance.timeOrigin');
  const cleanEntry=origin+'/';await cmd('Page.navigate',{url:cleanEntry});
@@ -189,7 +204,7 @@ async function run(){
  assert.equal(await evaluate('location.href'),cleanEntry);
  assert(await visible('hub-home'),'The clean entry resumes through Home');
  assert.equal(await evaluate('location.search'),'');
- assert.equal(await browser(()=>document.getElementById('atlas-release')?.dataset.release),'20261214-connections-2');
+ assert.equal(await browser(()=>document.getElementById('atlas-release')?.dataset.release),'20261214-design-review-3');
  assert.deepEqual(await project(),fiveViewProject,'The clean canonical entry resumes the complete saved project');
  await saved();
  documentEpoch=await evaluate('performance.timeOrigin');
@@ -339,7 +354,7 @@ async function run(){
  await until(()=>evaluate('performance.timeOrigin!=='+JSON.stringify(comparisonEpoch)),'reload after asynchronous file restore');await ready();
  assert.deepEqual(await project(),comparisonProject,'Asynchronous legacy file restore is saved before any later worksheet interaction');
  assert.deepEqual(errors,[],'Browser runtime exceptions');assert.deepEqual(missing,[],'Missing local resources');assert.deepEqual(external,[],'Unexpected page-initiated external requests');
- console.log('INTEGRATED BROWSER PASS: current catalog → editable draft → related program requirements → review → learning evidence → rotation → workbench → evidence → historical comparison; focused numeric input, one document, unchanged source baseline, autosave/reload, real Chrome restart, fresh-profile portable import, map-only backup before baseline replacement, new-program navigation, and legacy comparison identity.');
+ console.log('INTEGRATED BROWSER PASS: current catalog → editable draft → related program requirements → review → learning evidence → rotation → workbench → evidence → historical comparison; authored program sections and independently saved proposal drafts, focused numeric input, one document, unchanged source baseline, autosave/reload, real Chrome restart, fresh-profile portable import, map-only backup before baseline replacement, new-program navigation, and legacy comparison identity.');
 }
 run().catch(error=>{console.error(error);if(runDiagnostics)console.error('Atlas browser diagnostics: '+JSON.stringify(runDiagnostics));if(stderr)console.error('Chromium diagnostics: '+stderr);process.exitCode=1;}).finally(async()=>{
  try{socket?.close();}catch{}if(child&&!child.killed)child.kill('SIGKILL');server.close();await sleep(100);try{fs.rmSync(temp,{recursive:true,force:true});}catch{}

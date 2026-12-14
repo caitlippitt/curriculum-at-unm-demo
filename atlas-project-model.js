@@ -8,15 +8,17 @@
   AtlasRotation:require('./rotation-model.js'),
   AtlasDesign:require('./design-model.js'),
   AtlasEvidence:require('./evidence-model.js'),
-  AtlasProjectReview:require('./project-review-model.js')
+  AtlasProjectReview:require('./project-review-model.js'),
+  AtlasProgramMap:require('./program-map-model.js'),
+  AtlasProposalGuide:require('./proposal-guide-model.js')
  }:root;
  const api=factory(models);
  if(node)module.exports=api;else root.AtlasProjectModel=api;
 })(typeof window==='object'?window:globalThis,function(models){
  'use strict';
- const KIND='atlas-curriculum-project',VERSION=1,CURRENT_EDITION='2026–2027';
+ const KIND='atlas-curriculum-project',VERSION=2,CURRENT_EDITION='2026–2027';
  const MAX_PROJECT=12000000,MAX_SOURCE=1500000,MAX_TEXT=1000000;
- const recordKeys=['degree','baseline','mapping','rotation','workbench','evidence'];
+ const recordKeys=['degree','baseline','mapping','rotation','workbench','evidence','programMap'];
  const reviewKeys=['change','rationale','decisions','consultations','nextSteps'];
  const processKeys=['type','level','gen','term','campus','programLevel'];
  const metadataKeys=['title','programId','concentrationId','programName','unit','campus','catalogEdition','sourceSnapshot','sourceBasis','selectedConnection'];
@@ -56,6 +58,7 @@
   if(key==='degree'||key==='baseline')return model('AtlasDegreeDesign').validate(value);
   if(key==='mapping')return model('AtlasCurriculumMap').validate(value);
   if(key==='rotation')return model('AtlasRotation').validate(value);
+  if(key==='programMap')return model('AtlasProgramMap').validate(value);
   if(typeof value==='string')return text(value,MAX_TEXT,key+' note');
   return model(key==='workbench'?'AtlasDesign':'AtlasEvidence').validateRecord(value);
  }
@@ -63,12 +66,17 @@
   return {
    kind:KIND,version:VERSION,id,title:'',programId:'',concentrationId:'',programName:'',unit:'',campus:'',
    catalogEdition:CURRENT_EDITION,sourceSnapshot:null,sourceBasis:{},selectedConnection:{programId:'',relatedId:''},
-   degree:null,baseline:null,mapping:null,rotation:null,workbench:null,evidence:null,
-   review:{...Object.fromEntries(reviewKeys.map(k=>[k,''])),process:Object.fromEntries(processKeys.map(k=>[k,'']))}
+   degree:null,baseline:null,mapping:null,rotation:null,workbench:null,evidence:null,programMap:null,
+   review:{...Object.fromEntries(reviewKeys.map(k=>[k,''])),process:Object.fromEntries(processKeys.map(k=>[k,''])),proposal:model('AtlasProposalGuide').blank()}
   };
  }
  function validate(raw){
-  if(!object(raw)||raw.kind!==KIND||raw.version!==VERSION)throw Error('Not a supported Atlas curriculum project.');
+  if(!object(raw)||raw.kind!==KIND||![1,VERSION].includes(raw.version))throw Error('Not a supported Atlas curriculum project.');
+  if(raw.version===1){
+   exact(raw,projectKeys.filter(k=>k!=='programMap'),'legacy project');
+   exact(raw.review,[...reviewKeys,'process'],'legacy review');
+   raw={...raw,version:VERSION,programMap:null,review:{...raw.review,proposal:model('AtlasProposalGuide').blank()}};
+  }
   exact(raw,projectKeys,'project');const out=blank(text(raw.id,160,'project identifier'));
   if(!out.id.trim())throw Error('A project identifier is required.');
   for(const k of ['title','programId','concentrationId','campus'])out[k]=text(raw[k],240,k);
@@ -80,10 +88,11 @@
   out.sourceBasis=source(raw.sourceBasis,'Source basis');
   exact(raw.selectedConnection,['programId','relatedId'],'selected connection');
   for(const k of ['programId','relatedId'])out.selectedConnection[k]=text(raw.selectedConnection[k],240,'connection identifier');
-  exact(raw.review,[...reviewKeys,'process'],'review');
+  exact(raw.review,[...reviewKeys,'process','proposal'],'review');
   for(const k of reviewKeys)out.review[k]=text(raw.review[k],20000,'review '+k);
   exact(raw.review.process,processKeys,'review process');
   for(const k of processKeys)out.review.process[k]=text(raw.review.process[k],240,'review process '+k);
+  out.review.proposal=model('AtlasProposalGuide').validate(raw.review.proposal);
   for(const k of recordKeys)out[k]=record(k,raw[k]);
   if(JSON.stringify(out).length>MAX_PROJECT)throw Error('Project exceeds the supported file size. Export individual records separately.');
   return out;
@@ -93,7 +102,7 @@
   const out=validate(current);
   for(const [k,v] of Object.entries(changes)){
    if(k==='review'){
-    if(!object(v)||Object.keys(v).some(key=>![...reviewKeys,'process'].includes(key)))throw Error('Unknown review field.');
+    if(!object(v)||Object.keys(v).some(key=>![...reviewKeys,'process','proposal'].includes(key)))throw Error('Unknown review field.');
     out.review={...out.review,...v};
     if(own(v,'process')){
      if(!object(v.process)||Object.keys(v.process).some(key=>!processKeys.includes(key)))throw Error('Unknown review process field.');

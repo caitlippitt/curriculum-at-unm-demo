@@ -45,21 +45,21 @@ function review(raw){
  const selected=d?d.courses.filter(c=>c.kind==='Course'&&c.placement!=='Not selected'):[];
  const normRows=rows=>rows.map(c=>code(c.code));
  const required=d?new Set(d.groups.filter(g=>g.mode==='All listed').flatMap(g=>g.members)) :new Set();
- const source=new Set(normRows(selected).filter(Boolean));
  function checkLocal(label,local,kind){
   if(!local)return;
   const rows=local.courses.filter(c=>kind!=='rotation'||c.role!=='Other offering'),codes=normRows(rows);
   if(codes.some(c=>!c))add(label,'One or more local course rows have no course code.');
   const dup=[...new Set(codes.filter((c,i)=>c&&codes.indexOf(c)!==i))];if(dup.length)add(label,'Duplicate local course codes: '+dup.join(', ')+'. Resolve identities before comparison.');
   if(!d)return;
+  const scope=kind==='mapping'?d.courses.filter(c=>c.kind==='Course'):selected,source=new Set(normRows(scope).filter(Boolean));
   if(!local.degreeContext)add(label,'No source degree snapshot attached. The local scenario may be standalone.');
   else if(JSON.stringify(local.degreeContext)!==JSON.stringify(d))add(label,'Attached source degree snapshot differs from the primary proposal. Reconcile deliberately; the tool will not overwrite either record.');
   const active=new Set(codes.filter(Boolean));
   const missing=[...source].filter(c=>!active.has(c)),extra=[...active].filter(c=>!source.has(c));
-  if(missing.length)add(label,'Selected degree courses absent from the local scenario: '+missing.join(', ')+'.');
+  if(missing.length)add(label,(kind==='mapping'?'Curriculum courses':'Selected degree courses')+' absent from the local scenario: '+missing.join(', ')+'.');
   if(extra.length)add(label,'Additional local course codes: '+extra.join(', ')+'. Confirm whether intentionally included.');
-  for(const c of selected){
-   const k=code(c.code);if(!k||selected.filter(x=>code(x.code)===k).length!==1)continue;
+  for(const c of scope){
+   const k=code(c.code);if(!k||scope.filter(x=>code(x.code)===k).length!==1)continue;
    const matches=rows.filter(x=>code(x.code)===k);if(matches.length!==1)continue;
    const x=matches[0],expected=required.has(c.id);
    if((x.role==='Required')!==expected)add(label,k+': required-course role differs from the degree\u2019s all-listed groups. Check whether scope or choice rules explain the difference.');

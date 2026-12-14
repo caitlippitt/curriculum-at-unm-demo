@@ -69,7 +69,7 @@ async function run(){
  async function viewport(width,height,mobile=false){await cmd('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile});await stable();}
  async function ready(){await until(()=>evaluate('document.readyState==="complete"&&window.AtlasShell?.ready===true&&!!window.AtlasProject'),'native Atlas shell ready',30000);await stable();}
  async function reveal(selector){
-  return browser(s=>{const node=document.querySelector(s);if(!node)throw Error('Missing control '+s);const ancestors=[];for(let p=node.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS'&&!(node.tagName==='SUMMARY'&&p===node.parentElement))ancestors.unshift(p);for(const d of ancestors)d.open=true;node.scrollIntoView({block:'center',behavior:'instant'});if(!node.checkVisibility({checkVisibilityCSS:true,checkOpacity:true})||node.disabled)throw Error('Control is unavailable: '+s);return true;},selector);
+  return browser(s=>{const node=document.querySelector(s);if(!node)throw Error('Missing control '+s);if(node.closest('#degree-workspace')&&!node.closest('#degree-workspace').checkVisibility({checkVisibilityCSS:true,checkOpacity:true})&&window.AtlasDesignWorkspace)window.AtlasDesignWorkspace.show('pathway');const ancestors=[];for(let p=node.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS'&&!(node.tagName==='SUMMARY'&&p===node.parentElement))ancestors.unshift(p);for(const d of ancestors)d.open=true;node.scrollIntoView({block:'center',behavior:'instant'});if(!node.checkVisibility({checkVisibilityCSS:true,checkOpacity:true})||node.disabled)throw Error('Control is unavailable: '+s);return true;},selector);
  }
  async function click(selector,keyboard=false){
   observations.lastAction={type:keyboard?'keyboard Enter':'click',selector};
@@ -89,6 +89,10 @@ async function run(){
   const selector='#hub-nav button[data-hub="'+view+'"]';
   if(!await browser(s=>document.querySelector(s)?.checkVisibility({checkVisibilityCSS:true,checkOpacity:true}),selector))await click('#mobileNav');
   await click(selector,keyboard);await until(()=>visible('hub-'+view),'primary view '+view);await stable();
+ }
+ async function design(view,keyboard=false){
+  await click('#design-view-tabs [data-design-view="'+view+'"]',keyboard);
+  await until(()=>visible('design-'+view+'-pane'),'Design '+view+' view');await stable();
  }
  async function saved(){await until(()=>evaluate('window.AtlasProject.status().state==="saved"&&!window.AtlasProject.status().dirty'),'project autosave');}
  async function top(){await browser(()=>window.scrollTo({top:0,left:0,behavior:'instant'}));await stable();}
@@ -125,7 +129,7 @@ async function run(){
  await until(()=>browser(()=>document.querySelectorAll('#av-treemap-panel .av-tile[data-home-key="level"]').length===5),'the opening credential landscape');
  assert.equal((await project()).baseline,null,'The fresh test profile has no authored baseline');
  const beforeDefaults=essential(await project()),primaryViews=[['home','Home'],['explore','Explore'],['plan','Design'],['collaboration','Collaborate'],['reviewers','Review']];
- const defaultDetails={home:['home-more'],explore:['explore-filters','explore-more'],plan:['design-tools','design-settings','design-pathway-details','degree-exports'],collaboration:[],reviewers:['review-recorded-work','review-approval']};
+ const defaultDetails={home:['home-more'],explore:['explore-filters','explore-more'],plan:['design-tools','design-settings','design-pathway-details','degree-exports'],collaboration:[],reviewers:['review-recorded-work','review-planning-notes']};
  observations.primaryViews={};
  for(const [width,height,mobile,size] of [[1280,900,false,'desktop'],[390,844,true,'mobile']]){
   await viewport(width,height,mobile);let headingStyle;
@@ -144,13 +148,13 @@ async function run(){
    if(headingStyle)assert.deepEqual(state.headingStyle,headingStyle,'Primary headings share typography at '+width+'px');else headingStyle=state.headingStyle;
    if(view!=='home')assert(state.title.startsWith(label+' |'),'The document title agrees with the current view');
    assert(state.details.every(d=>d.exists&&d.open===false),'Optional choices start closed in '+label+': '+JSON.stringify(state.details));
-   assert.deepEqual(state.release,{data:'20261214-connections-2',meta:'20261214-connections-2',text:'Interface updated December 14, 2026'},'The visible release and document metadata agree');
+   assert.deepEqual(state.release,{data:'20261214-design-review-3',meta:'20261214-design-review-3',text:'Interface updated December 14, 2026'},'The visible release and document metadata agree');
    assert.deepEqual(state.projectPanel,{visible:view==='plan',view:'hub-plan'},'Project controls are contained in Design and appear only there');
-   assert.equal(state.notice,'');assert.equal(state.options,false);assert.equal(state.exportVisible,false,'Project file actions remain available through Project options in Design');
+   assert.equal(state.notice,'');assert.equal(state.options,false);assert.equal(state.exportVisible,view==='plan','The complete project download is directly available in Design');
    if(view==='home')assert.equal(state.fields.homeConnectionProgram,false,'Detailed course exploration starts inside More of the curricular landscape');
    if(view==='explore')assert(state.fields.publicQ&&state.fields.publicCampus&&!state.fields.publicLevel,'Explore starts with search and campus, with secondary filters closed');
    if(view==='plan')assert.equal(state.fields['degree-program'],false,'Program settings are secondary to the working curriculum');
-   if(view==='reviewers')assert(state.fields['review-change']&&!state.fields['hub-type'],'Review starts with the proposal rather than the approval questionnaire');
+   if(view==='reviewers')assert(!state.fields['review-change']&&state.fields['hub-type'],'Review starts with approval guidance and keeps planning notes in an optional section');
    await noOverflow(label+' default '+size);
   }
  }
@@ -267,6 +271,7 @@ async function run(){
 
  stage('Review baseline, draft and recorded-work visuals');
  await main('reviewers');
+ await reveal('#review-visual-overview');
  await until(async()=>Number((await text('#review-visual-overview .pv-proposal strong')).replace(/,/g,''))===expectedKnown,'Review displays the current draft');
  assert.equal(Number((await text('#review-visual-overview .pv-baseline strong')).replace(/,/g,'')),baselineKnown,'Review retains the original baseline total');
  assert(/1 unknown/.test(await text('#review-visual-overview .pv-proposal small')),'Review does not display an unknown credit value as known zero');
@@ -288,14 +293,12 @@ async function run(){
  // Author learning evidence through the existing worksheet, then follow the visual back to it.
  stage('Learning evidence: stages, role filters, missing artifacts and exact editor focus');
  const beforeLearning=essential(await project());
- assert.equal(await browser(()=>document.getElementById('design-tools').open),false,'Specialist planning tools begin behind their one Design disclosure');
- await click('#design-tools > summary',true);
- await click('#design-tools button[data-hub="mapping"]',true);
- await until(()=>visible('hub-mapping'),'Design opens native learning alignment');
+ await design('outcomes',true);
+ await until(()=>visible('design-outcomes-pane'),'Design opens native learning alignment in the same workspace');
  await until(()=>browser(()=>document.querySelector('#native-mapping[data-ready="true"]')&&document.querySelector('#learning-visual-overview .lv-empty')),'learning starter has no invented outcome links');
- assert.deepEqual(essential(await project()),beforeLearning,'Connecting selected degree courses to learning preserves source and degree');
+ assert.deepEqual(essential(await project()),beforeLearning,'Connecting eligible degree courses to learning preserves source and degree');
  const mapCourses=(await project()).mapping.courses;
- assert(mapCourses.length>=5,'The example supplies selected courses for a meaningful learning map');
+ assert(mapCourses.length>=5,'The example supplies eligible courses for a meaningful learning map');
  const [introduced,reinforced,demonstrated,missingArtifact,unmappedCourse]=mapCourses;
  await click('#learning-visual-overview [data-lv-section="map-add-outcome"]',true);
  await until(()=>browser(()=>document.activeElement.id==='map-add-outcome'),'empty learning visual focuses the outcome editor');
@@ -342,7 +345,7 @@ async function run(){
 
  // Keep unknown offering counts, explicit zero and planned sections distinct in the same scenario.
  stage('Rotation offerings and resource assumptions from actual worksheet edits');
- await main('plan');const beforeRotationLoad=await project();await click('#design-tools button[data-hub="rotation"]',true);
+ await main('plan');await design('pathway');const beforeRotationLoad=await project();await click('#design-tools button[data-hub="rotation"]',true);
  await until(()=>visible('hub-rotation'),'Design opens native rotation and resources');
  await until(async()=>/This view could not be loaded\./.test(await text('#native-rotation'))&&await browser(()=>document.querySelector('#native-rotation button')?.textContent==='Retry'),'failed first worksheet load exposes its actual retry action');
  assert.deepEqual(await project(),beforeRotationLoad,'A failed worksheet load preserves all authored work');
@@ -518,12 +521,13 @@ async function run(){
  stage('Restore project-derived visuals after reload');
  await main('reviewers');await saved();const persisted=await project();
  await cmd('Page.reload');await until(()=>evaluate('performance.timeOrigin!=='+JSON.stringify(epoch)),'document reload');await ready();
+ await reveal('#review-visual-overview');
  await until(async()=>Number((await text('#review-visual-overview .pv-proposal strong')).replace(/,/g,''))===expectedKnown,'restored project redraws the visual comparison');
  assert.deepEqual(await project(),persisted,'The visuals restore independently from saved project state');
  assert.deepEqual((await project()).baseline,originalBaseline,'The baseline is unchanged after visual navigation and reload');
- await main('plan');await click('#design-tools button[data-hub="mapping"]');
+ await main('plan');await design('outcomes');
  await until(()=>browser(id=>document.querySelector('#learning-visual-overview .lv-artifact-action[data-lv-section="map-artifact-'+id+'"]')?.dataset.lvArtifact==='recorded',demonstrated.id+'-'+inquiry.id),'the saved learning artifact redraws after reload');
- await main('plan');await click('#design-tools button[data-hub="rotation"]');
+ await main('plan');await design('pathway');await click('#design-tools button[data-hub="rotation"]');
  await until(()=>browser(s=>document.querySelector(s)?.dataset.budgetState==='over',poolCell(0)),'the saved resource overload redraws after reload');
  assert.deepEqual(await project(),persisted,'Reopening saved learning and rotation visuals does not change the restored project');
 
@@ -538,6 +542,8 @@ async function run(){
  await until(()=>fs.existsSync(backupFile)&&fs.statSync(backupFile).size>0&&!fs.existsSync(backupFile+'.crdownload'),'complete backup before published starter');
  assert.deepEqual(JSON.parse(fs.readFileSync(backupFile,'utf8')),beforeStarter,'Replacing the fictional project retains its complete portable backup');
  await until(async()=>{const p=await project();return p.id!==beforeStarter.id&&p.programId==='868266ab8d980aa6'&&!!p.baseline&&!!p.degree;},'new current Geography project');
+ assert(await visible('program-map'),'A published starter opens the complete Program map first');
+ await design('pathway');
  await until(()=>browser(()=>!!document.querySelector('#degree-visual-overview .pv-starter-overview')),'published starter gets its own useful initial visual');
  const geography=await project(),starter=essential(geography);
  assert.equal(geography.catalogEdition,'2026–2027');assert.equal(geography.degree.totalMin,120);

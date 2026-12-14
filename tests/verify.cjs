@@ -195,7 +195,7 @@ dt=dcopy();dt.termLimit=2;assert(degree.analyze(dt).issues.some(x=>x.category===
 assert.deepEqual(degree.validate(dcopy()),ds);
 const drStarter=degree.rotationStarter(ds,rotation),dmStarter=degree.mapStarter(ds,mapping);
 assert.equal(rotation.validate(drStarter).courses.length,2);assert.equal(drStarter.courses[0].term,-1);assert.equal(drStarter.courses[1].term,0);assert.equal(drStarter.courses[1].rulesReviewed,false);assert(drStarter.assumptions.includes('omitted credit blocks'));
-assert.equal(mapping.validate(dmStarter).courses.length,2);assert.equal(dmStarter.outcomes.length,0);
+assert.equal(mapping.validate(dmStarter).courses.length,3);assert.equal(dmStarter.courses.find(c=>c.code==='EX 302').role,'Choice or elective');assert.equal(dmStarter.outcomes.length,0);
 dt=dcopy();dt.groups[0].members.push('c999');assert.throws(()=>degree.validate(dt));
 dt=dcopy();dt.unit='=SUM(1,2)';assert(degree.csv(dt).includes("\"'=SUM(1,2)\""));
 const degreeHtml=fs.readFileSync(root+'/degree-design.html','utf8');
@@ -300,7 +300,7 @@ linkedDegree.totalMin=6;
 const linkedAnalysis=degree.analyze(linkedDegree);assert.equal(linkedAnalysis.total.known,6);assert.equal(linkedAnalysis.conflicts,0);assert.equal(linkedAnalysis.groupRows[2].status,'Review');
 const linkedRotation=degree.rotationStarter(linkedDegree,rotation),linkedMap=degree.mapStarter(linkedDegree,mapping);
 assert.deepEqual(linkedRotation.degreeContext,degree.validate(linkedDegree));assert.deepEqual(linkedMap.degreeContext,degree.validate(linkedDegree));
-assert.equal(linkedRotation.courses.length,2);assert.equal(linkedMap.courses.length,2);
+assert.equal(linkedRotation.courses.length,2);assert.equal(linkedMap.courses.length,3);
 assert.deepEqual(linkedRotation.termLabels,linkedDegree.termLabels);
 assert.equal(rotation.evaluate(linkedRotation).path[5].courses,1);assert.equal(rotation.evaluate(linkedRotation).path[5].credits,0);assert.equal(rotation.evaluate(linkedRotation).path[7].credits,0);assert.equal(rotation.evaluate(linkedRotation).path[8].credits,3);
 assert(rotation.evaluate(linkedRotation).issues.some(i=>i.category==='Unresolved requirement'&&i.course===provisional.title));
@@ -517,19 +517,24 @@ console.log('Persistent baseline/proposal comparison and explicit change review 
  for(const [view,label] of [['home','Home'],['explore','Explore'],['plan','Design'],['collaboration','Collaborate'],['reviewers','Review']]){
   assert(new RegExp('<header class="atlas-view-heading">[\\s\\S]*?<h1\\b[^>]*id="hub-'+view+'-heading"[^>]*>'+label+'</h1>').test(section(view)),'Shared heading structure for '+label);
  }
- for(const id of ['home-more','explore-filters','explore-more','design-tools','design-settings','design-pathway-details','review-approval']){
+ for(const id of ['home-more','explore-filters','explore-more','design-tools','design-settings','design-pathway-details','review-planning-notes']){
   const tag=html.match(new RegExp('<details\\b[^>]*\\bid="'+id+'"[^>]*>'))?.[0];assert(tag,'Optional content has a native disclosure: '+id);assert(!/\bopen(?:\s|=|>)/.test(tag),'Optional content starts closed: '+id);
  }
  assert(explore.includes('id="publicQ"')&&explore.includes('id="publicResults"'),'Explore contains the actual searchable program directory');
- assert(html.includes('id="atlas-release" data-release="20261214-connections-2"')&&html.includes('Interface updated December 14, 2026'),'The visible release marker identifies the tested interface');
+ assert(html.includes('id="atlas-release" data-release="20261214-design-review-3"')&&html.includes('Interface updated December 14, 2026'),'The visible release marker identifies the tested interface');
  for(const path of ['design-workbench.html','degree-design.html','curriculum-map.html','rotation-feasibility.html','project-review.html','evidence-note.html'])assert(!home.includes('href="'+path+'"'),'Home opens a work area rather than an earlier worksheet: '+path);
  assert(home.includes('href="landscape.html"'),'The static homepage retains a usable exploration link');
  assert.deepEqual([...nav.matchAll(/<button[^>]*>([^<]+)<\/button>/g)].map(m=>m[1]),['Home','Explore','Design','Collaborate','Review']);
- console.log('Five consistent primary headings, direct Explore directory, secondary disclosures, release identity and retained visual data passed.');
+ assert(/<section\b[^>]*id="review-approval"/.test(html),'Approval process is visible above the guided worksheet');
+ assert(section('reviewers').indexOf('id="review-approval"')<section('reviewers').indexOf('id="proposal-guide"'));
+ for(const view of ['map','outcomes','pathway'])assert(section('plan').includes('data-design-view="'+view+'"'),'Visible Design view: '+view);
+ console.log('Five consistent primary headings, three Design views, visible approval guidance, release identity and retained visual data passed.');
 }
 
 require('./verify-workspace-routing.cjs');
 require('./verify-project-store.cjs');
+require('./verify-program-map.cjs');
+require('./verify-proposal-guide.cjs');
 require('./verify-catalog-integration.cjs');
 require('./verify-planning-integration.cjs');
 require('./verify-degree-identity.cjs');

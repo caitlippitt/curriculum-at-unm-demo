@@ -1,0 +1,30 @@
+/* A small set of persistent views and a focused shared editor. */
+.design-view-tabs{display:flex;gap:8px;flex-wrap:wrap;border-bottom:2px solid #d7e2df;padding:0 0 12px;margin:24px 0}
+.design-view-tabs button{padding:12px 20px;border:1px solid #b3c6c0;border-radius:7px;background:#fff;color:#214b42;font-weight:700;min-height:46px}
+.design-view-tabs button[aria-selected="true"]{background:#194d43;color:#fff;border-color:#194d43;box-shadow:0 3px 0 #c99654}
+.design-view-tabs button:focus-visible{outline:3px solid #bb7f28;outline-offset:3px}
+.design-view-pane[hidden],#design-course-editor[hidden],#hub-reviewers label[hidden]{display:none!important}
+.design-view-note{max-width:80ch;color:#475d57;font-size:1rem;line-height:1.6;margin:8px 0 24px}
+.design-course-editor{border:2px solid #3c7666;border-radius:12px;padding:20px;margin-top:24px;background:#f8fbfa;scroll-margin-top:24px}
+.design-editor-heading{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.design-editor-heading h2{margin:0}
+#degree-workspace[data-edit-kind] .degree-start>:not(#degree-status),#degree-workspace[data-edit-kind] .degree-pathway,#degree-workspace[data-edit-kind] .degree-editing>h2,#degree-workspace[data-edit-kind] .degree-editing>p,#degree-workspace[data-edit-kind] .degree-editing>.degree-disclosure,#degree-workspace[data-edit-kind] .degree-editor-columns>div>h3,#degree-workspace[data-edit-kind] .degree-editor-columns>div>.rotation-actions{display:none}
+#degree-workspace[data-edit-kind] .degree-start{padding:0;margin:0;border:0;box-shadow:none;background:transparent}
+#degree-workspace[data-edit-kind] #degree-status:empty{display:none}
+#degree-workspace[data-edit-kind] .degree-editor-columns{display:block}
+#degree-workspace[data-edit-kind] .rotation-list>.rotation-editor:not(.design-focused-entry){display:none}
+#degree-workspace[data-edit-kind="course"] .degree-editor-columns>div:nth-child(2),#degree-workspace[data-edit-kind="group"] .degree-editor-columns>div:first-child{display:none}
+#degree-workspace[data-edit-kind] .degree-editing{margin:0;padding:0;border:0;box-shadow:none;background:transparent}
+#degree-workspace[data-edit-kind] .design-focused-entry{border:0;background:transparent;padding:0}
+#degree-workspace[data-edit-kind] .design-focused-entry>summary{display:none}
+#review-approval{margin:0 0 24px;padding:22px;border:1px solid #cbdad4;border-top:4px solid #36745f;border-radius:10px;background:#f5faf7}
+#review-approval>h2{margin:0 0 8px;font-size:1.45rem}
+#review-approval .hub-form{display:flex;flex-wrap:wrap;align-items:flex-end;gap:14px;margin-top:20px}
+#review-approval .hub-form>label{flex:1 1 210px;max-width:370px}
+#review-approval .hub-form>label:first-child{flex-basis:360px;max-width:520px}
+#review-approval .hub-result{margin-top:18px}
+#review-planning-notes{margin-top:36px}
+#review-project-panel{background:transparent;border:0;box-shadow:none;padding:10px 0;margin:0}
+.atlas-project-actions{flex-wrap:wrap}
+@media(max-width:640px){.design-view-tabs{gap:6px;display:grid;grid-template-columns:1fr}.design-view-tabs button{width:100%;text-align:left}.design-course-editor{padding:14px}.design-editor-heading{align-items:flex-start}#review-approval{padding:16px}#review-approval .hub-form>label{max-width:none;flex-basis:100%}.atlas-project-actions button{flex:1 1 140px}}
+@media print{.design-view-tabs,.design-editor-heading button{display:none}.design-view-pane[hidden]{display:none!important}.design-course-editor{border:0}}

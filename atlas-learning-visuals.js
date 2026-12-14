@@ -63,9 +63,9 @@
    const panel=el('div',null,'lv-empty'),copy=el('div',null,'lv-empty-copy');
    copy.append(el('h4',view.totalCourses?'Connect these courses to learning outcomes.':'Bring courses and learning outcomes together.'));
    if(view.totalCourses)copy.append(el('p',view.totalCourses+' course '+(view.totalCourses===1?'entry is':'entries are')+' available in the learning map. Add the program’s actual learning outcomes to begin recording the relationships.'));
-   else if(view.unselectedDegreeCandidates)copy.append(el('p',view.unselectedDegreeCandidates+' named course candidates remain unselected in Design. Choose the intended courses there, then enter and map the program’s learning outcomes.'));
+   else if(view.unselectedDegreeCandidates)copy.append(el('p',view.unselectedDegreeCandidates+' curriculum choices are outside the sample student pathway. They remain available here for learning outcome mapping.'));
    else copy.append(el('p','Select courses in Design, or add course entries in the map, then enter the program’s actual learning outcomes. No learning relationships have been inferred.'));
-   const actions=el('div',null,'lv-actions');actions.append(button('Open outcome editor','map-add-outcome'));if(!view.totalCourses)actions.append(routeButton('Choose courses in Design','plan'),button('Open course editor','map-add-course'));copy.append(actions);panel.append(copy);
+   const actions=el('div',null,'lv-actions');actions.append(button('Open outcome editor','map-add-outcome'));if(!view.totalCourses)actions.append(routeButton('Open Program map','plan'),button('Open course editor','map-add-course'));copy.append(actions);panel.append(copy);
    const stages=el('div',null,'lv-empty-stages');for(const stage of stageOrder){const item=el('div',null,'lv-empty-stage lv-stage-'+stage);item.append(el('span',stage,'lv-stage-symbol'),el('strong',stageTitles[stage]),el('p',stageDescriptions[stage]));stages.append(item);}panel.append(stages);
    if(view.totalCourses){const palette=el('div',null,'lv-palette');palette.append(el('h4','Courses ready for review'),el('p','Each role is the role recorded in this map. These course cards open the role editor; no outcome has been assigned.','lv-note'),courseCards(view.state.courses,null,'empty-courses'));panel.append(palette);}
    return panel;
@@ -111,7 +111,7 @@
    try{
     const view=derive(project,{mode,outcomeId});currentView=view;outcomeId=view.selected?.id||'';
     const body=el('div',null,'lv-visual');body.append(header());
-    if(!view.outcomes.length)body.append(empty(view));else{body.append(filterControls(view),overview(view));if(!view.totalCourses){const prompt=el('div',null,'lv-course-prompt');prompt.append(el('p','Your learning outcomes are recorded. Add or select courses to begin mapping them.'),routeButton('Choose courses in Design','plan'),button('Open course editor','map-add-course'));body.append(prompt);}body.append(selectedOutcome(view));}
+    if(!view.outcomes.length)body.append(empty(view));else{body.append(filterControls(view),overview(view));if(!view.totalCourses){const prompt=el('div',null,'lv-course-prompt');prompt.append(el('p','Your learning outcomes are recorded. Add curriculum courses to begin mapping them.'),routeButton('Open Program map','plan'),button('Open course editor','map-add-course'));body.append(prompt);}body.append(selectedOutcome(view));}
     host.replaceChildren(body);host.classList.add('atlas-learning-visuals');
     for(const d of host.querySelectorAll('[data-lv-disclosure]'))d.open=disclosures.get(project.id+':'+d.dataset.lvDisclosure)===true;
     lastSignature=JSON.stringify([project.id,project.mapping,project.degree?.courses?.map(c=>[c.kind,c.placement]),mode,outcomeId]);

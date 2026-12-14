@@ -989,6 +989,13 @@
           "title": "Applied Capstone",
           "role": "Required",
           "pathway": "Experiential / culminating learning"
+        },
+        {
+          "id": "c9",
+          "code": "PILT 345",
+          "title": "Policy Applications",
+          "role": "Choice or elective",
+          "pathway": "Specialization choice | Specialization"
         }
       ],
       "outcomes": [

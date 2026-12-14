@@ -20,7 +20,7 @@
   'use strict';
   const clone = value => JSON.parse(JSON.stringify(value));
   const code = value => String(value || '').trim().toUpperCase().replace(/\s+/g, ' ');
-  const MAP_RETAINED = 'Outside the current degree selection. ';
+  const MAP_RETAINED = 'Outside the current curriculum inventory. ';
   const ROTATION_RETAINED = 'Retained as an offering outside the current degree selection. ';
   const sameScope = (a, b) => !!a && ['unit', 'program', 'edition', 'route'].every(key => a[key] === b[key]);
   const sameCreation = (a, b) => !!a && !!b && (a.creationId || b.creationId ? !!a.creationId && a.creationId === b.creationId : a.id === b.id);
@@ -46,8 +46,8 @@
   function selectedCourses(degree) {
     return degree.courses.filter(course => course.kind === 'Course' && course.placement !== 'Not selected');
   }
-  function matches(existing, desired, previousDegree, degree, notes) {
-    const source = byUniqueCode(selectedCourses(degree));
+  function matches(existing, desired, previousDegree, degree, notes, fullCurriculum = false) {
+    const source = byUniqueCode(fullCurriculum ? degree.courses.filter(course => course.kind === 'Course') : selectedCourses(degree));
     const previous = byUniqueCode((previousDegree?.courses || []).filter(course => course.kind === 'Course'));
     const result = new Map(), used = new Set();
     if (sameScope(previousDegree, degree)) {
@@ -77,27 +77,46 @@
       seen.add(value);
     }
   }
-  function previousStarter(kind, previous, models) {
+  function learningStarter(project, degree, models) {
+    const desired = models.degree.mapStarter(degree, models.map);
+    if (models.programMap && models.analysis) {
+      const view = models.programMap.view({...project, degree}, {analysis: models.analysis, evidence: models.evidence, directory: models.directory});
+      const entries = new Map(view.entries.filter(row => row.kind === 'Course').map(row => [code(row.code), row]));
+      for (const row of desired.courses) {
+        const entry = entries.get(code(row.code));
+        if (row.role !== 'Undecided' || entry?.role.basis !== 'catalog') continue;
+        if (entry.role.key === 'required') row.role = 'Required';
+        else if (['choice', 'elective'].includes(entry.role.key)) row.role = 'Choice or elective';
+      }
+    }
+    return models.map.validate(desired);
+  }
+  function previousStarter(kind, previous, models, project) {
     if (!previous) return null;
-    try { return kind === 'mapping' ? models.degree.mapStarter(previous, models.map) : models.degree.rotationStarter(previous, models.rotation); }
+    try { return kind === 'mapping' ? learningStarter(project, previous, models) : models.degree.rotationStarter(previous, models.rotation); }
     catch (_) { return null; } // Preserve authored fields if the old source no longer converts.
   }
 
   function mapping(project, degree, models, notes) {
-    const M = models.map, desired = models.degree.mapStarter(degree, M);
+    const M = models.map, desired = learningStarter(project, degree, models);
     if (!project.mapping) return M.validate(desired);
     const output = M.validate(project.mapping), previous = output.degreeContext;
-    const priorGenerated = byUniqueCode(previousStarter('mapping', previous, models)?.courses || []);
-    const linked = matches(output.courses, desired.courses, previous, degree, notes);
+    const priorGenerated = byUniqueCode(previousStarter('mapping', previous, models, project)?.courses || []);
+    const linked = matches(output.courses, desired.courses, previous, degree, notes, true);
     const additions = desired.courses.filter(row => !linked.rows.has(row));
     if (output.courses.length + additions.length > M.MAX_COURSES) throw Error('The learning map would exceed ' + M.MAX_COURSES + ' rows while retaining existing learning evidence. The existing map was retained; review its scope before adding more courses.');
     for (const next of desired.courses) {
       let row = linked.rows.get(next);
       if (!row) { row = M.addCourse(output); Object.assign(row, {...next, id: row.id}); continue; }
-      const oldCode = code(row.code), oldPathway = withoutPrefix(row.pathway, MAP_RETAINED), priorPathway = priorGenerated.get(oldCode)?.pathway;
+      const oldCode = code(row.code), oldPathway = withoutPrefix(withoutPrefix(row.pathway, MAP_RETAINED), 'Outside the current degree selection. '), priorPathway = priorGenerated.get(oldCode)?.pathway;
       row.code = next.code;
       row.title = next.title || row.title;
-      row.role = next.role;
+      const priorRole = priorGenerated.get(oldCode)?.role;
+      // An authored classification survives unrelated pathway changes. Changing
+      // a requirement rule explicitly refreshes the role from that shared rule.
+      const sameRules = JSON.stringify(previous?.groups || []) === JSON.stringify(degree.groups);
+      if (!sameRules || !priorRole || row.role === priorRole) row.role = next.role;
+      else if (row.role !== next.role) notes.push(next.code + ': the authored learning-map course role was preserved. Review it against the program requirements.');
       if (!oldPathway || oldPathway === priorPathway) row.pathway = next.pathway;
       else {
         row.pathway = oldPathway;
@@ -107,9 +126,9 @@
     }
     for (const row of linked.retained) {
       row.role = 'Undecided';
-      row.pathway = bounded(MAP_RETAINED + withoutPrefix(row.pathway, MAP_RETAINED), 240, 'The scope note for ' + (row.code || row.id) + ' would overwrite its existing pathway text.');
+      row.pathway = bounded(MAP_RETAINED + withoutPrefix(withoutPrefix(row.pathway, MAP_RETAINED), 'Outside the current degree selection. '), 240, 'The scope note for ' + (row.code || row.id) + ' would overwrite its existing pathway text.');
     }
-    if (linked.retained.length) notes.push(linked.retained.length + ' learning-map course row(s) are outside the current degree selection. They remain Undecided, with their learning outcomes, cells and assessment evidence intact.');
+    if (linked.retained.length) notes.push(linked.retained.length + ' learning-map course row(s) are outside the current curriculum inventory. They remain Undecided, with their learning outcomes, cells and assessment evidence intact.');
     output.unit = desired.unit; output.program = desired.program; output.edition = desired.edition;
     output.degreeContext = models.degree.validate(degree);
     verifyUnique(output.courses);
@@ -184,9 +203,9 @@
     if (!project?.degree) throw Error('Create or load a degree design before synchronizing this planning view. Existing planning work was retained.');
     const degree = models.degree.validate(project.degree), notes = [];
     const record = kind === 'mapping' ? mapping(project, degree, models, notes) : rotation(project, degree, models, notes);
-    const creditBlocks = degree.courses.filter(course => course.kind === 'Credit block' && course.placement !== 'Not selected');
-    if (creditBlocks.length) notes.push(creditBlocks.length + ' selected credit block(s) remain in the degree context. They do not become named course rows in ' + (kind === 'mapping' ? 'the learning map.' : 'the rotation.'));
-    if (!selectedCourses(degree).length) notes.push('No named courses are currently selected in the degree. Choose the intended course options in Design; existing planning evidence remains available outside that selection.');
+    const creditBlocks = degree.courses.filter(course => course.kind === 'Credit block' && (kind === 'mapping' || course.placement !== 'Not selected'));
+    if (creditBlocks.length) notes.push(creditBlocks.length + ' credit block(s) remain in the degree context. They do not become named course rows in ' + (kind === 'mapping' ? 'the learning map.' : 'the rotation.'));
+    if (kind === 'rotation' && !selectedCourses(degree).length) notes.push('No named courses are currently selected in the degree. Choose the intended course options in Design; existing planning evidence remains available outside that selection.');
     return {record, notes: [...new Set(notes)]};
   }
   function needsSync(project, kind, models) {
@@ -195,6 +214,10 @@
     if (!models?.degree) throw Error('The degree model is unavailable.');
     const record = project[kind];
     if (!record?.degreeContext) return true;
+    if (kind === 'mapping') {
+      const mapped = new Set(record.courses.map(row => code(row.code)));
+      if (project.degree.courses.some(row => row.kind === 'Course' && !mapped.has(code(row.code)))) return true;
+    }
     return JSON.stringify(models.degree.validate(project.degree)) !== JSON.stringify(models.degree.validate(record.degreeContext));
   }
 

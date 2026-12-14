@@ -11,6 +11,8 @@ const Rotation=require('../rotation-model.js');
 const Workbench=require('../design-model.js');
 const Evidence=require('../evidence-model.js');
 const Review=require('../project-review-model.js');
+const Structure=require('../program-map-model.js');
+const Guide=require('../proposal-guide-model.js');
 
 function memoryStorage(initial=null){
  const values=new Map(initial===null?[]:[[Store.KEY,initial]]);
@@ -55,8 +57,11 @@ const rotation=Rotation.empty();rotation.degreeContext=baseline;Rotation.addCour
 s.setRecord('mapping',mapping);s.setRecord('rotation',rotation);
 s.setRecord('workbench',Workbench.record({unit:degree.unit},{},{}));
 s.setRecord('evidence',Evidence.record({[Evidence.fields[0][0]]:'Published source reviewed'}));
+s.setRecord('programMap',Structure.assign(Structure.empty(),degree.courses[0],'section-2'));
+let proposal=Guide.setField(Guide.blank(),'newcourse','justification','A new course rationale kept independently.');
+proposal=Guide.setField(proposal,'programchange','justification','A separate program revision rationale.');
 s.update('review',{change:'Revise methods',rationale:'Clarify progression',decisions:'Discuss credits',consultations:'Meet related units',nextSteps:'Faculty meeting',
- process:{type:'programchange',level:'upper',gen:'no',term:'Fall 2027',campus:'main',programLevel:'ug'}});
+ proposal,process:{type:'programchange',level:'upper',gen:'no',term:'Fall 2027',campus:'main',programLevel:'ug'}});
 s.update('selectedConnection',{programId:'868266ab8d980aa6',relatedId:'related-program'});
 assert.equal(s.status().state,'pending');assert.equal(f.pending(),1);assert.equal(f.storage.writes,0);
 f.flush();assert.equal(s.status().state,'saved');assert.equal(s.status().dirty,false);assert.equal(f.storage.writes,1);
@@ -65,6 +70,9 @@ assert.equal(reopened.store.get().baseline.courses[0].title,'Current field cours
 assert.equal(reopened.store.get().degree.courses[0].title,'Proposed field course');
 assert.deepEqual(reopened.store.get().sourceSnapshot,published);assert.deepEqual(reopened.store.get().sourceBasis,provenance);
 assert.equal(reopened.store.get().review.process.term,'Fall 2027');
+assert.equal(reopened.store.get().programMap.assignments[0].sectionId,'section-2');
+assert.equal(reopened.store.get().review.proposal.drafts.newcourse.fields.justification,'A new course rationale kept independently.');
+assert.equal(reopened.store.get().review.proposal.drafts.programchange.fields.justification,'A separate program revision rationale.');
 
 // Reads, incoming records, and metadata are defensive copies; editing the proposal cannot edit source evidence.
 const copy=s.get();copy.degree.courses[0].title='Outside mutation';copy.sourceBasis.unresolved.push('Outside mutation');
@@ -92,6 +100,27 @@ assert.throws(()=>imported.store.import('{invalid'));assert.equal(imported.store
 const incomplete=JSON.parse(initial);delete incomplete.review.consultations;
 assert.throws(()=>imported.store.import(incomplete));assert.equal(imported.store.export(),beforeImport);
 assert.throws(()=>imported.store.import({kind:'unrecognized',version:1}));assert.equal(imported.store.export(),beforeImport);
+const badStructure=JSON.parse(beforeImport);badStructure.programMap.assignments[0].sectionId='section-999';
+assert.throws(()=>imported.store.import(badStructure));assert.equal(imported.store.export(),beforeImport);
+const badProposal=JSON.parse(beforeImport);badProposal.review.proposal.drafts.newcourse.fields.unrecognized='Do not replace the current project.';
+assert.throws(()=>imported.store.import(badProposal));assert.equal(imported.store.export(),beforeImport);
+
+// Exact version 1 project migration adds only empty new records. Existing source,
+// authored degree/learning work and legacy review notes retain their meaning.
+const legacyProject=JSON.parse(initial);legacyProject.version=1;delete legacyProject.programMap;delete legacyProject.review.proposal;
+const migrated=Project.importRecord(legacyProject);
+assert.equal(migrated.version,2);assert.equal(migrated.programMap,null);assert.deepEqual(migrated.review.proposal,{version:1,drafts:{}});
+const existingFields=JSON.parse(JSON.stringify(migrated));existingFields.version=1;delete existingFields.programMap;delete existingFields.review.proposal;
+assert.deepEqual(existingFields,legacyProject,'Migration must preserve every existing field exactly.');
+const legacyEnvelope=JSON.parse(f.storage.getItem(Store.KEY));legacyEnvelope.project=legacyProject;
+const legacyStorage=memoryStorage(JSON.stringify(legacyEnvelope)),resumedLegacy=fixture(legacyStorage);
+assert.deepEqual(resumedLegacy.store.get(),migrated);assert.equal(resumedLegacy.store.status().state,'saved');
+assert.equal(JSON.parse(legacyStorage.getItem(Store.KEY)).project.version,1,'Reading an older project does not silently overwrite its saved copy.');
+resumedLegacy.store.update('review',{rationale:'Edited after migration'});resumedLegacy.flush();
+assert.equal(JSON.parse(legacyStorage.getItem(Store.KEY)).project.version,2);
+assert.deepEqual(resumedLegacy.store.get().baseline,legacyProject.baseline);
+const invalidLegacy=JSON.parse(JSON.stringify(legacyProject));invalidLegacy.review.proposal={version:1,drafts:{}};
+assert.throws(()=>Project.validate(invalidLegacy),'Version 1 remains strict about unexpected fields.');
 
 // Existing editable JSON formats retain their original content without inheriting a misleading catalog identity.
 const pair=Degree.comparisonRecord(baseline,scenario());
@@ -183,7 +212,7 @@ function browser(storage,denied=false){
  const window={...events(),crypto:{randomUUID:()=> 'browser-project-'+(++serial)}};
  Object.defineProperty(window,'localStorage',{get(){if(denied)throw Error('Browser storage blocked');return storage;}});
  const context=vm.createContext({window,setTimeout:()=>1,clearTimeout:()=>{}});
- for(const file of ['atlas-project-model.js','atlas-project-store.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,'..',file),'utf8'),context,{filename:file});
+ for(const file of ['program-map-model.js','proposal-guide-data.js','proposal-guide-model.js','atlas-project-model.js','atlas-project-store.js'])vm.runInContext(fs.readFileSync(path.join(__dirname,'..',file),'utf8'),context,{filename:file});
  return window;
 }
 const browserStorage=memoryStorage(),browserOne=browser(browserStorage);

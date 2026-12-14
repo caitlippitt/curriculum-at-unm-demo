@@ -1,4 +1,4 @@
-/* Home course-reference explorer. Uses the shared public source model; never writes project state. */
+/* Collaborate course-reference explorer. Uses the shared public source model; never writes project state. */
 (function(){
   'use strict';
   const model=window.AtlasProgramConnections?.model,host=document.getElementById('home-program-preview');
@@ -98,7 +98,7 @@
   get('homeCampus').addEventListener('change',()=>populate(focusId));
   window.AtlasProject?.subscribe(project=>{const key=(project.programId||'')+'|'+(project.concentrationId||'');if(key!==lastProjectKey){lastProjectKey=key;populate(project.programId);}else if(!focusId)populate(project.programId);});
   if(!focusId)populate('');
-  window.addEventListener('atlas:view',event=>{if(event.detail.view==='home')requestAnimationFrame(draw);});
+  window.addEventListener('atlas:view',event=>{if(event.detail.view==='collaboration')requestAnimationFrame(draw);});
   // An optional view can open without changing the route or project record.
   document.addEventListener('toggle',event=>{const detail=event.target;if(detail.tagName==='DETAILS'&&detail.open&&(detail.contains(map)||map.contains(detail)))requestAnimationFrame(draw);},true);
   if(typeof ResizeObserver!=='undefined')new ResizeObserver(draw).observe(map);else window.addEventListener('resize',draw);

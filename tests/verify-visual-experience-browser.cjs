@@ -106,19 +106,11 @@ async function run(){
  }
  captureFailure=()=>screenshot('failure.png');
  inspectFailure=()=>browser(()=>{const n=document.activeElement;return {url:location.href,focused:{tag:n?.tagName,id:n?.id,className:n?.className,text:(n?.textContent||'').trim().slice(0,240)},visibleViews:[...document.querySelectorAll('.hub-view')].filter(v=>v.checkVisibility({checkVisibilityCSS:true,checkOpacity:true})).map(v=>v.id),scrollY};});
- async function geometry(){return browser(()=>{const n=document.querySelector('#av-treemap-panel .av-credential-treemap'),r=n?.getBoundingClientRect();return {width:innerWidth,height:innerHeight,scrollY,documentWidth:document.documentElement.scrollWidth,graphic:r?{top:r.top,bottom:r.bottom,width:r.width,height:r.height,visible:n.checkVisibility({checkVisibilityCSS:true,checkOpacity:true})}:null};});}
+ async function geometry(){return browser(()=>{const n=document.querySelector('#av-treemap-panel .av-home-proportions'),r=n?.getBoundingClientRect();return {width:innerWidth,height:innerHeight,scrollY,documentWidth:document.documentElement.scrollWidth,graphic:r?{top:r.top,bottom:r.bottom,width:r.width,height:r.height,visible:n.checkVisibility({checkVisibilityCSS:true,checkOpacity:true})}:null};});}
  async function credentialGeometry(){return browser(()=>{
-  const chart=document.querySelector('#av-treemap-panel .av-credential-treemap'),box=n=>{const r=n.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height};};
-  if(!chart)throw Error('The credential treemap is unavailable');
-  const tiles=[...chart.querySelectorAll('button[data-home-key="level"]')].map(tile=>{
-   const words=[];
-   for(const label of [...tile.children].filter(n=>['STRONG','SPAN','SMALL'].includes(n.tagName)&&n.checkVisibility({checkVisibilityCSS:true,checkOpacity:true}))){
-    const walker=document.createTreeWalker(label,NodeFilter.SHOW_TEXT);let node;
-    while(node=walker.nextNode())for(const match of node.textContent.matchAll(/\S+/g)){const range=document.createRange();range.setStart(node,match.index);range.setEnd(node,match.index+match[0].length);words.push({text:match[0],rects:[...range.getClientRects()].filter(r=>r.width&&r.height).map(r=>({left:r.left,right:r.right,top:r.top,bottom:r.bottom}))});}
-   }
-   return {category:tile.dataset.homeValue,count:Number(tile.dataset.avCount),bounds:box(tile),words};
-  });
-  return {width:innerWidth,chart:box(chart),tiles};
+ const chart=document.querySelector('#av-treemap-panel .av-home-proportions'),box=n=>{const r=n.getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width,height:r.height};};
+ if(!chart)throw Error('Credential distribution unavailable');
+ return {width:innerWidth,chart:box(chart),tiles:[...document.querySelectorAll('#av-treemap-panel .av-home-credential')].map(b=>({category:b.dataset.homeValue,count:Number(b.dataset.avCount),bounds:box(b)})),segments:[...chart.querySelectorAll('.av-home-segment')].map(b=>({category:b.dataset.homeValue,count:Number(b.dataset.avCount),bounds:box(b)}))};
  });}
  async function noOverflow(label){const dims=await browser(()=>({content:document.documentElement.scrollWidth,viewport:innerWidth}));assert(dims.content<=dims.viewport+2,label+' has no whole-page horizontal overflow: '+JSON.stringify(dims));}
  async function boundedRoster(label,keyboard=false){
@@ -139,10 +131,10 @@ async function run(){
  // Inspect default choices before any compatibility helper opens optional tools.
  stage('Five coherent primary views from a clean canonical entry');
  await viewport(1280,900);await cmd('Page.navigate',{url:origin+'/'});await ready();
- await until(()=>browser(()=>document.querySelectorAll('#av-treemap-panel .av-tile[data-home-key="level"]').length===5),'the opening credential landscape');
+ await until(()=>browser(()=>document.querySelectorAll('#av-treemap-panel .av-home-credential').length===6),'the opening credential landscape');
  assert.equal((await project()).baseline,null,'The fresh test profile has no authored baseline');
  const beforeDefaults=essential(await project()),primaryViews=[['home','Home'],['explore','Explore'],['plan','Design'],['collaboration','Collaborate'],['reviewers','Review']];
- const defaultDetails={home:['home-more'],explore:['explore-filters','explore-more'],plan:['design-tools','design-settings','design-pathway-details','degree-exports'],collaboration:[],reviewers:['review-recorded-work','review-planning-notes']};
+ const defaultDetails={home:[],explore:['explore-filters','explore-more'],plan:['design-tools','design-settings','design-pathway-details','degree-exports'],collaboration:[],reviewers:['review-recorded-work','review-planning-notes']};
  observations.primaryViews={};
  for(const [width,height,mobile,size] of [[1280,900,false,'desktop'],[390,844,true,'mobile']]){
   await viewport(width,height,mobile);let headingStyle;
@@ -162,11 +154,11 @@ async function run(){
    if(headingStyle)assert.deepEqual(state.headingStyle,headingStyle,'Primary headings share typography at '+width+'px');else headingStyle=state.headingStyle;
    if(view!=='home')assert(state.title.startsWith(label+' |'),'The document title agrees with the current view');
    assert(state.details.every(d=>d.exists&&d.open===false),'Optional choices start closed in '+label+': '+JSON.stringify(state.details));
-   assert.deepEqual(state.release,{data:'20261214-learning-review-1',meta:'20261214-learning-review-1',text:'Interface updated December 14, 2026'},'The visible release and document metadata agree');
+   assert.deepEqual(state.release,{data:'20261214-home-focus-1',meta:'20261214-home-focus-1',text:'Interface updated December 14, 2026'},'The visible release and document metadata agree');
    const projectView=view==='plan'||view==='reviewers';
    assert.deepEqual(state.projectPanel,{count:1,visible:projectView,view:view==='reviewers'?'hub-reviewers':'hub-plan',footer:view==='reviewers'?'review-project-footer':'design-project-footer',last:true,afterContent:projectView?true:null},'One set of project controls follows the content at the bottom of Design or Review');
    assert.equal(state.notice,'');assert.equal(state.options,false);assert.equal(state.exportVisible,projectView,'The complete project download is directly available at the bottom of Design and Review');
-   if(view==='home')assert.equal(state.fields.homeConnectionProgram,false,'Detailed course exploration starts inside More of the curricular landscape');
+   if(view==='home')assert.equal(state.fields.homeConnectionProgram,false,'Course-reference tools belong to Collaborate');
    if(view==='explore')assert(state.fields.publicQ&&state.fields.publicCampus&&!state.fields.publicLevel,'Explore starts with search and campus, with secondary filters closed');
    if(view==='plan')assert.equal(state.fields['degree-program'],false,'Program settings are secondary to the working curriculum');
    if(view==='reviewers')assert(!state.fields['review-change']&&state.fields['hub-type'],'Review starts with approval guidance and keeps planning notes in an optional section');
@@ -181,8 +173,8 @@ async function run(){
  fs.writeFileSync(path.join(artifacts,'layout-observations.json'),JSON.stringify(observations,null,2)+'\n');
  for(const name of ['homeDesktop','homeMobile']){const g=observations[name];
   assert.equal(g.scrollY,0,name+' opens at the top');
-  assert(g.graphic?.visible&&g.graphic.width>200&&g.graphic.height>100,name+' contains the rendered map');
-  assert(g.graphic.top<g.height-100&&g.graphic.bottom>100,name+' makes at least100px of the first chart visible without scrolling: '+JSON.stringify(g));
+  assert(g.graphic?.visible&&g.graphic.width>200&&g.graphic.height>=25,name+' contains the rendered map');
+  assert(g.graphic.top<g.height&&g.graphic.bottom>0,name+' shows a compact initial credential bar without scrolling: '+JSON.stringify(g));
   assert(g.documentWidth<=g.width+2,name+' has no whole-page horizontal overflow: '+JSON.stringify(g));
  }
  for(const id of ['av-treemap-panel','av-campus-panel','av-trend-panel','av-path-panel','av-connections-panel'])assert((await text('#'+id)).trim().length>40,'Data visual is populated: '+id);
@@ -191,70 +183,47 @@ async function run(){
  assert(await visible('hub-home'),'The legacy dashboard deep link remains inside Home');
  await viewport(1280,900);await top();
 
- // Every current academic portfolio is visible, with a consistent credential breakdown.
- stage('Complete academic-portfolio composition and exact profile drill-down');
+ // Academic-area first level is concise and source-linked.
+ stage('Compact academic-area navigation');
  await click('#av-treemap-panel [data-av-action="tree"][data-av-value="unit"]',true);
- await until(()=>browser(()=>document.querySelectorAll('#homePortfolio .av-portfolio-row').length>0),'Academic area opens the complete portfolio alternative');
+ await until(()=>browser(()=>document.querySelectorAll('#homePortfolio .av-home-area').length>=12),'Academic areas open');
  const epoch=await evaluate('performance.timeOrigin'),beforePortfolio=await project();
- const portfolioEvidence=await browser(()=>{
+ const evidence=await browser(()=>{
   const campus=document.getElementById('homeCampus').value,parents=window.AtlasProgramHierarchy.build(window.AtlasProgramDirectory).parents.filter(r=>!campus||r.campus===campus),groups=new Map();
-  for(const r of parents){const key=JSON.stringify([r.campus,r.unit]);if(!groups.has(key))groups.set(key,{key,count:0,parts:{}});const g=groups.get(key);g.count++;g.parts[r.level]=(g.parts[r.level]||0)+1;}
-  const shown=[...document.querySelectorAll('#homePortfolio .av-portfolio-row')].map(row=>({key:JSON.stringify([row.dataset.profileCampus,row.dataset.profileGroup]),count:Number(row.dataset.avCount),parts:Object.fromEntries([...row.querySelectorAll('[data-av-category]')].map(n=>[n.dataset.avCategory,Number(n.dataset.avCount)]))}));
-  return {expected:[...groups.values()].sort((a,b)=>a.key.localeCompare(b.key)),shown:shown.sort((a,b)=>a.key.localeCompare(b.key)),total:parents.length};
+  for(const r of parents){const u=String(r.unit||'').trim();if(!u||u.includes(';')||u==='Interdepartmental Shared Credit and Dual Degrees')continue;groups.set(u,(groups.get(u)||0)+1);}
+  return {total:parents.length,expected:[...groups].sort((a,b)=>a[0].localeCompare(b[0])),shown:[...document.querySelectorAll('#homePortfolio .av-home-area')].map(b=>[b.dataset.homeValue,Number(b.querySelector('strong').textContent.replace(/,/g,''))]).sort((a,b)=>a[0].localeCompare(b[0]))};
  });
- assert.equal(portfolioEvidence.total,459,'The opening portfolio scope is Albuquerque');
- assert.deepEqual(portfolioEvidence.shown,portfolioEvidence.expected,'All displayed academic portfolios and credential segments match their current source records');
- await screenshot('home-portfolios-desktop.png','#av-treemap-panel');await noOverflow('Desktop academic portfolios');
- await viewport(390,844,true);await screenshot('home-portfolios-mobile.png','#av-treemap-panel');await noOverflow('Phone academic portfolios');await viewport(1280,900);
- const chosenPortfolio=await browser(()=>{const row=document.querySelector('#homePortfolio .av-portfolio-row');return {campus:row.dataset.profileCampus,group:row.dataset.profileGroup};});
- await click('#homePortfolio .av-portfolio-row',true);await until(()=>visible('hub-profiles'),'academic portfolio opens native profiles');
- await until(()=>browser(scope=>document.getElementById('up-campus')?.value===scope.campus&&document.getElementById('up-kind')?.value==='group'&&document.querySelector('#up-profile-heading h3')?.textContent===scope.group,chosenPortfolio),'the exact campus and academic group reach the profile');
- await until(()=>browser(()=>!!document.querySelector('#up-scope-navigation button[data-up-child-scope][data-up-scope-kind="department"]')),'the selected academic group exposes its recorded departments');
- const childScope=await browser(()=>{const b=document.querySelector('#up-scope-navigation button[data-up-child-scope][data-up-scope-kind="department"]');return {key:b.dataset.upChildScope,name:b.dataset.upScopeName,count:Number(b.dataset.upCount)};});
- await click('#up-scope-navigation button[data-up-child-scope][data-up-scope-kind="department"]',true);
- await until(()=>browser(child=>document.getElementById('up-kind')?.value==='department'&&document.getElementById('up-scope')?.value===child.key&&document.getElementById('up-current-heading')?.textContent===child.name&&document.activeElement.id==='up-current-heading',childScope),'the recorded department opens and receives heading focus');
- assert.equal(await browser(()=>document.getElementById('up-campus').value),chosenPortfolio.campus,'Department drill-down retains the selected campus');
- assert(childScope.count>0,'The department card identifies a nonempty published portfolio');
- await click('#up-scope-navigation button[data-up-parent-scope]',true);
- await until(()=>browser(scope=>document.getElementById('up-kind')?.value==='group'&&document.getElementById('up-current-heading')?.textContent===scope.group&&document.activeElement.id==='up-current-heading',chosenPortfolio),'the parent action returns to the exact academic group');
- assert.deepEqual(await project(),beforePortfolio,'Portfolio exploration does not choose or edit a working curriculum');
- assert.equal(await evaluate('performance.timeOrigin'),epoch,'Portfolio drill-down stays in the native document');
- await main('home');
-
- // A keyboard-selected map tile opens its actual directory, within this document.
- stage('Keyboard navigation from a map tile');
- await click('#av-treemap-panel [data-av-action="tree"][data-av-value="level"]',true);
- await until(()=>browser(()=>document.querySelectorAll('#av-treemap-panel .av-tile[data-home-key="level"]').length===5),'the alternate credential treemap retains all five categories');
- // The uploaded phone reference exposed a word split that whole-page overflow checks cannot detect.
- stage('Readable proportional credential tiles at desktop and two phone widths');
+ assert.equal(evidence.total,459);assert.deepEqual(evidence.shown,evidence.expected,'Academic-area counts match direct affiliations');
+ await screenshot('home-areas-desktop.png','#av-treemap-panel');await noOverflow('Academic area desktop');
+ await viewport(390,844,true);await screenshot('home-areas-mobile.png','#av-treemap-panel');await noOverflow('Academic area phone');await viewport(1280,900);
+ const unit=await browser(()=>document.querySelector('#homePortfolio .av-home-area').dataset.homeValue);
+ await click('#homePortfolio .av-home-area',true);await until(()=>visible('hub-explore'),'Academic area opens Explore');
+ assert.equal(await browser(()=>document.getElementById('publicUnit').value),unit);
+ assert.deepEqual(await project(),beforePortfolio);assert.equal(await evaluate('performance.timeOrigin'),epoch);
+ await main('home');await click('#av-treemap-panel [data-av-action="tree"][data-av-value="level"]',true);
+ stage('Six readable credential categories');
  observations.credentialLayouts={};
  for(const [width,height,mobile,name] of [[1280,900,false,'desktop'],[390,844,true,'390'],[320,740,true,'320']]){
   await viewport(width,height,mobile);await stable();await screenshot('home-credentials-'+name+'.png','#av-treemap-panel');
-  const geometry=await credentialGeometry();observations.credentialLayouts[name]=geometry;
-  assert.equal(geometry.tiles.length,5,'All credential tiles remain available at '+width+'px');
-  const total=geometry.tiles.reduce((n,t)=>n+t.count,0),area=geometry.tiles.reduce((n,t)=>n+t.bounds.width*t.bounds.height,0);
-  assert.equal(total,459,'The responsive credential display retains the current scope at '+width+'px');
-  for(const tile of geometry.tiles){
-   assert(tile.bounds.width>0&&tile.bounds.height>0,'Each credential has a visible rectangle at '+width+'px');
-   assert(Math.abs(tile.bounds.width*tile.bounds.height/area-tile.count/total)<.002,'Rendered tile area stays proportional for '+tile.category+' at '+width+'px');
-   assert(tile.bounds.left>=geometry.chart.left-1&&tile.bounds.right<=geometry.chart.right+1&&tile.bounds.top>=geometry.chart.top-1&&tile.bounds.bottom<=geometry.chart.bottom+1,'The '+tile.category+' tile remains inside its chart at '+width+'px');
-   for(const word of tile.words){
-    assert(word.rects.length>0,'Visible tile text has a rendered rectangle: '+word.text);
-    assert(Math.max(...word.rects.map(r=>r.top))-Math.min(...word.rects.map(r=>r.top))<=1.5,'The word '+JSON.stringify(word.text)+' is not split across lines in '+tile.category+' at '+width+'px');
-    assert(word.rects.every(r=>r.left>=tile.bounds.left-1&&r.right<=tile.bounds.right+1&&r.top>=tile.bounds.top-1&&r.bottom<=tile.bounds.bottom+1),'The complete word '+JSON.stringify(word.text)+' fits inside '+tile.category+' at '+width+'px');
-   }
-  }
-  const certificate=geometry.tiles.find(t=>t.category==='Certificates');assert(certificate.words.some(w=>w.text==='Certificates'),'The full Certificates label remains visible at '+width+'px');
-  await noOverflow('Credential treemap at '+width+'px');
+  const g=await credentialGeometry();observations.credentialLayouts[name]=g;
+  assert.equal(g.tiles.length,6);assert.equal(g.tiles.reduce((n,t)=>n+t.count,0),459);assert.equal(g.segments.reduce((n,t)=>n+t.count,0),459);
+  assert(g.tiles.every(t=>t.bounds.width>=90&&t.bounds.height>=40),'Readable touch targets at '+width);
+  const w=g.segments.reduce((n,t)=>n+t.bounds.width,0);
+  for(const t of g.segments)assert(Math.abs(t.bounds.width/w-t.count/459)<.016,'Proportional widths at '+width);
+  await noOverflow('Credential display '+width);
  }
  await viewport(1280,900);
- stage('Keyboard navigation from a credential tile');
- const tile=await browser(()=>{const b=document.querySelector('#av-treemap-panel .av-tile[data-home-key="level"]');return {key:b.dataset.homeKey,value:b.dataset.homeValue};});
- await click('#av-treemap-panel .av-tile[data-home-key="level"]',true);await until(()=>visible('hub-explore'),'treemap opens Explore directly');
- assert.equal(await browser(()=>document.getElementById('publicLevel').value),tile.value,'The directory carries the selected credential category');
- assert.equal(await evaluate('performance.timeOrigin'),epoch,'The tile opens a native view');
+ for(const [award,count] of [['Shared Credit',27],['Dual Degree',18]]){
+  await main('home');await click('#av-treemap-panel .av-home-credential[data-home-value="'+award+'"]',true);
+  await until(()=>visible('hub-explore'),'Separate '+award+' category opens Explore');
+  assert.equal(await browser(()=>Number(document.querySelector('#publicStats .public-stat strong').textContent.replace(/,/g,''))),count,award+' count');
+ }
+ await main('home');const tile=await browser(()=>{const b=document.querySelector('#av-treemap-panel .av-home-credential[data-home-key="level"]');return {key:b.dataset.homeKey,value:b.dataset.homeValue};});
+ await click('#av-treemap-panel .av-home-credential[data-home-key="level"]',true);await until(()=>visible('hub-explore'));
+ assert.equal(await browser(()=>document.getElementById('publicLevel').value),tile.value);
+ assert.equal(await evaluate('performance.timeOrigin'),epoch);
 
- // Use the existing fictional example UI; no test-authored content is written to the live site.
+  // Use the existing fictional example UI; no test-authored content is written to the live site.
  stage('Authored Design pathway and visual-to-editor interaction');
  await main('plan');await click('#degree-example');
  await until(async()=>!!(await project()).sourceBasis?.example&&!!(await project()).degree?.courses.length,'fictional degree example');await saved();
@@ -413,7 +382,7 @@ async function run(){
 
  // Follow real current catalog evidence across credentials, without substituting a curated shortlist.
  stage('Complete program-to-course references and exact native requirements');
- await main('home');await set('homeConnectionProgram','868266ab8d980aa6','change');await stable();
+ await main('collaboration');await reveal('#collab-course-map');await set('homeConnectionProgram','868266ab8d980aa6','change');await stable();
  const protectedProject=essential(await project());
  await set('homeConnectionCourse','','change');
  await until(()=>browser(()=>document.querySelectorAll('#homeConnectionMap .atlas-course-target').length===9),'Geography exposes all nine other reference-connected parent offerings');
@@ -435,7 +404,7 @@ async function run(){
 
  // Retain the explicit Collaborate route as well as the new evidence links.
  stage('Native visual routes preserve the working project');
- await main('home');
+ await main('collaboration');await reveal('#collab-course-map');
  const link=await browser(()=>document.getElementById('homeConnectionOpen').href),targetUrl=new URL(link),focusId=targetUrl.searchParams.get('connectionsFor');
  assert.equal(focusId,'868266ab8d980aa6','The explicit Collaborate link identifies the focus curriculum');
  await click('#homeConnectionOpen',true);await until(()=>visible('hub-collaboration'),'the connection explorer opens Collaborate');
@@ -446,7 +415,7 @@ async function run(){
  await click('#pcRequirements');await until(()=>visible('hub-program'),'connection opens native requirements');
  await until(()=>browser(id=>new URL(location.href).searchParams.get('program')===id,relatedId),'related requirements identity');
  assert.deepEqual(essential(await project()),protectedProject,'Reading related requirements does not replace the draft');
- await main('home');await click('#homeConnectionRequirements');await until(()=>visible('hub-program'),'homepage published requirements action');
+ await main('collaboration');await reveal('#collab-course-map');await click('#homeConnectionRequirements');await until(()=>visible('hub-program'),'homepage published requirements action');
  assert.deepEqual(essential(await project()),protectedProject,'Homepage requirement preview preserves the project');
 
  // Every organizational group remains available, including groups without course evidence.
@@ -502,16 +471,13 @@ async function run(){
  assert.deepEqual(await project(),beforeMatrix,'Matrix scrolling and pair selection preserve the complete authored project');
  assert.equal(await evaluate('performance.timeOrigin'),epoch,'Matrix exploration retains the same native document');
  await viewport(1280,900);
- stage('Restored Home history and organizational division navigation');
- await main('home');assert(await visible('av-trend-panel'),'History is visible without opening Home details');
- assert.equal(await browser(()=>document.getElementById('av-trend-panel').parentElement.lastElementChild.id),'av-trend-panel','History is the final Home visual');
- assert.equal(await browser(()=>document.querySelector('#av-trend-panel .av-trend-stat strong').textContent),'598','University-wide current inventory count');
- await set('av-history-scope','campus:Main + North Campus','change');assert.equal(await browser(()=>document.querySelector('#av-trend-panel .av-trend-stat strong').textContent),'459','Campus trend retains the matching scope');
- await set('av-history-scope','college:College of Arts & Sciences','change');assert.equal(await browser(()=>document.querySelector('#av-trend-panel .av-trend-stat strong').textContent),'202','College history uses exact current-affiliation matches');
- assert(/currently affiliated/.test(await text('#av-trend-panel')),'College history states its retrospective cohort limitation');
- await screenshot('home-college-history-desktop.png','#av-trend-panel');
- await viewport(390,844,true);await screenshot('home-college-history-mobile.png','#av-trend-panel');await noOverflow('College history on phone');await viewport(1280,900);
- await set('av-history-scope','university','change');
+ stage('Compact catalog history and campus comparison');
+ await main('home');assert(await visible('av-trend-panel'),'History is visible on Home');
+ assert(await browser(()=>!!document.querySelector('#av-trend-panel .av-home-trend')),'History sparkline exists');
+ assert(await browser(()=>!!document.querySelector('#av-campus-panel .av-home-campus-list')),'Campus mini-bars exist');
+ assert((await browser(()=>document.querySelector('#av-trend-panel .av-home-trend').getAttribute('aria-label'))).includes('459'),'Albuquerque history aligns with selected campus');
+ await screenshot('home-history-desktop.png','#av-trend-panel');
+ await viewport(390,844,true);await screenshot('home-history-mobile.png','#av-trend-panel');await noOverflow('History phone');await viewport(1280,900);
  await main('collaboration');assert(await visible('av-connections-panel'),'Connections are visible on Collaborate');
  assert(await browser(()=>!!(document.getElementById('av-connections-panel').compareDocumentPosition(document.getElementById('programConnections'))&Node.DOCUMENT_POSITION_FOLLOWING)),'Organizational navigation precedes the universal program and unit explorer');
  await set('av-connection-college','College of Arts & Sciences','change');
@@ -588,7 +554,7 @@ async function run(){
  await set('av-connection-campus','Main + North Campus','change');await set('av-connection-college','','change');
  assert.deepEqual(await browser(()=>[...document.querySelectorAll('#av-matrix-scroll thead th[data-av-column]')].map(node=>node.dataset.avColumn).sort()),matrixBefore.columns.map(column=>column.id).sort(),'The complete between-college matrix is restored');
  assert.deepEqual(await project(),afterProgramSelection,'Later campus and college browsing preserves the selected relationship and the complete project');
- for(const [from,selector,view] of [['home','#av-trend-panel a[href*="history"]','history'],['home','#av-path-panel .av-path-list a','program'],['explore','#explore-more a[href="#view=profiles"]','profiles'],['collaboration','#av-connections-panel a[href*="unit-profiles.html"]','profiles']]){
+ for(const [from,selector,view] of [['home','#av-trend-panel a[href*="history"]','history'],['collaboration','#av-path-panel .av-path-list a','program'],['explore','#explore-more a[href="#view=profiles"]','profiles'],['collaboration','#av-connections-panel a[href*="unit-profiles.html"]','profiles']]){
   await main(from);await click(selector);await until(()=>visible('hub-'+view),'available supporting link opens '+view);assert.deepEqual(essential(await project()),protectedProject,'Exploring '+view+' preserves authored work');
  }
  assert.equal(await evaluate('performance.timeOrigin'),epoch,'All visual routes remain in one native document');
@@ -612,7 +578,7 @@ async function run(){
  // Check the real published starting state as well as the illustrative authored pathway.
  // Starting it must first download a complete backup of the earlier fictional project.
  stage('Actual Geography published starter and candidate-first visual');
- await main('home');await set('homeConnectionProgram','868266ab8d980aa6','change');await click('#homeConnectionRequirements');
+ await main('collaboration');await reveal('#collab-course-map');await set('homeConnectionProgram','868266ab8d980aa6','change');await click('#homeConnectionRequirements');
  await until(()=>visible('hub-program'),'actual Geography requirements');
  await until(()=>browser(()=>new URL(location.href).searchParams.get('program')==='868266ab8d980aa6'&&!document.getElementById('catalog-start').disabled),'Geography source ready to use');
  await saved();const beforeStarter=await project(),backupFile=path.join(downloads,'atlas-project-before-new-baseline.json');

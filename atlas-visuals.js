@@ -23,21 +23,21 @@ function treeToolbar(total,level,caption){return '<div class="av-map-toolbar"><d
 function renderPortfolio(){
  const portfolios=M.portfolioComposition(rows),max=Math.max(1,...portfolios.map(group=>group.n));
  const href=group=>'?profileCampus='+encodeURIComponent(group.campus)+'&profileGroup='+encodeURIComponent(group.unit)+'#view=profiles';
- // Preserve the exact catalog grouping in links while making shared-degree programs understandable.
+ // Keep each published grouping as its own link, but show only its distinct participating areas.
  const uniqueParts=value=>[...new Set(String(value||'').split(';').map(part=>part.trim()).filter(Boolean))];
  const sharedMarker='Interdepartmental Shared Credit and Dual Degrees';
  const shared=group=>uniqueParts(group.unit).includes(sharedMarker);
- const participating=group=>uniqueParts(group.unit).filter(part=>part!==sharedMarker).map(M.shortArea);
- const label=group=>shared(group)?'Shared-credit and dual-degree programs':uniqueParts(group.unit).map(M.shortArea).join('; ');
- const programNames=group=>[...new Set(group.rows.map(record=>record.name).filter(Boolean))];
+ const label=group=>{
+  const areas=uniqueParts(group.unit).filter(part=>part!==sharedMarker).map(M.shortArea);
+  return shared(group)?(areas.length?areas.join(' + '):'Shared-credit and dual-degree programs'):areas.join(' + ');
+ };
  const portfolioRows=portfolios.map(group=>{
-  const names=shared(group)?programNames(group):[];
   const display=label(group);
-  const subline=shared(group)?'<small>Participating areas: '+esc(participating(group).join(' · ')||'See published affiliations')+'</small><small>'+esc(names.join(' · '))+'</small>':'';
-  return '<a class="av-tile av-portfolio-row" href="'+esc(href(group))+'" data-av-count="'+group.n+'" data-profile-campus="'+esc(group.campus)+'" data-profile-group="'+esc(group.unit)+'" title="'+esc(display+' — '+(names.length?names.join('; '):group.unit))+'" aria-label="Open '+esc(display+', '+H.campusLabel(group.campus)+', '+group.n+' parent offerings')+'"><span class="av-portfolio-label">'+esc(display)+subline+(!campus?'<small>'+esc(M.shortArea(group.campus))+'</small>':'')+'</span><span class="av-portfolio-track" aria-hidden="true">'+group.parts.filter(part=>part.n).map(part=>'<i data-av-category="'+esc(part.key)+'" data-av-count="'+part.n+'" style="width:'+round(pct(part.n,max))+'%;background:'+part.color+'"></i>').join('')+'</span><strong class="av-portfolio-total">'+fmt(group.n)+'</strong></a>';
+  const description=(shared(group)?'Shared-credit and dual-degree programs · ':'')+display;
+  return '<a class="av-tile av-portfolio-row" href="'+esc(href(group))+'" data-av-count="'+group.n+'" data-profile-campus="'+esc(group.campus)+'" data-profile-group="'+esc(group.unit)+'" title="'+esc(description)+'" aria-label="Open '+esc(description+', '+H.campusLabel(group.campus)+', '+group.n+' parent offerings')+'"><span class="av-portfolio-label">'+esc(display)+(!campus?'<small>'+esc(M.shortArea(group.campus))+'</small>':'')+'</span><span class="av-portfolio-track" aria-hidden="true">'+group.parts.filter(part=>part.n).map(part=>'<i data-av-category="'+esc(part.key)+'" data-av-count="'+part.n+'" style="width:'+round(pct(part.n,max))+'%;background:'+part.color+'"></i>').join('')+'</span><strong class="av-portfolio-total">'+fmt(group.n)+'</strong></a>';
  }).join('');
  const data='<details class="av-data" id="av-tree-data"><summary>Exact portfolio counts and links</summary><div class="av-table-wrap" tabindex="0" role="region" aria-label="Academic portfolio counts by credential type"><table class="av-portfolio-table"><thead><tr><th scope="col">Academic area</th>'+M.categories.map(category=>'<th scope="col">'+esc(category.short)+'</th>').join('')+'<th scope="col">Total</th></tr></thead><tbody>'+portfolios.map(group=>'<tr><th scope="row"><a href="'+esc(href(group))+'">'+esc(label(group))+'</a>'+(!campus?'<small>'+esc(H.campusLabel(group.campus))+'</small>':'')+'</th>'+group.parts.map(part=>'<td>'+part.n+'</td>').join('')+'<td>'+group.n+'</td></tr>').join('')+'</tbody></table></div></details>';
- $('av-treemap-panel').innerHTML='<section class="av-panel av-treemap-panel av-portfolio-panel" aria-labelledby="home-landscape-heading">'+treeToolbar(rows.length,false,'Common count scale: 0–'+fmt(max)+' · 2026–2027')+'<div id="homePortfolio" class="av-portfolio">'+legend(M.categories)+'<div class="av-portfolio-rows">'+portfolioRows+'</div><p class="av-note">Each bar shows an academic portfolio’s credential mix. Select an area to explore its units and programs.</p><p class="av-note">'+portfolios.length+' recorded campus–area affiliations. Concentrations stay within their parent offerings; joint affiliations retain their published labels in the exact counts below.</p></div>'+data+'</section>';
+ $('av-treemap-panel').innerHTML='<section class="av-panel av-treemap-panel av-portfolio-panel" aria-labelledby="home-landscape-heading">'+treeToolbar(rows.length,false,'Common count scale: 0–'+fmt(max)+' · 2026–2027')+'<div id="homePortfolio" class="av-portfolio">'+legend(M.categories)+'<div class="av-portfolio-rows">'+portfolioRows+'</div><p class="av-note">Each bar shows an academic portfolio’s credential mix. Open a row to see its programs. Shared-credit and dual-degree rows are labeled by participating areas.</p><p class="av-note">'+portfolios.length+' recorded campus–area affiliations. Concentrations stay within their parent offerings; joint affiliations retain their published labels in the exact counts below.</p></div>'+data+'</section>';
 }
 function renderTree(){
  stopTreeWatch();stopTreeWatch=()=>{};

@@ -33,7 +33,7 @@
  }
  function heading(data){
   const header=el('div',undefined,'pm-heading'),text=el('div');
-  text.append(el('h2','Program blueprint'),el('p','See the program’s structure. Open one section to work on its courses and requirements.'));
+  text.append(el('h2','How the program fits together'),el('p','Consider the purpose of each part of the program. Open a section to work on its courses and requirements.'));
   header.append(text);
   if(data.hasDegree){
    const modes=el('div',undefined,'pm-mode-switch');modes.setAttribute('role','group');modes.setAttribute('aria-label','Blueprint view');

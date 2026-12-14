@@ -162,7 +162,7 @@ async function run(){
    if(headingStyle)assert.deepEqual(state.headingStyle,headingStyle,'Primary headings share typography at '+width+'px');else headingStyle=state.headingStyle;
    if(view!=='home')assert(state.title.startsWith(label+' |'),'The document title agrees with the current view');
    assert(state.details.every(d=>d.exists&&d.open===false),'Optional choices start closed in '+label+': '+JSON.stringify(state.details));
-   assert.deepEqual(state.release,{data:'20261214-public-administration-8',meta:'20261214-public-administration-8',text:'Interface updated December 14, 2026'},'The visible release and document metadata agree');
+   assert.deepEqual(state.release,{data:'20261214-learning-review-1',meta:'20261214-learning-review-1',text:'Interface updated December 14, 2026'},'The visible release and document metadata agree');
    const projectView=view==='plan'||view==='reviewers';
    assert.deepEqual(state.projectPanel,{count:1,visible:projectView,view:view==='reviewers'?'hub-reviewers':'hub-plan',footer:view==='reviewers'?'review-project-footer':'design-project-footer',last:true,afterContent:projectView?true:null},'One set of project controls follows the content at the bottom of Design or Review');
    assert.equal(state.notice,'');assert.equal(state.options,false);assert.equal(state.exportVisible,projectView,'The complete project download is directly available at the bottom of Design and Review');

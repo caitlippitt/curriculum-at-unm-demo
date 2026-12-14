@@ -27,3 +27,38 @@
 .lv-heading{margin-bottom:18px}.lv-heading h3{font-size:clamp(24px,2.6vw,30px)!important}.lv-selected-heading .lv-kicker{display:none}.lv-selection-summary{margin:12px 0!important}.lv-lane-empty{min-height:0}.lv-course-edit{min-height:68px;padding:10px}.atlas-learning-visuals details.lv-unmapped{border:1px dashed #bdcdb8;padding:6px 14px;background:#f8faf4;margin-top:14px}.lv-unmapped>.lv-course-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.lv-empty-stages{margin-top:18px}.lv-basis{margin-top:12px!important;padding-top:12px}
 .atlas-learning-editor{padding:20px;border:1px solid #8daea3;border-radius:12px;background:#fff;margin:20px 0;min-width:0}.atlas-learning-editor[hidden],.atlas-learning-editor [hidden]{display:none!important}.le-heading{display:flex;justify-content:space-between;align-items:center;gap:15px}.le-heading h3{margin:0;font-size:22px;color:#205b4c}.le-heading button{min-height:44px;white-space:normal}.le-guidance{margin:16px 0;padding:14px 16px;background:#f1f6ef;border-left:3px solid #438d78;border-radius:5px;font-size:14px;line-height:1.55}.le-guidance p{margin:0 0 9px;max-width:85ch}.le-guidance p:last-child{margin-bottom:0}.le-guidance summary{cursor:pointer;min-height:36px;padding:7px 0;font-size:13px}.le-guidance details{border:0;padding:0;margin:0}.le-guidance details p{font-size:13px;margin:6px 0}.atlas-learning-editor>section{border:0;box-shadow:none;padding:0;margin:16px 0 0;background:transparent}.atlas-learning-editor .le-worksheet-intro{display:none}.atlas-learning-editor .le-focused-cell{width:100%;min-width:0}.atlas-learning-editor .le-focused-cell :is(th,td){min-width:0;max-width:none;width:50%}.atlas-learning-editor .le-focused-cell caption{font-size:0}.atlas-learning-editor .le-focused-cell select{white-space:normal}.atlas-learning-editor .map-editor{margin-bottom:12px}.atlas-learning-editor .map-editor-list{margin-top:0}
 @media(max-width:700px){.atlas-learning-editor{padding:16px}.le-heading{align-items:flex-start}.le-heading h3{font-size:20px}.le-guidance{padding:12px}.lv-unmapped>.lv-course-grid{grid-template-columns:1fr}.atlas-learning-editor .le-focused-cell{display:block}.atlas-learning-editor .le-focused-cell :is(thead,tbody,tr){display:block}.atlas-learning-editor .le-focused-cell :is(th,td){display:block;width:100%}.atlas-learning-editor .le-focused-cell thead th:first-child{display:none}}
+
+/* Explain the learning before the map, with one example and optional guidance. */
+.atlas-learning-visuals .lv-outcome-guide{padding:0 0 20px;margin:0 0 20px;border:0;border-bottom:1px solid #cbded5;border-radius:0;box-shadow:none;background:transparent;min-width:0}
+.lv-guide-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(150px,190px);align-items:start;gap:18px}
+.lv-guide-intro{min-width:0}.lv-guide-intro h3{font-size:24px!important;line-height:1.25;color:#00565e;letter-spacing:-.02em;margin:0 0 8px!important}
+.lv-guide-intro>p{font-size:14px;line-height:1.55;color:#456757;max-width:74ch}
+.lv-example-chooser{min-width:0}.lv-example-chooser label{display:block;margin:0 0 5px;font-size:12px;font-weight:650;color:#456757}
+.lv-example-chooser select{display:block;width:100%;min-width:0;min-height:44px;border:1px solid #8aa697;border-radius:7px;background:#fff;color:#205e4c;font:inherit;font-size:14px;line-height:1.4;padding:8px 11px}
+.lv-example-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin:15px 0 0}
+.lv-example-level{min-width:0;padding:0 0 0 13px;border:0;border-left:3px solid #7ba49a;border-radius:0;background:transparent;box-shadow:none}
+.lv-example-level:last-child{border-left-color:#b59a5f}
+.lv-example-level h4{font-size:16px!important;line-height:1.35;color:#245c48;margin:0 0 4px!important}
+.lv-level-definition{font-size:13px;line-height:1.45;color:#536d61;margin:0 0 7px!important}
+.lv-example-text{font-size:14px;line-height:1.55;color:#244d45;overflow-wrap:anywhere}
+.lv-example-note{font-size:12px;line-height:1.5;color:#536d61;margin:10px 0 0!important}
+.atlas-learning-visuals .lv-teaching-guide,.atlas-learning-visuals .lv-guidance-sources{padding:0;margin:8px 0 0;border:0;border-radius:0;background:transparent;box-shadow:none}
+.lv-teaching-guide>summary,.lv-guidance-sources>summary{min-height:44px;cursor:pointer;padding:10px 0 6px;font-size:13px;font-weight:650;line-height:1.5;color:#286454}
+.lv-teaching-example{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;padding:8px 0 0}
+.lv-teaching-progression{margin:0;min-width:0}.lv-teaching-progression>div,.lv-teaching-preparation>div{margin:0 0 13px}
+.lv-teaching-progression dt,.lv-teaching-preparation h5{font-size:13px!important;line-height:1.5;font-weight:700;color:#245c48;margin:0 0 3px!important}
+.lv-teaching-progression dd,.lv-teaching-preparation p{margin:0;font-size:13px;line-height:1.6;color:#456757;overflow-wrap:anywhere}
+.lv-teaching-note,.lv-guidance-sources>p{font-size:13px;line-height:1.6;color:#456757;max-width:95ch}
+.lv-guidance-sources>summary{font-weight:600}.lv-guidance-links{display:flex;flex-wrap:wrap;gap:6px 20px;margin:10px 0 0!important}
+.lv-guidance-links a{color:#146b65;text-underline-offset:3px;overflow-wrap:anywhere}
+.lv-learning-map .lv-heading{margin-bottom:13px}.lv-learning-map .lv-heading h3{font-size:23px!important;margin-bottom:7px!important}
+.lv-learning-map .lv-intro{font-size:14px}.lv-learning-map .lv-empty{padding:18px}
+.lv-learning-map .lv-empty h4{font-size:19px!important;margin-bottom:7px!important}.lv-learning-map .lv-empty-copy>p{font-size:14px;line-height:1.6}
+.lv-learning-map .lv-empty .lv-actions{margin-top:13px}
+@media(max-width:700px){
+ .lv-guide-top{grid-template-columns:1fr;gap:11px}.lv-guide-intro h3{font-size:22px!important}.lv-example-chooser{display:flex;align-items:center;gap:10px}.lv-example-chooser label{flex:0 0 auto;margin:0}.lv-example-chooser select{width:auto;min-width:0;max-width:220px;flex:1}
+ .lv-example-pair{grid-template-columns:1fr;gap:13px;margin-top:13px}.lv-example-level{padding-left:11px}.lv-level-definition{margin-bottom:5px!important}.lv-teaching-example{grid-template-columns:1fr;gap:0}
+ .atlas-learning-visuals .lv-outcome-guide{padding-bottom:16px;margin-bottom:17px}.lv-learning-map .lv-heading h3{font-size:21px!important}.lv-learning-map .lv-empty{padding:15px}
+}
+@media(max-width:430px){.lv-example-chooser label{font-size:12px}.lv-example-chooser select{font-size:14px}.lv-guide-intro>p,.lv-example-text{font-size:14px}.lv-guidance-links{display:block}.lv-guidance-links a{display:block;margin:7px 0}.lv-learning-map .lv-empty-stages{gap:9px}.lv-learning-map .lv-empty-stage{padding-top:9px;gap:4px 8px}.lv-learning-map .lv-empty-stage>strong{font-size:15px;line-height:1.5}.lv-learning-map .lv-empty-stage>p{font-size:12px;line-height:1.5}}
+@media print{.lv-example-chooser{display:none}.lv-guide-top{grid-template-columns:1fr}.lv-example-pair{grid-template-columns:repeat(2,minmax(0,1fr))}.lv-outcome-guide{break-inside:avoid}.lv-teaching-guide:not([open]){display:none}}

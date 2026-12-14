@@ -273,6 +273,28 @@
   ];
   const studio = {
     administrative: ['sponsor','affiliation','effective','linked','course-identity','program-title','parent-program','catalog-location'],
+    flow: [
+      {
+        id:'change', title:'Explain the change', navTitle:'Explain the change',
+        prompt:'What are you proposing, why is it needed, and what will students gain?',
+        empty:'Use the proposal details below to identify the change you are preparing.',
+        fields:['justification','retirement','adoption','need','course-goals','course-outcomes','graduate-expectations','program-outcomes'],
+        options:['course-arrangement'], optionTitle:'Course arrangement and graduate credit'
+      },
+      {
+        id:'connections', title:'Consider the connections and support needed', navTitle:'Connections and support',
+        prompt:'How does the change fit with other offerings, and what will help students and colleagues make it work?',
+        empty:'For this proposal, record any relevant consultation or effects on other offerings in your explanation of the change.',
+        fields:['course-use','topics-history','also-offered','prerequisites','restrictions','duplication','resources','program-duplication','student-transition','program-composition','shared-degrees','admissions','graduation','sample-pathway','enrollment'],
+        options:['aoa'], optionTitle:'Shared course arrangements'
+      },
+      {
+        id:'prepare', title:'Prepare for review', navTitle:'Prepare for review',
+        prompt:'Bring the wording, requirements, and supporting materials together for the appropriate review.',
+        empty:'Review the complete draft and the proposal details below. Check the applicable approval guidance before completing the current form.',
+        fields:[], options:['new-subject','credit-format','grading','licensure'], optionTitle:'Details that affect the proposal'
+      }
+    ],
     checks: {
       justification:'Can a colleague outside the unit identify the educational problem, the proposed action, and its expected benefit?',
       'course-description':'Would a student understand the academic content without reading the proposal rationale?',

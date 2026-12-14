@@ -144,21 +144,26 @@ test('Returned templates do not expose mutable source guidance', () => {
   t.fields[0].label = 'Edited'; t.sections[0].fields[3].examples[0].text = 'Edited sample';
   assert.equal(JSON.stringify(D), original); assert.notEqual(M.template('newcourse').fields[0].label, 'Edited');
 });
-test('The studio keeps every field once while starting with a concise purpose workspace', () => {
+test('The three-part studio keeps every field and option once without changing saved records', () => {
   for (const type of M.types) for (const stage of ['preliminary','full']) {
     const template = M.template(type.id, {level:'lower',gen:'yes'}, {stage}), before = copy(template), studio = M.studio(template);
     const all = [...studio.sections.flatMap(section => section.fields), ...studio.administrative].map(f => f.id);
     assert.deepEqual(all.sort(), template.fields.map(f => f.id).sort(), type.id);
     assert.equal(new Set(all).size, all.length);
+    assert.deepEqual(studio.sections.map(section => section.id), ['change','connections','prepare'], type.id + ' uses the same three preparation questions');
+    const options = [...studio.sections.flatMap(section => section.options), ...studio.preparationOptions].map(option => option.id);
+    assert.deepEqual(options.sort(), template.sections.flatMap(section => section.options).map(option => option.id).sort(), type.id + ' retains every conditional choice');
+    assert.equal(new Set(options).size, options.length, type.id + ' never duplicates a conditional choice');
     assert.ok(studio.sections.some(section => section.id === studio.initialSection));
     assert.deepEqual(template, before, 'Creating the studio does not mutate the source-ordered template');
     for (const section of studio.sections) assert.ok(!section.fields.some(f => D.studio.administrative.includes(f.id)));
   }
   const studio = M.studio(M.template('newcourse'));
-  assert.equal(studio.initialSection, 'proposal');
-  assert.deepEqual(studio.sections.find(section => section.id === 'proposal').fields.map(f => f.id), ['justification']);
+  assert.equal(studio.initialSection, 'change');
+  assert.equal(studio.sections.find(section => section.id === 'change').fields[0].id, 'justification', 'A new course begins with its educational purpose');
   const concentration = M.studio(M.template('programchange', {}, {'program-change-kind':'concentration'}));
-  assert.deepEqual(concentration.sections.map(s => s.id), ['proposal','requirements']);
+  assert.deepEqual(concentration.sections.map(s => s.id), ['change','connections','prepare']);
+  assert.equal(concentration.sections.flatMap(section => section.fields).length, 2, 'Narrow concentration guidance adds no invented required response fields');
   assert.ok(concentration.administrative.some(f => f.id === 'parent-program'));
   assert.equal(M.blank().version, 1, 'Ephemeral studio navigation needs no saved schema migration');
 });

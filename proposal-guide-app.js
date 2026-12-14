@@ -7,7 +7,7 @@
   const $ = id => document.getElementById(id);
   const controlIds = {type: 'hub-type', level: 'hub-level', gen: 'hub-gen', term: 'hub-term', campus: 'hub-campus', programLevel: 'hub-proglevel'};
   const exampleIndex = new Map();
-  const sectionSelection = new Map(), openHelp = new Set();
+  const sectionSelection = new Map(), fieldSelection = new Map(), openHelp = new Set(), openOptions = new Set();
   let administrativeOpen = false;
   let signature = '', currentType = '', previewOpen = false, internalWrite = false, message = '', messageError = false;
   function el(tag, text, className) {
@@ -26,15 +26,37 @@
     return {project, type, draft, context: c, template: M.template(type, c, draft.options)};
   }
   function studioState(s = selected()) {
-    const studio = M.studio(s.template), preferred = sectionSelection.get(s.type);
+    const studio = M.studio(s.template), key = s.project.id + ':' + s.type, preferred = sectionSelection.get(key);
     const activeId = studio.sections.some(section => section.id === preferred) ? preferred : studio.initialSection;
-    return {...s, studio, activeId, active:studio.sections.find(section => section.id === activeId)};
+    const active = studio.sections.find(section => section.id === activeId), preferredField = fieldSelection.get(key + ':' + activeId);
+    const field = active?.fields.find(item => item.id === preferredField) || active?.fields[0] || null;
+    return {...s, studio, key, activeId, active, field, fieldId:field?.id || ''};
   }
   function selectSection(id) {
     const s = studioState(); if (!s.studio.sections.some(section => section.id === id)) return false;
-    sectionSelection.set(s.type, id); previewOpen = false; render(true);
+    sectionSelection.set(s.key, id); previewOpen = false; render(true);
     const heading = $('pg-section-' + id); heading?.focus({preventScroll:true});
     return true;
+  }
+  function selectField(id, options = {}) {
+    const s = studioState(), section = s.studio.sections.find(group => group.fields.some(field => field.id === id));
+    if (section) {
+      sectionSelection.set(s.key, section.id); fieldSelection.set(s.key + ':' + section.id, id);
+    } else if (s.studio.administrative.some(field => field.id === id)) administrativeOpen = true;
+    else return false;
+    previewOpen = false; render(true);
+    if (options.focus !== false) $('pg-field-' + id)?.focus({preventScroll:true});
+    return true;
+  }
+  function moveQuestion(direction) {
+    const s = studioState(), index = s.active.fields.findIndex(field => field.id === s.fieldId);
+    const adjacent = s.active.fields[index + direction];
+    if (adjacent) return selectField(adjacent.id);
+    const groupIndex = s.studio.sections.findIndex(section => section.id === s.activeId), group = s.studio.sections[groupIndex + direction];
+    if (!group) { if (direction > 0) { previewOpen = true; applyPreview(); $('pg-preview-heading')?.focus(); } return false; }
+    const field = direction > 0 ? group.fields[0] : group.fields[group.fields.length - 1];
+    if (field) fieldSelection.set(s.key + ':' + group.id, field.id);
+    return selectSection(group.id);
   }
   function previewText() { const s = selected(); return M.preview(s.project.review.proposal, s.type, s.context, s.project); }
   function notice(text, error = false) {
@@ -46,7 +68,12 @@
     const s = studioState();
     for (const section of s.studio.sections) {
       const n = host.querySelector('[data-pg-count="' + section.id + '"]');
-      if (n) n.textContent = section.fields.filter(f => s.draft.fields[f.id]?.trim()).length + ' of ' + section.fields.length + ' started';
+      if (n) n.textContent = section.fields.length ? section.fields.filter(f => s.draft.fields[f.id]?.trim()).length + ' of ' + section.fields.length + ' drafted' : 'As needed';
+    }
+    const chooser = $('pg-field-select');
+    if (chooser) for (const option of chooser.options) {
+      const field = s.active.fields.find(item => item.id === option.value);
+      if (field) option.textContent = field.label + (s.draft.fields[field.id]?.trim() ? ' · Drafted' : '');
     }
   }
   function write(record) {
@@ -68,8 +95,10 @@
       const label = $(id)?.closest('label'); if (label) label.hidden = !t.visibleControls.includes(id);
     }
     const route = $('hub-path-result'); if (!route) return;
+    const routeOpen = $('pg-route-details')?.open === true;
     route.replaceChildren(); route.classList.add('pg-route');
     const disclosure = el('details', undefined, 'pg-route-details'); disclosure.id = 'pg-route-details';
+    disclosure.open = routeOpen;
     disclosure.append(el('summary', 'Published route and official guidance'), el('p', t.route.summary));
     const list = el('ol', undefined, 'pg-route-steps'); for (const step of t.route.steps) list.append(el('li', step)); disclosure.append(list);
     if (t.route.notes.length) disclosure.append(el('p', t.route.notes.join(' '), 'pg-route-note'));
@@ -131,9 +160,36 @@
       notice('Program map added to your requirements draft. Existing text has been retained.');
     } catch (e) { notice('The map could not be added: ' + e.message, true); }
   }
+  function appendSavedText(id, addition, label) {
+    const s = selected(), existing = s.draft.fields[id] || '';
+    if (existing.includes(addition.trim())) { notice('These ' + label + ' are already included in this response.'); return; }
+    const text = existing.trim() ? existing.trimEnd() + '\n\n' + addition : addition;
+    write(M.setField(s.project.review.proposal, s.type, id, text));
+    const input = $('pg-field-' + id); if (input) { input.value = text; input.focus(); }
+    notice('Saved ' + label + ' added. Your existing response has been retained.');
+  }
+  function addProgramOutcomes() {
+    try {
+      const outcomes = (P.get().mapping?.outcomes || []).filter(outcome => outcome.statement?.trim());
+      if (!outcomes.length) { notice('Add program outcome statements in Design’s Learning outcomes view first.'); return; }
+      const rows = outcomes.map(outcome => {
+        const label = outcome.label?.trim(), statement = outcome.statement.trim();
+        return '- ' + (label && label !== statement ? label + ': ' : '') + statement;
+      });
+      appendSavedText('program-outcomes', 'Program learning outcomes from Design\n' + rows.join('\n'), 'program outcomes');
+    } catch (e) { notice('The program outcomes could not be added: ' + e.message, true); }
+  }
+  function addConsultationNotes(id) {
+    try {
+      const notes = P.get().review.consultations.trim();
+      if (!notes) { notice('Record consultation notes in Collaborate or in Planning notes and comparison first.'); return; }
+      appendSavedText(id, 'Saved consultation notes\n' + notes, 'consultation notes');
+    } catch (e) { notice('The consultation notes could not be added: ' + e.message, true); }
+  }
   function fieldNode(f, draft, type, administrative = false) {
     const article = el('article', undefined, 'pg-field'); article.dataset.pgFieldBlock = f.id;
     if (administrative) article.classList.add('pg-administrative-field');
+    else article.dataset.pgActiveField = f.id;
     const pedagogy = window.AtlasProposalPedagogy || {}, publicSample = publicExamples(f, type).find(example => example.primary !== false);
     const micro = M.microGuide(f, pedagogy, publicSample || (f.id === 'justification' ? f.examples[0] : null));
     const label = el('label', f.label, 'pg-field-label'); label.htmlFor = 'pg-field-' + f.id;
@@ -154,6 +210,14 @@
     if (f.action === 'program-map') {
       const row = el('div', undefined, 'pg-field-actions'); row.append(button('Use program map', 'pg-use-program-map', () => addProgramMap(f.id)));
       row.append(el('span', 'Append your current Atlas map.')); response.append(row);
+    }
+    if (f.id === 'program-outcomes') {
+      const row = el('div', undefined, 'pg-field-actions'); row.append(button('Use saved program outcomes', 'pg-use-program-outcomes', addProgramOutcomes));
+      row.append(el('span', 'Append the statements recorded in Design.')); response.append(row);
+    }
+    if (['duplication','program-duplication'].includes(f.id)) {
+      const row = el('div', undefined, 'pg-field-actions'); row.append(button('Use consultation notes', 'pg-use-consultations', () => addConsultationNotes(f.id)));
+      row.append(el('span', 'Append your saved consultation notes.')); response.append(row);
     }
     grid.append(response);
     if (micro.example && !administrative) {
@@ -201,15 +265,15 @@
     notice('Proposal draft downloaded. Use Download project to keep the complete Atlas project with all proposal drafts.');
   }
   function render(force = false) {
-    const s = studioState(), t = s.template, next = JSON.stringify([s.project.id, s.type, s.context, s.draft.options, t.fields.map(f => f.id), s.activeId]);
+    const s = studioState(), t = s.template, next = JSON.stringify([s.project.id, s.type, s.context, s.draft.options, t.fields.map(f => f.id), s.activeId, s.fieldId]);
     if (!force && next === signature) {
       for (const input of host.querySelectorAll('[data-pg-field]')) if (document.activeElement !== input) input.value = s.draft.fields[input.dataset.pgField] || '';
       saveStatus(); return;
     }
     if (currentType && currentType !== s.type) { previewOpen = false; message = ''; messageError = false; }
     currentType = s.type; signature = next; host.replaceChildren(); host.classList.add('proposal-guide'); renderRoute(t);
-    const intro = el('div', undefined, 'pg-intro'), heading = el('h2', 'Develop the academic case'); heading.id = 'pg-heading';
-    intro.append(heading, el('p', 'Use your Atlas map and evidence from CEDAR to prepare the academic case, then complete the proposal in Kuali.', 'pg-studio-lead'));
+    const intro = el('div', undefined, 'pg-intro'), heading = el('h2', 'Bring your proposal together'); heading.id = 'pg-heading';
+    intro.append(heading, el('p', 'Work through the questions that apply to your change, drawing on your design work, evidence, and conversations with colleagues.', 'pg-studio-lead'));
     if (s.studio.preparationOptions.length) { const group = el('div', undefined, 'pg-preparation-options'); for (const o of s.studio.preparationOptions) group.append(optionNode(o)); intro.append(group); }
     const toolbar = el('div', undefined, 'pg-toolbar'), toggle = button('Review draft', 'pg-preview-toggle', showPreview);
     toggle.setAttribute('aria-controls', 'pg-preview'); toggle.setAttribute('aria-expanded', String(previewOpen));
@@ -218,11 +282,11 @@
     intro.append(toolbar, msg); host.append(intro);
     const layout = el('div', undefined, 'pg-studio'); layout.id = 'pg-studio';
     const nav = el('nav', undefined, 'pg-nav'); nav.id = 'pg-nav'; nav.setAttribute('aria-label', 'Proposal preparation sections');
-    nav.append(el('p', 'Work on a section', 'pg-nav-label')); const links = el('div', undefined, 'pg-nav-links');
+    nav.append(el('p', 'Three parts of a clear proposal', 'pg-nav-label')); const links = el('div', undefined, 'pg-nav-links');
     for (const [index, section] of s.studio.sections.entries()) {
       const tab = button(undefined, 'pg-open-' + section.id, () => selectSection(section.id), 'pg-jump'); tab.dataset.pgSection = section.id;
       tab.setAttribute('aria-controls', 'pg-active-section'); if (section.id === s.activeId) tab.setAttribute('aria-current', 'step');
-      const number = el('span', String(index + 1), 'pg-section-number'), name = el('strong', section.title), count = el('small'); count.dataset.pgCount = section.id;
+      const number = el('span', String(index + 1), 'pg-section-number'), name = el('strong', section.navTitle), count = el('small'); count.dataset.pgCount = section.id;
       tab.append(number, name, count); links.append(tab);
     }
     nav.append(links); layout.append(nav);
@@ -232,12 +296,31 @@
       const block = el('section', undefined, 'pg-section'), title = el('h3', section.title); title.id = 'pg-section-' + section.id; title.tabIndex = -1;
       block.id = 'pg-active-section'; block.dataset.pgActiveSection = section.id; block.setAttribute('aria-labelledby', title.id);
       const top = el('div', undefined, 'pg-section-intro'); top.append(title, el('p', section.prompt)); block.append(top);
-      if (section.options.length) { const group = el('div', undefined, 'pg-options'); for (const o of section.options) group.append(optionNode(o)); block.append(group); }
-      for (const f of section.fields) block.append(fieldNode(f, s.draft, s.type)); editor.append(block);
+      if (section.fields.length) {
+        const picker = el('div', undefined, 'pg-question-picker'), label = el('label', 'Work on'); label.htmlFor = 'pg-field-select';
+        const select = el('select'); select.id = 'pg-field-select'; select.setAttribute('aria-controls', 'pg-question');
+        for (const f of section.fields) { const option = el('option', f.label); option.value = f.id; select.append(option); }
+        select.value = s.fieldId;
+        const position = el('p', 'Question ' + (section.fields.findIndex(field => field.id === s.fieldId) + 1) + ' of ' + section.fields.length, 'pg-question-position');
+        position.id = 'pg-question-position'; select.setAttribute('aria-describedby', position.id);
+        select.addEventListener('change', () => { selectField(select.value, {focus:false}); $('pg-field-select')?.focus({preventScroll:true}); });
+        picker.append(label, select, position); block.append(picker);
+      }
+      if (section.options.length) {
+        const optionKey = s.key + ':' + section.id, details = el('details', undefined, 'pg-context-options');
+        details.id = 'pg-section-options'; details.open = openOptions.has(optionKey); details.dataset.pgOptionsGroup = section.id;
+        details.addEventListener('toggle', () => { if (!details.isConnected) return; if (details.open) openOptions.add(optionKey); else openOptions.delete(optionKey); });
+        details.append(el('summary', section.optionTitle));
+        const group = el('div', undefined, 'pg-options'); for (const o of section.options) group.append(optionNode(o)); details.append(group); block.append(details);
+      }
+      if (s.field) { const question = fieldNode(s.field, s.draft, s.type); question.id = 'pg-question'; block.append(question); }
+      else block.append(el('p', section.empty, 'pg-empty-section'));
+      editor.append(block);
       const index = s.studio.sections.findIndex(item => item.id === section.id), footer = el('div', undefined, 'pg-section-actions');
       const previous = s.studio.sections[index - 1], next = s.studio.sections[index + 1];
-      if (previous) footer.append(button('Previous: ' + previous.title, 'pg-previous-section', () => selectSection(previous.id)));
-      if (next) footer.append(button('Next: ' + next.title, 'pg-next-section', () => selectSection(next.id)));
+      const fieldIndex = section.fields.findIndex(field => field.id === s.fieldId);
+      if (fieldIndex > 0 || previous) footer.append(button(fieldIndex > 0 ? 'Previous question' : 'Previous: ' + previous.navTitle, 'pg-previous-section', () => moveQuestion(-1)));
+      if (fieldIndex < section.fields.length - 1 || next) footer.append(button(fieldIndex < section.fields.length - 1 ? 'Next question' : 'Next: ' + next.navTitle, 'pg-next-section', () => moveQuestion(1)));
       else footer.append(button('Review draft', 'pg-review-last', () => { previewOpen = true; applyPreview(); $('pg-preview-heading')?.focus(); }));
       editor.append(footer);
     }
@@ -271,7 +354,8 @@
   if (window.AtlasHub) window.AtlasHub.refreshReview = () => render(true);
   for (const id of Object.values(controlIds)) $(id)?.addEventListener('change', () => render());
   P.subscribe((project, status) => { if (internalWrite) saveStatus(status); else render(); });
-  window.AtlasProposalGuideApp = Object.freeze({render, activeTemplate: () => JSON.parse(JSON.stringify(selected().template)), activeSection: () => studioState().activeId, selectSection,
+  window.AtlasProposalGuideApp = Object.freeze({render, activeTemplate: () => JSON.parse(JSON.stringify(selected().template)), activeSection: () => studioState().activeId, activeField: () => studioState().fieldId, selectSection, selectField,
     sectionForField: id => studioState().studio.sections.find(section => section.fields.some(field => field.id === id))?.id || (studioState().studio.administrative.some(field => field.id === id) ? 'administrative' : null),
-    previewText, state: () => ({type: currentType, activeSection:studioState().activeId, previewOpen, proposal: P.get().review.proposal})});
+    sectionForOption: id => studioState().studio.sections.find(section => section.options.some(option => option.id === id))?.id || null,
+    previewText, state: () => ({type: currentType, activeSection:studioState().activeId, activeField:studioState().fieldId, previewOpen, proposal: P.get().review.proposal})});
 })();

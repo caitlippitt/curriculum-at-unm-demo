@@ -1,4 +1,4 @@
-/* Published organization metadata. Course evidence never assigns organizational ownership. */
+/* Published organization metadata and project-owner confirmations. */
 (function(root,factory){
  'use strict';
  const data=factory();
@@ -58,11 +58,32 @@
   basis:'The captured catalog unit label explicitly names the A&S division. This assignment applies only to this catalog unit.',
   note:'Published 2026–2027 catalog unit label, captured December 9, 2026.'
  });
+ const confirmationSource='atlas-owner-confirmation-20261214';
+ const confirmedAssignments=[
+  ['Anthropology','humanities'],
+  ['Spanish & Portuguese','humanities'],
+  ['Public Administration; Economics; Public Administration','humanities'],
+  ['Public Administration; Sociology & Criminology; Public Administration','humanities'],
+  ['Earth & Planetary Sciences','natural-sciences']
+ ];
+ for(const [department,division] of confirmedAssignments)assignments.push({
+  department,division,sourceLabel:department,mappingStatus:'owner-confirmed',
+  sourceIds:[confirmationSource],sourceDate:'2026-12-14',
+  basis:'Placement in Atlas explicitly confirmed by the project owner on December 14, 2026.',
+  note:'Placement confirmed by the project owner. Combined catalog affiliations retain their complete labels.'
+ });
  return {
-  version:'20261214-collaborate-divisions-6',
+  version:'20261214-division-confirmation-7',
   reviewedOn:'2026-12-14',
-  note:'A&S groupings use a published July 2024 roster and explicit catalog unit labels. Units whose division is not confirmed remain visible.',
+  note:'A&S groupings combine the published July 2024 roster, explicit catalog unit labels, and five placements confirmed by the project owner on December 14, 2026.',
   sources:[
+   {
+    id:confirmationSource,
+    title:'Atlas division placements confirmed by the project owner',
+    url:'https://github.com/caitlippitt/curriculum-at-unm-demo/blob/main/ORGANIZATION_MAPPING.md#project-owner-confirmation',
+    date:'2026-12-14',kind:'owner-confirmation',
+    note:'Confirms Humanities for Anthropology, Spanish & Portuguese, and both combined Public Administration affiliations; Natural Sciences for Earth & Planetary Sciences.'
+   },
    {
     id:'unm-as-bylaws-2024',
     title:'College of Arts & Sciences Bylaws',
@@ -109,36 +130,15 @@
   ],
   colleges:[{
    campus:'Main + North Campus',college:'College of Arts & Sciences',
-   sourceIds:['unm-as-bylaws-2024',portfolioSource,'unm-as-deans'],
-   note:'Published divisions; department groupings use the July 2024 roster where supported. Unconfirmed and combined affiliations stay visible separately.',
+   sourceIds:['unm-as-bylaws-2024',portfolioSource,'unm-as-deans',confirmationSource],
+   note:'Published divisions with dated roster, catalog, and project-owner confirmation sources. All 34 current A&S unit labels have a division placement.',
    divisions:[
     {id:'humanities',label:'Humanities',sourceIds:['unm-as-bylaws-2024','unm-as-deans']},
     {id:'social-sciences',label:'Social Sciences',sourceIds:['unm-as-bylaws-2024','unm-as-deans']},
     {id:'natural-sciences',label:'Natural Sciences',sourceIds:['unm-as-bylaws-2024','unm-as-deans']}
    ],
    assignments,
-   unresolved:[
-    {
-     department:'Anthropology',sourceIds:[portfolioSource],sourceDate:'2024-07-25',
-     note:'The roster lists Anthropology in its explicitly marked dean home-department exception row. An oversight assignment does not establish its academic division.'
-    },
-    {
-     department:'Earth & Planetary Sciences',sourceIds:[portfolioSource],sourceDate:'2024-07-25',
-     note:'The roster lists Earth & Planetary Sciences in its explicitly marked dean home-department exception row. An oversight assignment does not establish its academic division.'
-    },
-    {
-     department:'Spanish & Portuguese',sourceIds:[portfolioSource],sourceDate:'2024-07-25',
-     note:'The roster lists Spanish & Portuguese in its explicitly marked dean home-department exception row. An oversight assignment does not establish its academic division.'
-    },
-    {
-     department:'Public Administration; Economics; Public Administration',
-     note:'The catalog records a combined affiliation. It remains together until an explicit organizational mapping confirms its placement.'
-    },
-    {
-     department:'Public Administration; Sociology & Criminology; Public Administration',
-     note:'The catalog records a combined affiliation. It remains together until an explicit organizational mapping confirms its placement.'
-    }
-   ]
+   unresolved:[]
   }]
  };
 });

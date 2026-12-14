@@ -162,7 +162,7 @@ async function run(){
    if(headingStyle)assert.deepEqual(state.headingStyle,headingStyle,'Primary headings share typography at '+width+'px');else headingStyle=state.headingStyle;
    if(view!=='home')assert(state.title.startsWith(label+' |'),'The document title agrees with the current view');
    assert(state.details.every(d=>d.exists&&d.open===false),'Optional choices start closed in '+label+': '+JSON.stringify(state.details));
-   assert.deepEqual(state.release,{data:'20261214-collaborate-divisions-6',meta:'20261214-collaborate-divisions-6',text:'Interface updated December 14, 2026'},'The visible release and document metadata agree');
+   assert.deepEqual(state.release,{data:'20261214-division-confirmation-7',meta:'20261214-division-confirmation-7',text:'Interface updated December 14, 2026'},'The visible release and document metadata agree');
    const projectView=view==='plan'||view==='reviewers';
    assert.deepEqual(state.projectPanel,{count:1,visible:projectView,view:view==='reviewers'?'hub-reviewers':'hub-plan',footer:view==='reviewers'?'review-project-footer':'design-project-footer',last:true,afterContent:projectView?true:null},'One set of project controls follows the content at the bottom of Design or Review');
    assert.equal(state.notice,'');assert.equal(state.options,false);assert.equal(state.exportVisible,projectView,'The complete project download is directly available at the bottom of Design and Review');
@@ -519,22 +519,23 @@ async function run(){
  const orgSelector=(id,breadcrumb=false)=>browser((key,crumb)=>crumb?'#av-organization-breadcrumb [data-av-action="connection-node"][data-av-value="'+CSS.escape(key)+'"]':'#av-connections-panel .av-org-tile[data-av-node="'+CSS.escape(key)+'"]',id,breadcrumb);
  const artScope=await browser(()=>{const H=window.AtlasProgramHierarchy.build(window.AtlasProgramDirectory),tree=window.AtlasOrganization.build(H.parents,window.AtlasOrganizationData),college=tree.find({campus:'Main + North Campus',college:'College of Arts & Sciences'}),expected=H.parents.filter(row=>row.campus==='Main + North Campus'&&row.unit==='College of Arts & Sciences');return {id:college.id,programs:expected.map(row=>row.id).sort(),units:[...new Set(expected.map(row=>(row.department||'').trim()||'Unit not recorded'))].sort()};});
  const divisions=await orgTiles();
- assert.deepEqual(divisions.filter(node=>node.type==='division').map(node=>node.label).sort(),['Humanities','Natural Sciences','Social Sciences'],'Arts & Sciences opens its three published divisions');
- assert.deepEqual(divisions.flatMap(node=>node.rows).sort(),artScope.programs,'Confirmed and unresolved division groups retain every A&S parent offering exactly once');
- assert(divisions.every(node=>node.type==='division'||node.type==='unassigned'),'The college does not silently skip the division level');
+ assert.deepEqual(divisions.map(node=>[node.type,node.label]),[['division','Humanities'],['division','Social Sciences'],['division','Natural Sciences']],'Arts & Sciences opens exactly its three divisions with no current unassigned group');
+ assert.deepEqual(divisions.flatMap(node=>node.rows).sort(),artScope.programs,'The three confirmed division groups retain every A&S parent offering exactly once');
+ assert.equal(await browser(()=>document.querySelectorAll('#av-matrix-scroll thead th[data-av-column]').length),3,'The college comparison contains exactly the three confirmed divisions');
  assert(await browser(()=>{const roster=document.getElementById('av-organization-roster');return !roster.classList.contains('av-org-scroll')&&roster.querySelectorAll('.av-org-tile').length===3&&roster.scrollHeight<=roster.clientHeight+1;}),'All three division tiles remain fully displayed without a nested roster scroller');
  await screenshot('collaborate-divisions-desktop.png','#av-connections-panel');
  await viewport(390,844,true);await screenshot('collaborate-divisions-mobile.png','#av-connections-panel');await noOverflow('A&S divisions on phone');await viewport(1280,900);
- const allUnitTiles=[];
+ const allUnitTiles=[],divisionUnitCounts={Humanities:15,'Social Sciences':11,'Natural Sciences':8},confirmedRoster={Humanities:['Anthropology','Spanish & Portuguese','Public Administration; Economics; Public Administration','Public Administration; Sociology & Criminology; Public Administration'],'Natural Sciences':['Earth & Planetary Sciences']};
  for(const division of divisions){
   await click(await orgSelector(division.id),true);await stable();
   assert.equal(await browser(()=>document.activeElement.id),'av-organization-title','Drilling into an organization focuses its heading');
-  assert((await text('#av-organization-breadcrumb')).includes(division.label),'The breadcrumb identifies the selected division or unresolved group');
-  const units=await orgTiles();assert(units.every(node=>node.type==='unit'),'Every recorded unit remains available beneath '+division.label);allUnitTiles.push(...units);
+  assert((await text('#av-organization-breadcrumb')).includes(division.label),'The breadcrumb identifies the selected division');
+  const units=await orgTiles();assert(units.every(node=>node.type==='unit'),'Every recorded unit remains available beneath '+division.label);assert.equal(units.length,divisionUnitCounts[division.label],'The confirmed unit count is shown for '+division.label);for(const label of confirmedRoster[division.label]||[])assert(units.some(unit=>unit.label===label),label+' is browsable within its owner-confirmed division');allUnitTiles.push(...units);
   assert.deepEqual(units.flatMap(node=>node.rows).sort(),division.rows.slice().sort(),'The complete unit roster retains every parent offering in '+division.label);
   await click(await orgSelector(artScope.id,true),true);await stable();
  }
  assert.deepEqual(allUnitTiles.map(node=>node.unit).sort(),artScope.units,'All recorded A&S units are available, including beyond the initial eight and without course-reference evidence');
+ assert.equal(allUnitTiles.length,34,'All 34 current A&S units are browsable through the three divisions');
  assert.equal(new Set(allUnitTiles.map(node=>node.id)).size,allUnitTiles.length,'A unit does not appear in multiple divisions');
  observations.organization={divisions:divisions.map(node=>({label:node.label,type:node.type,programs:node.rows.length})),units:allUnitTiles.length,unitsWithoutReferences:allUnitTiles.filter(node=>!node.hasReferences).map(node=>node.label)};
  const social=divisions.find(node=>node.label==='Social Sciences'),natural=divisions.find(node=>node.label==='Natural Sciences');

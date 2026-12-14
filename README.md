@@ -6,7 +6,7 @@ Independent faculty-facing workspace for prospective curricular planning, learni
 
 ## Five connected views
 
-The main navigation is **Home, Explore, Design, Collaborate and Review**. All five views use the same page frame and visible navigation. Project setup, saved-project status and file controls appear at the bottom of Design and Review. The current interface release is `20261214-collaborate-divisions-6`; its footer reads “Interface updated December 14, 2026.” Use the stable site root, without a release query in the entry URL.
+The main navigation is **Home, Explore, Design, Collaborate and Review**. All five views use the same page frame and visible navigation. Project setup, saved-project status and file controls appear at the bottom of Design and Review. The current interface release is `20261214-division-confirmation-7`; its footer reads “Interface updated December 14, 2026.” Use the stable site root, without a release query in the entry URL.
 
 - **Home** opens with the proportional credential landscape and one program search. Curriculum over time appears at the bottom of Home. Additional campus, pathway and course-reference visuals are available within “More of the curricular landscape.” Supplementary count charts and profile/history links stay in Explore; counting definitions stay in About and help under “Sources, methods, and software credits.”
 - **Explore** opens the searchable program directory directly. Academic-area and credential filters are optional; program names open published requirements inside the same application.

@@ -57,7 +57,7 @@ const ctx={window:{}};
 vm.runInNewContext(fs.readFileSync(require('node:path').join(__dirname,'../program-directory-data.js'),'utf8'),ctx);
 const H=require('../program-hierarchy.js'),D=require('../atlas-organization-data.js'),parents=H.build(ctx.window.AtlasProgramDirectory).parents;
 const actual=O.build(parents,D),as=actual.find({campus,college:'College of Arts & Sciences'});
-assert.deepEqual(actual.children(as).filter(node=>node.type==='division').map(node=>node.label),['Humanities','Social Sciences','Natural Sciences']);
+assert.deepEqual(actual.children(as).map(node=>[node.type,node.label]),[['division','Humanities'],['division','Social Sciences'],['division','Natural Sciences']],'All current A&S units are assigned to its three divisions');
 assert.equal(actual.get(actual.rootId).rows.length,parents.length);
 for(const node of actual.nodes.values())if(node.childIds.length){
  const childIds=actual.children(node).flatMap(child=>child.rows.map(record=>record.id));
@@ -67,12 +67,25 @@ for(const node of actual.nodes.values())if(node.childIds.length){
 const expectedLabels=[...new Set(parents.filter(record=>record.campus===campus&&record.unit==='College of Arts & Sciences').map(record=>record.department||'Unit not recorded'))].sort();
 const units=actual.children(as).flatMap(division=>actual.children(division));
 assert.deepEqual(units.map(unit=>unit.label).sort(),expectedLabels);
+assert.equal(units.length,34,'All 34 recorded A&S unit labels retain a confirmed placement');
+assert.deepEqual(Object.fromEntries(actual.children(as).map(division=>[division.label,actual.children(division).length])),{Humanities:15,'Social Sciences':11,'Natural Sciences':8},'The confirmed placements preserve the complete division rosters');
+assert(units.every(unit=>unit.mappingStatus!=='unconfirmed'),'The current A&S roster has no unresolved division placement');
 assert.equal(actual.find({campus,college:'College of Arts & Sciences',unit:'Geography & Environmental Studies'}).division,'social-sciences');
 assert.equal(actual.find({campus,college:'College of Arts & Sciences',unit:'Psychology'}).division,'natural-sciences','Published UNM grouping takes precedence over a generic disciplinary assumption');
-for(const department of ['Anthropology','Earth & Planetary Sciences','Spanish & Portuguese']){
+const ownerConfirmed=[
+ ['Anthropology','humanities'],
+ ['Spanish & Portuguese','humanities'],
+ ['Public Administration; Economics; Public Administration','humanities'],
+ ['Public Administration; Sociology & Criminology; Public Administration','humanities'],
+ ['Earth & Planetary Sciences','natural-sciences']
+];
+for(const [department,division] of ownerConfirmed){
  const unit=actual.find({campus,college:'College of Arts & Sciences',unit:department});
- assert.equal(unit.mappingStatus,'unconfirmed','Dean oversight exceptions do not establish disciplinary membership');
- assert(unit.sourceIds.includes('unm-as-area-portfolios-2024'),'Unresolved decisions retain their direct evidence source');
- assert.equal(unit.sourceDate,'2024-07-25');
+ assert.equal(unit.division,division,'The owner-confirmed placement is retained for '+department);
+ assert.equal(unit.label,department,'Combined affiliation labels remain intact after their division is confirmed');
+ assert.equal(unit.mappingStatus,'owner-confirmed','Owner confirmations remain distinct from published-source assignments');
+ assert(unit.sourceIds.includes('atlas-owner-confirmation-20261214'),'Confirmed placements retain the dated owner-confirmation source');
+ assert.equal(unit.sourceDate,'2026-12-14');
 }
+assert(D.sources.some(source=>source.id==='atlas-owner-confirmation-20261214'),'The owner-confirmation source is available for inspection');
 console.log('Organization navigation passed: complete campus/college/division/unit/program partitions, source-backed assignments, visible unresolved and empty groups, uncapped membership, distinct-course evidence and required/elective/concentration roles.');

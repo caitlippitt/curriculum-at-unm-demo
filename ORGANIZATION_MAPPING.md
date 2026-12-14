@@ -14,23 +14,25 @@ The college's [May 2024 bylaws](https://artsci.unm.edu/assets/docs/as_bylaws_202
 
 Department assignments use the college's [Area Associate Dean Portfolios](https://asinternal.unm.edu/assets/docs/area-associate-dean-portfolios.pdf), excluding its expressly marked exceptions. This is still the roster linked from the college's [public RPT guidance](https://asinternal.unm.edu/faculty/promotion-tenure.html) when checked on December 14, 2026. Its PDF creation and modification metadata date the content to **July 25, 2024**. The later web-server modification timestamp reflects publication, not a verified update to the assignments. This release preserves that distinction and does not claim institutional confirmation of a current division roster.
 
-The crosswalk contains 26 assignments from the ordinary rows of that roster and three assignments whose captured catalog unit labels explicitly name a division. Representative catalog records for the latter are [English-Philosophy B.A.](https://catalog.unm.edu/#/programs/rJloXemcjq), [Biochemistry B.A.](https://catalog.unm.edu/#/programs/ry2QgQ9o9), and the [Sustainability Studies minor](https://catalog.unm.edu/#/programs/BkWDXx75o5). Their metadata comes from the project's **2026–2027 catalog snapshot captured December 9, 2026**. An explicit interdisciplinary-unit label assigns only that unit; it is not a division roster for the rest of the college.
+The crosswalk contains 26 assignments from the ordinary rows of that roster, three assignments whose captured catalog unit labels explicitly name a division, and five placements confirmed by the project owner on December 14, 2026. Representative catalog records for the latter are [English-Philosophy B.A.](https://catalog.unm.edu/#/programs/rJloXemcjq), [Biochemistry B.A.](https://catalog.unm.edu/#/programs/ry2QgQ9o9), and the [Sustainability Studies minor](https://catalog.unm.edu/#/programs/BkWDXx75o5). Their metadata comes from the project's **2026–2027 catalog snapshot captured December 9, 2026**. An explicit interdisciplinary-unit label assigns only that unit; it is not a division roster for the rest of the college.
 
 The published roster places Psychology in its Natural Sciences & Math column. Research-project themes, course subjects, and conventional disciplinary assumptions do not override that source. Source labels are preserved alongside Atlas labels when punctuation or wording differs, including Public Policy / Master of Public Policy and Sociology & Criminology / Sociology.
 
-## Unresolved placements remain visible
+## Project owner confirmation
 
-Five exact department labels in the current A&S directory are retained under **Division not yet confirmed**:
+On December 14, 2026, the project owner explicitly confirmed these placements for Atlas:
 
-| Recorded label | Why no division is assigned |
+| Recorded label | Confirmed division |
 | --- | --- |
-| Anthropology | Appears in the roster's marked dean home-department exception row. |
-| Earth & Planetary Sciences | Appears in the same exception row. |
-| Spanish & Portuguese | Appears in the same exception row. |
-| Public Administration; Economics; Public Administration | A combined catalog affiliation, preserved pending an explicit mapping. |
-| Public Administration; Sociology & Criminology; Public Administration | A combined catalog affiliation, preserved pending an explicit mapping. |
+| Anthropology | Humanities |
+| Spanish & Portuguese | Humanities |
+| Public Administration; Economics; Public Administration | Humanities |
+| Public Administration; Sociology & Criminology; Public Administration | Humanities |
+| Earth & Planetary Sciences | Natural Sciences |
 
-The roster states that associate deans do not oversee their own home departments. Those coverage exceptions cannot be read as academic-division membership. The three affected departments are not moved into a division based on names, dean biographies, or curricular similarity. Unresolved units remain available for college-level browsing and curricular comparison.
+These five placements carry the `owner-confirmed` status and their own dated confirmation source. The public portfolio roster retains its original provenance; the confirmed placements are not attributed to the roster's dean-oversight exceptions. Combined affiliations remain intact as recorded catalog units.
+
+All 34 current A&S unit labels now have placements: 15 in Humanities, 11 in Social Sciences, and eight in Natural Sciences. The current A&S view therefore has no **Division not yet confirmed** group. The model retains that group for any future record without an explicit assignment, so new or unresolved records remain visible.
 
 ## CEDAR relationship
 
@@ -40,6 +42,6 @@ This file is a small, source-backed Atlas navigation crosswalk. It does not chan
 
 ## Maintenance
 
-The next data review should obtain an updated college division roster, confirm the three home-department cases, and resolve how combined program affiliations should appear. Each change should retain the source URL, source content date, review date, exact matching label, and the basis for the assignment. Unknown or proposed relationships must remain distinguishable from published relationships; an access date alone does not make an old source current.
+The next data review should obtain an updated college division roster and reconcile it with the recorded project-owner confirmations. Each change should retain the source URL, source content date, review date, exact matching label, and the basis for the assignment. Unknown, published, and project-owner-confirmed relationships retain their separate provenance; an access date alone does not make an old source current.
 
-The data exports `version`, `reviewedOn`, a concise `note`, source records, and college mappings. Every assignment carries `sourceIds`, `sourceDate`, and `basis`; any explanatory text used by the interface is in `note`. The initial version is `20261214-collaborate-divisions-6`, reviewed December 14, 2026.
+The data exports `version`, `reviewedOn`, a concise `note`, source records, and college mappings. Every assignment carries `sourceIds`, `sourceDate`, and `basis`; any explanatory text used by the interface is in `note`. The current version is `20261214-division-confirmation-7`, reviewed December 14, 2026.

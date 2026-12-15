@@ -301,3 +301,13 @@ html[data-review-ready="true"] #atlasLoadStatus{display:none}
 .atlas-catalog-interpretation h3{font-size:17px;line-height:1.3;color:#275848;margin:0 0 7px}
 .atlas-catalog-interpretation p{font-size:13px;line-height:1.55;color:#51685e;margin:4px 0 8px}
 .atlas-catalog-interpretation a{font-size:13px;font-weight:650;color:#17645f;text-underline-offset:3px}
+
+/* University-wide project starting points: visible contextual actions, neutral gray examples. */
+.atlas-project-quickbar{display:flex;align-items:center;justify-content:space-between;gap:8px 18px;flex-wrap:wrap;margin:10px 0 4px}
+.atlas-project-quickbar .atlas-active-project{margin:0;flex:1 1 310px;min-width:0}
+.atlas-project-quick-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.atlas-project-quick-actions a,.atlas-project-quick-actions button{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:7px 11px;border:1px solid #c7d9ce;border-radius:5px;background:#fff;color:#205d50;font-size:12px;font-weight:600;line-height:1.3;text-decoration:none;cursor:pointer}
+.atlas-project-quick-actions a:hover,.atlas-project-quick-actions button:hover{background:#eff6f1;border-color:#77a38d}
+.atlas-project-quick-actions a:focus-visible,.atlas-project-quick-actions button:focus-visible{outline:3px solid #b78b34;outline-offset:2px}
+#hubSearch::placeholder,#publicQ::placeholder,#pcSearch::placeholder,#degree-unit::placeholder,#degree-program::placeholder,#ap-title::placeholder,#publicCourseCode::placeholder,#up-code-search::placeholder,#up-impact-code::placeholder{color:#7f8786;opacity:1;font-weight:400}
+@media(max-width:650px){.atlas-project-quickbar{align-items:stretch;gap:8px}.atlas-project-quickbar .atlas-active-project{flex-basis:100%}.atlas-project-quick-actions{width:100%}}

@@ -1,7 +1,7 @@
 /* Named-course intersections and explicitly sourced disciplinary relationships. */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.AtlasProgramConnectionsModel=api;})(typeof window==='object'?window:globalThis,function(){
   'use strict';
-  const defaultId='868266ab8d980aa6';
+  const defaultId=''; // Do not choose a particular discipline as the public example.
   function create(directory,projection,hierarchy,curated){
     const programs=hierarchy.parents.slice().sort((a,b)=>a.name.localeCompare(b.name)||a.campus.localeCompare(b.campus));
     const byId=new Map(programs.map(p=>[p.id,p]));

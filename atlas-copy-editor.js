@@ -220,7 +220,8 @@
     '<div class="atlas-copy-panel-actions"><button type="button" id="atlas-copy-save">Save text locally</button><button type="button" id="atlas-copy-revert">Restore this text</button></div>'+
     '<details><summary>Original published wording</summary><p id="atlas-copy-original"></p></details>'+
     '<p class="atlas-copy-panel-footnote">To publish your changes for everyone, download the edit file and upload it here for review. This preview is not a public website editor.</p>';
-  document.body.append(bar,panel);
+  document.body.insertBefore(bar, document.querySelector('.hub-header') || document.body.firstChild);
+  document.body.append(panel);
   $('atlas-copy-download').addEventListener('click',downloadEdits);
   $('atlas-copy-import').addEventListener('click',()=>$('atlas-copy-file').click());
   $('atlas-copy-file').addEventListener('change',async e=>{await importEdits(e.target.files?.[0]);e.target.value='';});

@@ -148,6 +148,7 @@ $('publicPrev').onclick=()=>{page--;render();$('publicResults').scrollIntoView({
 $('mobileNav').onclick=()=>{const open=$('hub-nav').classList.toggle('mobile-open');$('mobileNav').setAttribute('aria-expanded',String(open));};
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  if(b.hasAttribute('data-scope-clear')){clearScope(b.dataset.scopeClear);return;}
+ if(b.hasAttribute('data-profile-division')){$('homeCampus').value='Main + North Campus';openHomeDirectory('division',b.dataset.profileDivision);return;}
  if(b.hasAttribute('data-explore-area')){$('publicUnit').value=b.dataset.exploreArea;divisionFilter='';changeDepartment();return;}
  if(b.hasAttribute('data-explore-division')){divisionFilter=b.dataset.exploreDivision;$('publicDepartment').value='';page=0;render();return;}
  if(b.hasAttribute('data-explore-department')){$('publicDepartment').value=b.dataset.exploreDepartment;page=0;render();return;}

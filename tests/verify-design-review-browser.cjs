@@ -289,7 +289,7 @@ async function run(){
  await reveal('#pg-field-graduate-expectations');
  assert.equal(await browser(()=>document.getElementById('pg-field-graduate-expectations').value),graduateText,'Its conditional response is retained alongside the context');
  assert.equal((await project()).review.proposal.drafts.programchange.fields.justification,programText,'The program revision is retained independently');
- await browser(()=>{document.getElementById('pg-administrative').open=false;for(const detail of document.querySelectorAll('[data-pg-help-details]'))detail.open=false;});
+ await browser(()=>{for(const detail of document.querySelectorAll('[data-pg-help-details]'))detail.open=false;});
  await reveal('#pg-field-justification');await browser(()=>{document.querySelector('[data-pg-help-details="justification"]').open=false;});
  await screenshot('review-studio-desktop.png','#proposal-guide');
  await screenshot('review-justification-desktop.png','[data-pg-field-block="justification"]');

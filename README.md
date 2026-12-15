@@ -18,6 +18,18 @@ The five views use native navigation and existing validated project data. Projec
 
 About and help remains the supporting footer destination. The approved acknowledgments remain unchanged. The official catalog, faculty-authored scenario, recorded evidence and proposal preparation drafts retain distinct statuses. For detailed architecture and source boundaries, see [Atlas project integration](ATLAS_INTEGRATION.md) and [CEDAR compatibility](CEDAR_COMPATIBILITY.md).
 
+## Safe text editing preview
+
+For faculty-owner editorial work, open the published Atlas homepage with the explicit query `?copyEdit=1#view=home`. This activates **Text editing preview**, highlights a strict list of approved text-only headings and introductions, and provides a small accessible text editor for the selected passage. Visitors to the usual site URL do not see the editor. This is a convenience feature, **not an authenticated administrator account**: anyone who knows the special URL can open their own local editor, but cannot change the public GitHub Pages site or another person's work.
+
+- Only listed text passages can be edited. Navigation, link targets, academic catalog identities, HTML elements, visual data, program requirements, JavaScript behavior, official guidance and citations are intentionally excluded.
+- Select highlighted text (or use keyboard focus and Enter/Space), revise the wording in the panel and save. A preview appears in the current browser and is stored locally under `unm-atlas-site-copy-edits-v1`, separately from the curriculum-project save key.
+- **Download text edits** exports a portable `atlas-text-edits.json` file containing approved field keys, baseline wording, and proposed replacements. **Import edits** restores one of these files to another local preview. **Restore all** clears the local editorial draft without touching the curriculum project.
+- The public site does **not** update when someone edits text in this preview. Publishing requires comparing the exported edits against the current source, validating that the field keys and source text still match, then committing the approved text changes through GitHub and completing the normal site checks and deployment.
+- Clearing browser data may remove the private preview. Download the JSON file before moving to another computer. Do not include student information or restricted proposal content in public copy.
+
+The preview is intentionally separate from the curriculum Design/Review authoring system. It does not authenticate users or authorize changes to the GitHub repository.
+
 ## One project, browser saving and portable files
 
 At the bottom of Design and Review, one shared project panel identifies the active curriculum and reports its save status. Download project, Open saved project, and Published curriculum are available there. Project details holds the title and new-project action. The panel moves between the two pages without duplicating controls or saved state. Existing program-selection and blank-map actions remain beside the Design visuals. Other pages remain connected to the same saved project. Validated edits save automatically to this site's `localStorage` in the current browser profile. Moving between native views does not require separate file handoffs, and the saved project can resume after reload using that browser storage. A failed or conflicting save still displays an alert with a link directly to the project controls for resolution. Competing tabs require a deliberate choice of the saved or open version; Atlas does not silently merge concurrent work.

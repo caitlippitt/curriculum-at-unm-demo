@@ -541,6 +541,30 @@ async function run(){
  await until(()=>evaluate('document.getElementById("evidence-source").value==="Fictional evidence source"'),'reopen retrieved evidence');
  console.log('FULL WORKFLOW CHECK: all five editable artifacts, local restore and revision, combined brief, project round trip and invalid-record protection passed.');
 
+ // The copy editor previews private wording without altering source markup or project data.
+ await nav('index.html');assert.equal(await evaluate('Boolean(window.AtlasCopyEditor?.active)'),false,'Public visitors do not see an active copy editor');
+ await nav('index.html?copyEdit=1#view=home');
+ await until(()=>evaluate('Boolean(window.AtlasCopyEditor?.active)&&!!document.getElementById("atlas-copy-toolbar")'),'Editorial preview loads only when requested');
+ assert(await evaluate('window.AtlasCopyEditor.fields().length>=25'),'The editor uses an explicit text-only allowlist');
+ const originalCopy=await evaluate('document.querySelector("#hub-home .atlas-home-statement").textContent');
+ const projectBeforeCopy=await evaluate('JSON.stringify(window.AtlasProject.get())');
+ assert(await evaluate('window.AtlasCopyEditor.select("home.headline")'),'A static headline is selectable');
+ const revisedCopy='The curriculum we share and shape';
+ await set('atlas-copy-text',revisedCopy,'input');
+ assert.equal(await evaluate('document.querySelector("#hub-home .atlas-home-statement").textContent'),revisedCopy,'A draft previews text-only changes');
+ assert.equal(await evaluate('document.querySelector("#hub-home .atlas-home-statement").children.length'),0,'Copy edits cannot add markup to a heading');
+ assert.equal(await evaluate('JSON.stringify(window.AtlasProject.get())'),projectBeforeCopy,'Copy edits do not modify the active curriculum project');
+ const savedCopy=JSON.parse(await getDownload('atlas-text-edits.json',()=>click('atlas-copy-download')));
+ assert.equal(savedCopy.format,'unm-atlas-site-copy-edits');
+ assert.equal(savedCopy.edits.find(x=>x.key==='home.headline').revised,revisedCopy);
+ await nav('index.html?copyEdit=1#view=home');
+ await until(()=>evaluate('document.querySelector("#hub-home .atlas-home-statement")?.textContent==="The curriculum we share and shape"'),'Private wording draft persists on this browser');
+ await click('atlas-copy-reset');
+ assert.equal(await evaluate('document.querySelector("#hub-home .atlas-home-statement").textContent'),originalCopy,'Restore returns the published wording');
+ await nav('index.html');
+ assert.equal(await evaluate('document.querySelector("#hub-home .atlas-home-statement").textContent'),originalCopy,'Public page remains unchanged by local edits');
+ console.log('EDITOR CHECK: explicit preview gate, safe fields, text-only mutation, separate project, export, persistence and restore passed.');
+
  console.log('RELEASE CHECK: actual local file selection, invalid file preservation, cancel/restore, accessible attachment names, keyboard focus and 320px project reflow passed.');
  await nav('index.html');await cmd('Input.dispatchKeyEvent',{type:'rawKeyDown',key:'Tab',code:'Tab',windowsVirtualKeyCode:9,nativeVirtualKeyCode:9});await cmd('Input.dispatchKeyEvent',{type:'keyUp',key:'Tab',code:'Tab',windowsVirtualKeyCode:9,nativeVirtualKeyCode:9});assert(await evaluate('document.activeElement!==document.body&&document.activeElement!==document.documentElement'),'No first keyboard focus target');
  assert.deepEqual(errors,[],'Browser JavaScript exceptions');assert.deepEqual(missing,[],'Missing local HTTP resources');assert.deepEqual(external,[],'Unexpected page-initiated external requests');

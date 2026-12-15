@@ -1,0 +1,35 @@
+/* Text-only draft preview. Loaded by default, inert unless ?copyEdit=1 initializes its controls. */
+#atlas-copy-toolbar,#atlas-copy-panel{box-sizing:border-box;font-family:inherit;color:#1e4037}
+#atlas-copy-toolbar *,#atlas-copy-panel *{box-sizing:border-box}
+#atlas-copy-toolbar{position:sticky;top:0;z-index:1800;border-bottom:2px solid #4a8975;background:#f4faf6;box-shadow:0 2px 11px #25493522;padding:9px clamp(12px,3vw,28px);display:grid;gap:5px}
+.atlas-copy-toolbar-heading{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+.atlas-copy-toolbar-heading strong{font-size:15px;color:#1b5544}
+.atlas-copy-toolbar-heading span,#atlas-copy-toolbar>p{font-size:12px;line-height:1.4;color:#365d4e;margin:0}
+.atlas-copy-toolbar-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.atlas-copy-toolbar-actions button,#atlas-copy-panel button{font-size:12px;line-height:1.4;min-height:36px;padding:7px 11px;border:1px solid #8bb5a4;border-radius:5px;background:#fff;color:#205648;cursor:pointer;font-weight:650}
+#atlas-copy-download,#atlas-copy-save{background:#205e50!important;color:#fff!important}
+#atlas-copy-toolbar button:hover,#atlas-copy-panel button:hover{border-color:#2f7d66}
+#atlas-copy-toolbar button:focus-visible,#atlas-copy-panel button:focus-visible,#atlas-copy-panel textarea:focus-visible{outline:3px solid #bc8c32;outline-offset:2px}
+#atlas-copy-status{min-height:0}
+#atlas-copy-status[data-problem="true"]{color:#9d4b25;font-weight:650}
+.atlas-copy-mode [data-atlas-copy-field]{cursor:text;outline:2px dashed #45896b;outline-offset:3px;border-radius:3px;background-color:rgba(169,222,180,.18)!important;transition:background-color .12s ease}
+.atlas-copy-mode [data-atlas-copy-field]:hover{outline:3px solid #2e8666;background-color:rgba(169,222,180,.35)!important}
+.atlas-copy-mode [data-atlas-copy-changed="true"]{outline-color:#c58c3b;background-color:rgba(243,208,126,.22)!important}
+.atlas-copy-mode [data-atlas-copy-current="true"]{outline:3px solid #1c7663!important}
+.atlas-copy-mode [data-atlas-copy-field]:focus-visible{outline:3px solid #b9852d;outline-offset:4px}
+.atlas-copy-highlights-off [data-atlas-copy-field]{background:transparent!important;outline:0!important;cursor:inherit}
+#atlas-copy-panel{position:fixed;z-index:1850;right:16px;bottom:16px;width:min(470px,calc(100vw - 32px));max-height:min(82vh,700px);overflow-y:auto;background:#fff;border:1px solid #9bbdad;border-top:4px solid #378c6c;border-radius:10px;box-shadow:0 10px 36px #14372c42;padding:17px;display:grid;gap:10px}
+#atlas-copy-panel[hidden]{display:none}
+.atlas-copy-panel-heading{display:flex;justify-content:space-between;align-items:start;gap:12px}
+.atlas-copy-panel-heading h2{font-size:19px;line-height:1.3;margin:3px 0}
+.atlas-copy-panel-heading p{font-size:12px;color:#50675c;margin:0}
+#atlas-copy-panel .atlas-copy-explanation,#atlas-copy-panel .atlas-copy-panel-footnote{font-size:12px;line-height:1.5;margin:0;color:#51665c}
+#atlas-copy-panel>label{font-size:13px;font-weight:650}
+#atlas-copy-text{width:100%;min-height:110px;max-height:240px;resize:vertical;border:1px solid #a8bdb0;padding:10px;border-radius:5px;background:#fff;color:#1e4037;font:inherit;font-size:14px;line-height:1.6}
+.atlas-copy-panel-actions{display:flex;flex-wrap:wrap;gap:8px}
+.atlas-copy-panel-actions button:disabled{opacity:.5;cursor:not-allowed}
+#atlas-copy-panel details{border-top:1px solid #dae7df;padding-top:8px}
+#atlas-copy-panel summary{font-size:12px;cursor:pointer;font-weight:650}
+#atlas-copy-original{font-size:13px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:650px){#atlas-copy-toolbar{padding:8px 11px}.atlas-copy-toolbar-heading strong{font-size:14px}.atlas-copy-toolbar-actions button{padding:6px 8px;min-height:36px}#atlas-copy-panel{bottom:5px;right:5px;width:calc(100vw - 10px);max-height:75vh;padding:13px}}
+@media print{#atlas-copy-toolbar,#atlas-copy-panel{display:none!important}.atlas-copy-mode [data-atlas-copy-field]{outline:0!important;background:transparent!important}}

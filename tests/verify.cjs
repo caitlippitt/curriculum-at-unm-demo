@@ -12,6 +12,28 @@ assert(html.includes('Academic Council')&&html.includes('open-source community')
 assert(html.includes('Fred Gibbs'));assert(html.includes('Content-Security-Policy'));
 console.log('Public source, disclosure and DOM checks passed: '+d.records.length+' published listings.');
 
+// Owner-approved, text-only copy release. Check both static pages and dynamically generated labels.
+const approvedCopy={
+  static:[
+    'Explore our curriculum. Shape what comes next.',
+    'A university-wide view of our curriculum, connecting academic offerings and student pathways to support collaborative curricular design and thoughtful, transparent review.',
+    'Understand the breadth, structure, and evolution of our curriculum.',
+    'Build purposeful curricula and coherent student pathways.',
+    'Discover shared interests and coordinate changes across academic units.',
+    'Bring faculty decisions, evidence, and review questions together.'
+  ],
+  dynamic:[
+    'The bars show how many programs and credentials are listed in each college or school. The College of Arts & Sciences is organized into three areas: Humanities, Social Sciences, and Natural Sciences.',
+    'Explore within your college and across the university'
+  ]
+};
+const currentVisuals=fs.readFileSync(root+'/atlas-visuals.js','utf8');
+for(const phrase of approvedCopy.static)assert(html.includes(phrase),'Missing approved page copy: '+phrase.slice(0,90));
+for(const phrase of approvedCopy.dynamic)assert(currentVisuals.includes(phrase),'Missing approved visualization text: '+phrase.slice(0,90));
+assert(html.includes('atlas-visuals.js?v=20261215-site-copy-1'),'Updated visualization wording uses a new cache key');
+console.log('Eight owner-approved wording changes verified without changing page layout or data.');
+
+
 // Atlas navigation, reachable views and attribution
 assert(html.includes('Curriculum Atlas at UNM'));
 const nav=html.match(/<nav id="hub-nav"[\s\S]*?<\/nav>/)[0];

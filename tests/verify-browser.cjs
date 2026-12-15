@@ -117,6 +117,9 @@ async function run(){
   console.log('PROGRAM CONNECTIONS CHECK: universal non-Geography analysis, distinct external units, documented evidence, keyboard selection, direct routing and native requirements passed.');
  }
  await nav('unit-profiles.html');
+ assert.equal(await evaluate('document.getElementById("up-kind").value'),'campus','University-wide profile starts with a campus rather than a particular discipline');
+ await set('up-kind','department');
+ await evaluate('(()=>{const e=document.getElementById("up-scope");e.value=[...e.options].find(o=>o.textContent.startsWith("Geography & Environmental Studies")).value;e.dispatchEvent(new Event("change",{bubbles:true}));})()');
  assert((await text('up-profile-heading')).includes('Geography & Environmental Studies'));
  assert.deepEqual(await evaluate('Array.from(document.querySelectorAll("#up-metrics .up-metric strong")).map(x=>Number(x.textContent.replace(/,/g,"")))').then(a=>a.slice(0,3)),[7,2,35]);
  assert.equal(await evaluate('document.querySelectorAll("#up-programs .up-program").length'),7);
@@ -295,7 +298,7 @@ async function run(){
   assert.deepEqual(await evaluate('Array.from(document.querySelectorAll("#hub-nav [data-hub]")).map(b=>b.dataset.hub)'),['home','explore','plan','collaboration','reviewers']);
   assert(await evaluate('document.querySelectorAll(".atlas-home-pathways").length===0&&!document.querySelector("#hub-home #av-path-panel")'),'Home keeps one primary navigation and its additional landscape tools closed');
   assert.deepEqual(await evaluate('Array.from(document.querySelectorAll("footer button[data-hub],footer a[href]")).map(a=>a.dataset.hub||a.getAttribute("href"))'),['sources'],'One About and help action replaces the footer resource menu');
-  assert.equal(await evaluate('document.getElementById("atlas-release").dataset.release'),'20261214-connected-atlas-1','The working interface identifies its release');
+  assert.equal(await evaluate('document.getElementById("atlas-release").dataset.release'),'20261214-universal-onboarding-1','The working interface identifies its release');
   assert(await evaluate('document.getElementById("earlier-atlas-tools").closest("#hub-resources")&&!document.getElementById("earlier-atlas-tools").open'),'Earlier worksheets are grouped in an optional Resources disclosure');
   assert(await evaluate('Array.from(document.querySelectorAll("input[type=file]")).every(e=>e.id==="ap-import-file"||(e.closest("#hub-plan")&&e.closest("#degree-reopen")))'),'File pickers belong to explicit project or legacy degree restore actions');
   await evaluate('AtlasProject.new()');

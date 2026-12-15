@@ -1,18 +1,20 @@
 # Guided proposal preparation in Review
 
-Review is a compact **proposal preparation studio**. It asks what is being proposed and organizes the work into **Explain the change**, **Connections and support**, and **Prepare for review**. Faculty select one question at a time within a part, with concise guidance, one example and a practical self-check. The complete draft remains available through **Review draft**, followed by copy or download. Detailed routing and administrative identifiers stay in optional panels.
+Review is a **Kuali-aligned proposal preparation workspace**. Faculty first select the type of curricular action, then see an indicative approval pathway, proposal-specific form choices, and all of the applicable fields organized in their published sequence. The active section's fields appear together, while a compact, live proposal outline stays visible alongside the editor. The full working draft can be copied or downloaded.
 
-The studio connects the Atlas map and evidence considered in CEDAR with preparation for the institutional process. It does not fetch CEDAR data, connect to Kuali, submit a proposal, attach a file, determine approval, or certify compliance with the current form. Mandatory fields, limits, conditional questions, routing, and deadlines must be checked in the live form and with the responsible offices.
+This workspace bridges the Design and Collaborate work in Curriculum Atlas with preparation for UNM's institutional review. It does not access, submit to, or certify a Kuali form, and it cannot determine current approval routing or deadlines. Faculty must verify the live Kuali fields, conditional questions, document attachments, rules, and approvals with the responsible offices.
 
-## A shorter editing experience
+## How the visual workspace works
 
-Only one academic question is mounted in the active part. New-course preparation begins with the justification in Explain the change. A labeled question selector provides direct access to every applicable response; previous/next controls also traverse the questions and parts. Part buttons show how many responses contain text, not whether that text is complete or ready for approval. Empty parts explain their scope without adding a required response.
+- **Choose a proposal type:** All twelve supported types remain available. The selected type determines the actual source-ordered Kuali-related sections; a concentration uses its distinct form structure rather than a degree form.
+- **Set relevant conditions:** Any proposal-specific options, such as course arrangement, new versus revised concentration, or preparation stage, appear under "Choices that shape this proposal." Unrelated controls remain hidden; campus/level context stays in an optional panel.
+- **Review the process:** The published route outline appears as numbered, readable steps above the editor. It is a *guide*, not a live Kuali workflow; route qualifications, exceptions and original sources are adjacent in a disclosure.
+- **Draft in visible sections:** Selecting a section displays every relevant field for that section, including proposal identifiers where applicable. The question-by-question dropdown has been removed. Academic guidance, practical self-checks and optional examples remain with each field; full source-linked explanations are expandable.
+- **Watch the live outline:** The proposal preview lists all source-ordered fields for the selected proposal, with drafted responses and explicit "Not drafted yet" placeholders. A field count indicates how many responses contain text, not whether they are accurate or submission-ready. The plain-text export, including saved responses outside a conditional selection and separate project notes, remains available.
+- **Bring forward existing work:** The existing explicit actions to append a faculty-authored program map, program outcomes or consultation notes remain available and never replace existing response text. Browsing examples never writes sample content into a faculty draft.
+- **Work on smaller screens:** At desktop widths, section navigation, editor and live outline have independent bounded scrolling. At narrower widths the preview moves below; on phones the sections, editor and preview stack vertically.
 
-Administrative names, affiliations, effective terms, and related-record identifiers are in a closed **Proposal details and identifiers** panel. Full field help, qualifications, additional examples, and source links are inside **More guidance and examples**. Detailed routing is also a disclosure. All drafting content is preserved when these panels close or another section is selected.
-
-Part selection, question selection, expanded guidance, and preview state are temporary interface state. They are not added to the saved project schema. Reload starts with the initial question. Switching proposal types during the session remembers the applicable part and question for that project and type.
-
-The full source-ordered template remains available to the model and exported draft. The shorter interface reorganizes how faculty work with that content; it does not remove documented concentration/graduate distinctions or silently drop saved responses.
+Section selection, focus and preview state remain ephemeral. Authored answers and proposal-specific options continue to use the unchanged `project.review.proposal` schema, with separate drafts for each proposal type. Export and autosave behavior remain the same. Reloading starts in the initial relevant section while preserving every saved response.
 
 ## Source basis and scope
 
@@ -34,7 +36,7 @@ Headings use published names where available or group related published fields i
 
 Original examples are labeled illustrative. Verified adaptations from public UNM records are labeled and attributed separately, with identifying details omitted. Current public Kuali packet examples may appear as the short default example where applicable; historical Form B/C examples remain secondary and are explicitly identified as legacy forms. A proposal-review comment is identified as such rather than attributed to a proposer. Sources open the relevant public PDF page when available. See [PUBLIC_PROPOSAL_EXAMPLES.md](PUBLIC_PROPOSAL_EXAMPLES.md) for selection and anonymization decisions.
 
-Each active narrative prompt shows one short example; fuller examples are available on demand. Browsing examples does not write sample prose to a response, change the source record, or alter the project. No example establishes approval of the faculty member's proposal.
+Each editable narrative field includes a short academic principle and a self-check; fuller examples and original sources are available on demand. Browsing examples does not write sample prose to a response, change the source record, or alter the project. No example establishes approval of the faculty member's proposal.
 
 `pedagogy-guidance.js` supplies concise principles and self-checks for outcomes, assessment, requirements, pathways, preparation, and related topics. Research and institutional sources retain distinct scope labels. The studio does not treat an outcome verb alone as evidence of complexity or pedagogical quality. See [PEDAGOGY.md](PEDAGOGY.md) for the research basis and qualifications. If the optional registry is unavailable, the existing field guidance remains usable.
 

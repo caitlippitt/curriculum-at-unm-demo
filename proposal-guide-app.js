@@ -304,6 +304,14 @@
 
     const intro = el('div', undefined, 'pg-intro'), heading = el('h2', 'Build your Kuali proposal'); heading.id = 'pg-heading';
     intro.append(heading, el('p', 'Choose a section to edit all of its fields. Your complete working proposal stays visible alongside the editor.', 'pg-studio-lead'));
+    const allOptions = t.sections.flatMap(section => section.options);
+    if (allOptions.length) {
+      const settings = el('div', undefined, 'pg-proposal-settings');
+      settings.append(el('h3', 'Choices that shape this proposal'));
+      const group = el('div', undefined, 'pg-options pg-inline-options');
+      for (const option of allOptions) group.append(optionNode(option));
+      settings.append(group); intro.append(settings);
+    }
     const toolbar = el('div', undefined, 'pg-toolbar');
     toolbar.append(button('View complete draft', 'pg-preview-toggle', showPreview));
     intro.append(toolbar);
@@ -336,11 +344,6 @@
       const top = el('div', undefined, 'pg-section-intro');
       top.append(title, el('p', 'Fields for this proposal type, organized to match the applicable Kuali guidance.'));
       block.append(top);
-      if (section.options.length) {
-        const group = el('div', undefined, 'pg-options pg-inline-options');
-        for (const o of section.options) group.append(optionNode(o));
-        block.append(group);
-      }
       for (const field of section.fields) block.append(fieldNode(field, s.draft, s.type));
       if (!section.fields.length) block.append(el('p', 'No narrative fields in this section. Review the choices above.', 'pg-empty-section'));
       editor.append(block);

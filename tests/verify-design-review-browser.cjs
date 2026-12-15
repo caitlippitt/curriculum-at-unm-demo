@@ -315,6 +315,22 @@ async function run(){
   assert(await browser(()=>document.getElementById('lv-example-subject').getBoundingClientRect().height>=44),'The example selector remains tappable on a phone');
   if(width===390)await screenshot('learning-guidance-phone.png','#lv-outcome-guide');
   await main('reviewers');await noOverflow('Guided Review at '+width+'px');await accessibleInputs('#proposal-guide [data-pg-field]');
+  const mobileSectionLayout=await browser(()=> {
+   const nav=document.querySelector('#proposal-guide .pg-nav'), links=nav?.querySelector('.pg-nav-links');
+   const boxes=[...document.querySelectorAll('#proposal-guide .pg-nav [data-pg-section]')];
+   return {columns:getComputedStyle(links).gridTemplateColumns.split(' ').filter(Boolean).length,
+    cards:boxes.map(node=>{
+     const box=node.getBoundingClientRect(), title=node.querySelector('strong'), count=node.querySelector('small'), number=node.querySelector('.pg-section-number');
+     const tr=title.getBoundingClientRect(),cr=count.getBoundingClientRect(),nr=number.getBoundingClientRect();
+     return {height:box.height,width:box.width,within:box.left>=0&&box.right<=innerWidth+1,
+      titleFont:parseFloat(getComputedStyle(title).fontSize),countFont:parseFloat(getComputedStyle(count).fontSize),
+      titleVisible:tr.width>0&&tr.left>=box.left&&tr.right<=box.right+1,
+      countBelowTitle:cr.top>=tr.bottom-2,
+      numberBesideTitle:nr.right<=tr.left+1};
+    })};
+  });
+  assert.equal(mobileSectionLayout.columns,1,'Phone proposal sections use one readable column at '+width+'px');
+  assert(mobileSectionLayout.cards.length>=3&&mobileSectionLayout.cards.every(c=>c.height>=44&&c.within&&c.titleFont>=14&&c.countFont>=12&&c.titleVisible&&c.countBelowTitle&&c.numberBesideTitle),'Phone proposal sections avoid tiny stacked or overlapping labels at '+width+'px: '+JSON.stringify(mobileSectionLayout));
   if(width===390){await screenshot('review-guide-phone.png','#review-approval');await screenshot('review-justification-phone.png','[data-pg-field-block="justification"]');}
  }
  await viewport(1280,960);await saved();const beforeAlias=await project();

@@ -197,3 +197,11 @@
  .pg-workspace .pg-editor,.pg-workspace .pg-preview{max-height:none;overflow:visible;position:static}
  .pg-workspace .pg-section-actions{display:none}
 }
+
+.pg-workspace .pg-proposal-settings{grid-column:1/-1;background:#f5f8f4;border:1px solid #d8e5d9;border-radius:9px;margin-top:12px;min-width:0}
+.pg-workspace .pg-proposal-settings h3{font-size:16px;margin:0;padding:12px 16px 0;color:#315843}
+.pg-workspace .pg-proposal-settings .pg-options{border:0;background:transparent;padding:12px 16px;grid-template-columns:repeat(auto-fit,minmax(215px,1fr))}
+.pg-workspace .pg-proposal-settings .pg-option-help{font-size:12px}
+#hub-reviewers #review-readiness{padding:9px 15px;margin-bottom:15px}
+#hub-reviewers #review-readiness>summary{font-size:14px;color:#35644e;cursor:pointer;min-height:34px}
+#hub-reviewers #review-readiness-content{padding-top:10px;font-size:14px}

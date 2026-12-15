@@ -25,12 +25,16 @@
     const draft = project.review.proposal.drafts[type] || {fields: {}, options: {}};
     return {project, type, draft, context: c, template: M.template(type, c, draft.options)};
   }
+  /* Use the actual Kuali-oriented template sections, not a second question taxonomy. */
   function studioState(s = selected()) {
-    const studio = M.studio(s.template), key = s.project.id + ':' + s.type, preferred = sectionSelection.get(key);
-    const activeId = studio.sections.some(section => section.id === preferred) ? preferred : studio.initialSection;
-    const active = studio.sections.find(section => section.id === activeId), preferredField = fieldSelection.get(key + ':' + activeId);
+    const key = s.project.id + ':' + s.type;
+    const sections = s.template.sections.map(section => ({...section, navTitle: section.title}));
+    const preferred = sectionSelection.get(key);
+    const activeId = sections.some(section => section.id === preferred) ? preferred : sections[0]?.id || '';
+    const active = sections.find(section => section.id === activeId);
+    const preferredField = fieldSelection.get(key + ':' + activeId);
     const field = active?.fields.find(item => item.id === preferredField) || active?.fields[0] || null;
-    return {...s, studio, key, activeId, active, field, fieldId:field?.id || ''};
+    return {...s, studio:{sections}, key, activeId, active, field, fieldId: field?.id || ''};
   }
   function selectSection(id) {
     const s = studioState(); if (!s.studio.sections.some(section => section.id === id)) return false;
@@ -40,41 +44,52 @@
   }
   function selectField(id, options = {}) {
     const s = studioState(), section = s.studio.sections.find(group => group.fields.some(field => field.id === id));
-    if (section) {
-      sectionSelection.set(s.key, section.id); fieldSelection.set(s.key + ':' + section.id, id);
-    } else if (s.studio.administrative.some(field => field.id === id)) administrativeOpen = true;
-    else return false;
-    previewOpen = false; render(true);
-    if (options.focus !== false) $('pg-field-' + id)?.focus({preventScroll:true});
+    if (!section) return false;
+    sectionSelection.set(s.key, section.id); fieldSelection.set(s.key + ':' + section.id, id);
+    render(true);
+    const input = $('pg-field-' + id);
+    if (options.focus !== false) { input?.scrollIntoView({block:'center'}); input?.focus({preventScroll:true}); }
     return true;
   }
   function moveQuestion(direction) {
-    const s = studioState(), index = s.active.fields.findIndex(field => field.id === s.fieldId);
-    const adjacent = s.active.fields[index + direction];
-    if (adjacent) return selectField(adjacent.id);
-    const groupIndex = s.studio.sections.findIndex(section => section.id === s.activeId), group = s.studio.sections[groupIndex + direction];
-    if (!group) { if (direction > 0) { previewOpen = true; applyPreview(); $('pg-preview-heading')?.focus(); } return false; }
-    const field = direction > 0 ? group.fields[0] : group.fields[group.fields.length - 1];
-    if (field) fieldSelection.set(s.key + ':' + group.id, field.id);
-    return selectSection(group.id);
+    const s = studioState(), groupIndex = s.studio.sections.findIndex(section => section.id === s.activeId);
+    const group = s.studio.sections[groupIndex + direction];
+    if (group) return selectSection(group.id);
+    if (direction > 0) showPreview();
+    return false;
   }
   function previewText() { const s = selected(); return M.preview(s.project.review.proposal, s.type, s.context, s.project); }
   function notice(text, error = false) {
     message = text; messageError = error;
     const n = $('pg-message'); if (n) { n.textContent = text; n.hidden = !text; n.classList.toggle('pg-error', error); }
   }
+  function renderPreviewContent() {
+    const container = $('pg-preview-outline'); if (!container) return;
+    const s = selected(), t = s.template, draft = s.draft;
+    const fragment = document.createDocumentFragment();
+    for (const section of t.sections) {
+      const group = el('section', undefined, 'pg-preview-group');
+      const title = el('h4', section.title); group.append(title);
+      for (const field of section.fields) {
+        const line = el('div', undefined, 'pg-preview-entry'), label = el('strong', field.label);
+        const value = draft.fields[field.id]?.trim(), body = el('p', value || 'Not drafted yet', 'pg-preview-value' + (value ? '' : ' pg-preview-empty'));
+        line.append(label, body); group.append(line);
+      }
+      fragment.append(group);
+    }
+    container.replaceChildren(fragment);
+    const done = t.fields.filter(field => draft.fields[field.id]?.trim()).length;
+    const status = $('pg-current-draft');
+    if (status) status.textContent = done + ' of ' + t.fields.length + ' fields drafted · content is not verified for submission';
+  }
   function saveStatus(status = P.status()) {
-    if (previewOpen && $('pg-preview-text')) $('pg-preview-text').value = previewText();
+    const area = $('pg-preview-text'); if (area) area.value = previewText();
     const s = studioState();
     for (const section of s.studio.sections) {
       const n = host.querySelector('[data-pg-count="' + section.id + '"]');
-      if (n) n.textContent = section.fields.length ? section.fields.filter(f => s.draft.fields[f.id]?.trim()).length + ' of ' + section.fields.length + ' drafted' : 'As needed';
+      if (n) n.textContent = section.fields.filter(f => s.draft.fields[f.id]?.trim()).length + ' / ' + section.fields.length + ' drafted';
     }
-    const chooser = $('pg-field-select');
-    if (chooser) for (const option of chooser.options) {
-      const field = s.active.fields.find(item => item.id === option.value);
-      if (field) option.textContent = field.label + (s.draft.fields[field.id]?.trim() ? ' · Drafted' : '');
-    }
+    renderPreviewContent();
   }
   function write(record) {
     internalWrite = true;
@@ -97,10 +112,17 @@
     const route = $('hub-path-result'); if (!route) return;
     const routeOpen = $('pg-route-details')?.open === true;
     route.replaceChildren(); route.classList.add('pg-route');
-    const disclosure = el('details', undefined, 'pg-route-details'); disclosure.id = 'pg-route-details';
-    disclosure.open = routeOpen;
-    disclosure.append(el('summary', 'Published route and official guidance'), el('p', t.route.summary));
-    const list = el('ol', undefined, 'pg-route-steps'); for (const step of t.route.steps) list.append(el('li', step)); disclosure.append(list);
+    const band = el('div', undefined, 'pg-route-overview');
+    band.append(el('p', 'Indicative review pathway', 'pg-route-label'));
+    const steps = el('ol', undefined, 'pg-process-steps');
+    for (const [index, step] of t.route.steps.entries()) {
+      const item = el('li');
+      item.append(el('span', String(index + 1), 'pg-process-number'), el('span', step));
+      steps.append(item);
+    }
+    band.append(steps); route.append(band);
+    const disclosure = el('details', undefined, 'pg-route-details'); disclosure.id = 'pg-route-details'; disclosure.open = routeOpen;
+    disclosure.append(el('summary', 'Route qualifications and official source'), el('p', t.route.summary));
     if (t.route.notes.length) disclosure.append(el('p', t.route.notes.join(' '), 'pg-route-note'));
     const source = D.sources[t.route.sources[0]], note = el('p', undefined, 'pg-route-source');
     note.append(document.createTextNode(t.route.qualifier + ' '));
@@ -241,13 +263,18 @@
     article.append(more); return article;
   }
   function jump(id) { const n = $(id); if (!n) return; n.scrollIntoView({block: 'start', behavior: 'auto'}); n.focus({preventScroll: true}); }
+  /* The formatted draft is always visible; the toolbar takes the reader to it. */
   function applyPreview() {
-    const preview = $('pg-preview'), studio = $('pg-studio'), admin = $('pg-administrative'), toggle = $('pg-preview-toggle');
-    if (preview) preview.hidden = !previewOpen; if (studio) studio.hidden = previewOpen; if (admin) admin.hidden = previewOpen;
-    if (toggle) { toggle.textContent = previewOpen ? 'Return to preparation' : 'Review draft'; toggle.setAttribute('aria-expanded', String(previewOpen)); }
-    if (previewOpen && $('pg-preview-text')) $('pg-preview-text').value = previewText();
+    const preview = $('pg-preview'); if (preview) preview.hidden = false;
+    if ($('pg-preview-text')) $('pg-preview-text').value = previewText();
+    renderPreviewContent();
   }
-  function showPreview() { previewOpen = !previewOpen; applyPreview(); if (previewOpen) $('pg-preview-heading')?.focus(); }
+  function showPreview() {
+    previewOpen = true;
+    applyPreview();
+    $('pg-preview')?.scrollIntoView({block:'nearest'});
+    $('pg-preview-heading')?.focus({preventScroll:true});
+  }
   async function copyPreview() {
     const text = previewText();
     try {
@@ -265,85 +292,94 @@
     notice('Proposal draft downloaded. Use Download project to keep the complete Atlas project with all proposal drafts.');
   }
   function render(force = false) {
-    const s = studioState(), t = s.template, next = JSON.stringify([s.project.id, s.type, s.context, s.draft.options, t.fields.map(f => f.id), s.activeId, s.fieldId]);
+    const s = studioState(), t = s.template;
+    const next = JSON.stringify([s.project.id, s.type, s.context, s.draft.options, t.fields.map(f => f.id), s.activeId]);
     if (!force && next === signature) {
       for (const input of host.querySelectorAll('[data-pg-field]')) if (document.activeElement !== input) input.value = s.draft.fields[input.dataset.pgField] || '';
       saveStatus(); return;
     }
     if (currentType && currentType !== s.type) { previewOpen = false; message = ''; messageError = false; }
-    currentType = s.type; signature = next; host.replaceChildren(); host.classList.add('proposal-guide'); renderRoute(t);
-    const intro = el('div', undefined, 'pg-intro'), heading = el('h2', 'Bring your proposal together'); heading.id = 'pg-heading';
-    intro.append(heading, el('p', 'Work through the questions that apply to your change, drawing on your design work, evidence, and conversations with colleagues.', 'pg-studio-lead'));
-    if (s.studio.preparationOptions.length) { const group = el('div', undefined, 'pg-preparation-options'); for (const o of s.studio.preparationOptions) group.append(optionNode(o)); intro.append(group); }
-    const toolbar = el('div', undefined, 'pg-toolbar'), toggle = button('Review draft', 'pg-preview-toggle', showPreview);
-    toggle.setAttribute('aria-controls', 'pg-preview'); toggle.setAttribute('aria-expanded', String(previewOpen));
-    toolbar.append(toggle);
-    const msg = el('p', message, 'pg-message' + (messageError ? ' pg-error' : '')); msg.id = 'pg-message'; msg.setAttribute('role', 'status'); msg.hidden = !message;
-    intro.append(toolbar, msg); host.append(intro);
+    currentType = s.type; signature = next;
+    host.replaceChildren(); host.classList.add('proposal-guide', 'pg-workspace'); renderRoute(t);
+
+    const intro = el('div', undefined, 'pg-intro'), heading = el('h2', 'Build your Kuali proposal'); heading.id = 'pg-heading';
+    intro.append(heading, el('p', 'Choose a section to edit all of its fields. Your complete working proposal stays visible alongside the editor.', 'pg-studio-lead'));
+    const toolbar = el('div', undefined, 'pg-toolbar');
+    toolbar.append(button('View complete draft', 'pg-preview-toggle', showPreview));
+    intro.append(toolbar);
+    const msg = el('p', message, 'pg-message' + (messageError ? ' pg-error' : '')); msg.id = 'pg-message';
+    msg.setAttribute('role', 'status'); msg.hidden = !message; intro.append(msg);
+    host.append(intro);
+
     const layout = el('div', undefined, 'pg-studio'); layout.id = 'pg-studio';
-    const nav = el('nav', undefined, 'pg-nav'); nav.id = 'pg-nav'; nav.setAttribute('aria-label', 'Proposal preparation sections');
-    nav.append(el('p', 'Three parts of a clear proposal', 'pg-nav-label')); const links = el('div', undefined, 'pg-nav-links');
+    const nav = el('nav', undefined, 'pg-nav'); nav.id = 'pg-nav'; nav.setAttribute('aria-label', 'Kuali proposal sections');
+    nav.append(el('p', 'Proposal sections', 'pg-nav-label'));
+    const links = el('div', undefined, 'pg-nav-links');
     for (const [index, section] of s.studio.sections.entries()) {
-      const tab = button(undefined, 'pg-open-' + section.id, () => selectSection(section.id), 'pg-jump'); tab.dataset.pgSection = section.id;
-      tab.setAttribute('aria-controls', 'pg-active-section'); if (section.id === s.activeId) tab.setAttribute('aria-current', 'step');
-      const number = el('span', String(index + 1), 'pg-section-number'), name = el('strong', section.navTitle), count = el('small'); count.dataset.pgCount = section.id;
+      const tab = button(undefined, 'pg-open-' + section.id, () => selectSection(section.id), 'pg-jump');
+      tab.dataset.pgSection = section.id;
+      tab.setAttribute('aria-controls', 'pg-active-section');
+      if (section.id === s.activeId) tab.setAttribute('aria-current', 'step');
+      const number = el('span', String(index + 1), 'pg-section-number');
+      const name = el('strong', section.title), count = el('small'); count.dataset.pgCount = section.id;
       tab.append(number, name, count); links.append(tab);
     }
     nav.append(links); layout.append(nav);
+
     const editor = el('div', undefined, 'pg-editor'); editor.id = 'pg-editor';
-    const section = s.active;
-    if (section) {
-      const block = el('section', undefined, 'pg-section'), title = el('h3', section.title); title.id = 'pg-section-' + section.id; title.tabIndex = -1;
-      block.id = 'pg-active-section'; block.dataset.pgActiveSection = section.id; block.setAttribute('aria-labelledby', title.id);
-      const top = el('div', undefined, 'pg-section-intro'); top.append(title, el('p', section.prompt)); block.append(top);
-      if (section.fields.length) {
-        const picker = el('div', undefined, 'pg-question-picker'), label = el('label', 'Work on'); label.htmlFor = 'pg-field-select';
-        const select = el('select'); select.id = 'pg-field-select'; select.setAttribute('aria-controls', 'pg-question');
-        for (const f of section.fields) { const option = el('option', f.label); option.value = f.id; select.append(option); }
-        select.value = s.fieldId;
-        const position = el('p', 'Question ' + (section.fields.findIndex(field => field.id === s.fieldId) + 1) + ' of ' + section.fields.length, 'pg-question-position');
-        position.id = 'pg-question-position'; select.setAttribute('aria-describedby', position.id);
-        select.addEventListener('change', () => { selectField(select.value, {focus:false}); $('pg-field-select')?.focus({preventScroll:true}); });
-        picker.append(label, select, position); block.append(picker);
-      }
+    if (s.active) {
+      const section = s.active;
+      const block = el('section', undefined, 'pg-section'), title = el('h3', section.title);
+      title.id = 'pg-section-' + section.id; title.tabIndex = -1;
+      block.id = 'pg-active-section'; block.dataset.pgActiveSection = section.id;
+      block.setAttribute('aria-labelledby', title.id);
+      const top = el('div', undefined, 'pg-section-intro');
+      top.append(title, el('p', 'Fields for this proposal type, organized to match the applicable Kuali guidance.'));
+      block.append(top);
       if (section.options.length) {
-        const optionKey = s.key + ':' + section.id, details = el('details', undefined, 'pg-context-options');
-        details.id = 'pg-section-options'; details.open = openOptions.has(optionKey); details.dataset.pgOptionsGroup = section.id;
-        details.addEventListener('toggle', () => { if (!details.isConnected) return; if (details.open) openOptions.add(optionKey); else openOptions.delete(optionKey); });
-        details.append(el('summary', section.optionTitle));
-        const group = el('div', undefined, 'pg-options'); for (const o of section.options) group.append(optionNode(o)); details.append(group); block.append(details);
+        const group = el('div', undefined, 'pg-options pg-inline-options');
+        for (const o of section.options) group.append(optionNode(o));
+        block.append(group);
       }
-      if (s.field) { const question = fieldNode(s.field, s.draft, s.type); question.id = 'pg-question'; block.append(question); }
-      else block.append(el('p', section.empty, 'pg-empty-section'));
+      for (const field of section.fields) block.append(fieldNode(field, s.draft, s.type));
+      if (!section.fields.length) block.append(el('p', 'No narrative fields in this section. Review the choices above.', 'pg-empty-section'));
       editor.append(block);
-      const index = s.studio.sections.findIndex(item => item.id === section.id), footer = el('div', undefined, 'pg-section-actions');
-      const previous = s.studio.sections[index - 1], next = s.studio.sections[index + 1];
-      const fieldIndex = section.fields.findIndex(field => field.id === s.fieldId);
-      if (fieldIndex > 0 || previous) footer.append(button(fieldIndex > 0 ? 'Previous question' : 'Previous: ' + previous.navTitle, 'pg-previous-section', () => moveQuestion(-1)));
-      if (fieldIndex < section.fields.length - 1 || next) footer.append(button(fieldIndex < section.fields.length - 1 ? 'Next question' : 'Next: ' + next.navTitle, 'pg-next-section', () => moveQuestion(1)));
-      else footer.append(button('Review draft', 'pg-review-last', () => { previewOpen = true; applyPreview(); $('pg-preview-heading')?.focus(); }));
+      const index = s.studio.sections.findIndex(item => item.id === s.activeId);
+      const footer = el('div', undefined, 'pg-section-actions');
+      if (index > 0) footer.append(button('Previous section', 'pg-previous-section', () => moveQuestion(-1)));
+      if (index < s.studio.sections.length - 1) footer.append(button('Next section', 'pg-next-section', () => moveQuestion(1)));
+      else footer.append(button('Review complete draft', 'pg-review-last', showPreview));
       editor.append(footer);
     }
-    layout.append(editor); host.append(layout);
-    if (s.studio.administrative.length) {
-      const admin = el('details', undefined, 'pg-administrative'); admin.id = 'pg-administrative'; admin.open = administrativeOpen;
-      admin.addEventListener('toggle', () => { administrativeOpen = admin.open; });
-      admin.append(el('summary', 'Proposal details and identifiers'), el('p', 'Record names, timing, and related proposal references when you are ready. These responses are included in the complete draft.'));
-      const fields = el('div', undefined, 'pg-administrative-grid'); for (const f of s.studio.administrative) fields.append(fieldNode(f, s.draft, s.type, true)); admin.append(fields); host.append(admin);
+    layout.append(editor);
+
+    const preview = el('aside', undefined, 'pg-preview'); preview.id = 'pg-preview';
+    preview.setAttribute('aria-label', 'Live proposal preview');
+    const ph = el('h3', 'Your proposal at a glance'); ph.id = 'pg-preview-heading'; ph.tabIndex = -1;
+    const status = el('p', '', 'pg-preview-status'); status.id = 'pg-current-draft';
+    const previewNote = el('p', 'Working draft, not a Kuali submission. Your responses are distinct from examples and official requirements.', 'pg-preview-note');
+    const outline = el('div', undefined, 'pg-preview-outline'); outline.id = 'pg-preview-outline';
+    const exportActions = el('div', undefined, 'pg-export-actions');
+    exportActions.append(button('Copy proposal', 'pg-copy', copyPreview), button('Download draft', 'pg-download', downloadPreview));
+    const raw = el('details', undefined, 'pg-preview-plain');
+    raw.append(el('summary', 'View complete plain-text export'));
+    const pl = el('label', 'Plain-text proposal draft'); pl.htmlFor = 'pg-preview-text';
+    const pt = el('textarea'); pt.id = 'pg-preview-text'; pt.readOnly = true; pt.rows = 12;
+    raw.append(pl, pt);
+    preview.append(ph, status, previewNote, outline, exportActions, raw);
+    layout.append(preview); host.append(layout);
+
+    const sources = el('details', undefined, 'pg-sources');
+    sources.append(el('summary', 'Official forms, guidance and source documentation'));
+    const note = el('p', D.note, 'pg-source-note'); note.dataset.pgGuidanceNote = '';
+    sources.append(note, el('p', t.intro), el('p', D.institutionalScope));
+    const list = el('ul');
+    for (const id of new Set([t.source, 'flow', ...t.fields.map(f => f.source)])) {
+      const source = D.sources[id];
+      if (source) { const item = el('li'); item.append(externalLink(source.label, source.url), document.createTextNode(' · ' + source.date + ' · ' + source.scope)); list.append(item); }
     }
-    const preview = el('section', undefined, 'pg-preview'); preview.id = 'pg-preview'; preview.hidden = true;
-    const ph = el('h3', 'Review the complete draft'); ph.id = 'pg-preview-heading'; ph.tabIndex = -1;
-    const pl = el('label', 'Draft text to review and copy'); pl.htmlFor = 'pg-preview-text';
-    const pt = el('textarea'); pt.id = 'pg-preview-text'; pt.readOnly = true; pt.rows = 25;
-    const previewNote = el('p', 'Your saved responses are assembled here, including retained responses outside the current selection. Examples are excluded. Review the content before entering the final proposal in Kuali.', 'pg-preview-note'); previewNote.id = 'pg-preview-note'; pt.setAttribute('aria-describedby', previewNote.id);
-    const exportActions = el('div', undefined, 'pg-export-actions'); exportActions.append(button('Copy proposal', 'pg-copy', copyPreview), button('Download draft', 'pg-download', downloadPreview));
-    preview.append(ph, previewNote, exportActions, pl, pt, button('Return to preparation', 'pg-preview-return', () => { previewOpen = false; applyPreview(); $('pg-preview-toggle')?.focus(); })); host.append(preview);
-    const sources = el('details', undefined, 'pg-sources'); sources.append(el('summary', 'About this guidance and its sources'));
-    const note = el('p', D.note, 'pg-source-note'); note.dataset.pgGuidanceNote = ''; sources.append(note, el('p', t.intro), el('p', D.institutionalScope));
-    const list = el('ul'); for (const id of new Set([t.source, 'flow', ...t.fields.map(f => f.source)])) {
-      const source = D.sources[id]; if (source) { const item = el('li'); item.append(externalLink(source.label, source.url), document.createTextNode(' · ' + source.date + ' · ' + source.scope)); list.append(item); }
-    }
-    sources.append(list, el('p', 'Public guidance reviewed December 14, 2026. This worksheet does not connect to Kuali. Drafts stay with the current Atlas project; each proposal type keeps its own responses.')); host.append(sources);
+    sources.append(list, el('p', 'Official Kuali remains the system of record. Confirm current fields, required attachments, review route and deadlines before submission.'));
+    host.append(sources);
     applyPreview(); saveStatus();
   }
   const selector = $('hub-type');
@@ -355,7 +391,7 @@
   for (const id of Object.values(controlIds)) $(id)?.addEventListener('change', () => render());
   P.subscribe((project, status) => { if (internalWrite) saveStatus(status); else render(); });
   window.AtlasProposalGuideApp = Object.freeze({render, activeTemplate: () => JSON.parse(JSON.stringify(selected().template)), activeSection: () => studioState().activeId, activeField: () => studioState().fieldId, selectSection, selectField,
-    sectionForField: id => studioState().studio.sections.find(section => section.fields.some(field => field.id === id))?.id || (studioState().studio.administrative.some(field => field.id === id) ? 'administrative' : null),
+    sectionForField: id => studioState().studio.sections.find(section => section.fields.some(field => field.id === id))?.id || null,
     sectionForOption: id => studioState().studio.sections.find(section => section.options.some(option => option.id === id))?.id || null,
     previewText, state: () => ({type: currentType, activeSection:studioState().activeId, activeField:studioState().fieldId, previewOpen, proposal: P.get().review.proposal})});
 })();

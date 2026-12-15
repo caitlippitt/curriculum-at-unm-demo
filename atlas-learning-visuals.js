@@ -10,6 +10,20 @@
  const stageTitles={I:'Introduce',R:'Reinforce',D:'Demonstrate'};
  const stageDescriptions={I:'Where a learning outcome is first introduced.',R:'Where students practice and deepen the learning.',D:'Where students demonstrate the learning.'};
  const teachingExamples=[
+  {id:'chemistry',label:'Chemistry',
+   course:'Interpret laboratory measurements to explain how a chemical reaction proceeds.',
+   program:'Apply chemical principles and evidence to investigate properties and transformations of matter.',
+   goal:'Develop students’ understanding of chemical reactions and their interpretation.',
+   evidence:'A laboratory report that uses measured results, uncertainty, and chemical concepts to support a conclusion.',
+   practice:'Analyze a sample dataset, discuss alternative explanations, and revise an initial interpretation after feedback.',
+   criteria:'Accurate use of chemical concepts, appropriate handling of observations, and a justified interpretation.'},
+  {id:'population-health',label:'Population Health',
+   course:'Compare health indicators across communities and identify factors associated with differences.',
+   program:'Use evidence to examine population health patterns and inform equitable public health responses.',
+   goal:'Develop students’ understanding of population-level patterns and determinants of health.',
+   evidence:'A brief analysis of community-level indicators, limitations, and implications for intervention.',
+   practice:'Evaluate data definitions, compare interpretations in small groups, and revise a recommendation using feedback.',
+   criteria:'Responsible interpretation of data, attention to context and limitations, and a defensible recommendation.'},
   {id:'geography',label:'Geography',
    course:'Use climate data to explain differences in temperature and precipitation between two regions.',
    program:'Investigate a human–environment question using geographic concepts, appropriate methods, and relevant evidence.',

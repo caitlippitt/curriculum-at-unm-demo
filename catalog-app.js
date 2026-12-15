@@ -83,7 +83,7 @@ function courseFinder(){
  if(!raw){host.hidden=true;host.innerHTML='';return;}
  host.hidden=false;
  if(!/^[A-Z]{2,8} [0-9]{3,5}[A-Z]{0,3}$/.test(code)){
-  host.innerHTML='<p>Enter a complete course code such as <strong>GEOG 381L</strong> to search the captured references.</p>';return;
+  host.innerHTML='<p>Enter a complete course code such as <strong>CHEM 1215</strong> to search the captured references.</p>';return;
  }
  const analysis=window.AtlasProgramConnections?.analysis;
  if(!analysis){host.innerHTML='<p>Course reference evidence is not available in this view. <a href="#view=collaboration">Open Collaborate</a> for additional reference information.</p>';return;}

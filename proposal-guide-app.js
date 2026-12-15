@@ -281,7 +281,9 @@
       if (!navigator.clipboard?.writeText) throw Error('Clipboard unavailable');
       await navigator.clipboard.writeText(text); notice('Proposal draft copied. Review the responses before entering them in Kuali.');
     } catch (_) {
-      previewOpen = true; applyPreview(); const textArea = $('pg-preview-text'); textArea?.focus(); textArea?.select();
+      previewOpen = true; applyPreview();
+      const raw = host.querySelector('.pg-preview-plain'); if (raw) raw.open = true;
+      const textArea = $('pg-preview-text'); textArea?.focus(); textArea?.select();
       notice('The browser could not copy automatically. The proposal text is selected below; use your keyboard’s Copy command.');
     }
   }

@@ -1,4 +1,4 @@
-/* The faculty-facing Program map and guided proposal workflow in a real browser. */
+/* The faculty-facing Program map and visible Kuali proposal workspace in a real browser. */
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),http=require('node:http'),assert=require('node:assert/strict');
 const {spawn}=require('node:child_process');
@@ -175,45 +175,42 @@ async function run(){
  assert.deepEqual(await project(),populated,'Design Back navigation is read-only');
  await design('map');await click('#pm-browse-courses',true);assert.deepEqual(await browser(()=>[...document.querySelectorAll('#program-map [data-pm-row]')].map(n=>n.dataset.pmRow).sort()),inventory,'Program map retains the full inventory after selection and reload');
 
- stage('Every proposal type keeps its full guidance within three compact preparation parts');
- await main('reviewers');await until(()=>visible('#proposal-guide'),'proposal worksheet ready');
+ stage('Kuali-oriented Review renders complete sections, readable fields, and an embedded live draft');
+ await main('reviewers');await until(()=>visible('#proposal-guide'),'proposal workspace ready');
  const reviewOrder=await browser(()=>{const approval=document.getElementById('review-approval'),guide=document.getElementById('proposal-guide'),planning=document.getElementById('review-planning-notes');return {approvalVisible:approval.checkVisibility({checkVisibilityCSS:true,checkOpacity:true}),typeVisible:document.getElementById('hub-type').checkVisibility({checkVisibilityCSS:true,checkOpacity:true}),approvalBeforeGuide:!!(approval.compareDocumentPosition(guide)&Node.DOCUMENT_POSITION_FOLLOWING),guideBeforeNotes:!!(guide.compareDocumentPosition(planning)&Node.DOCUMENT_POSITION_FOLLOWING),planningOpen:planning.open};});
- assert.deepEqual(reviewOrder,{approvalVisible:true,typeVisible:true,approvalBeforeGuide:true,guideBeforeNotes:true,planningOpen:false},'Approval and the guided draft lead Review; planning notes follow as an optional disclosure');
- assert(!await browser(()=>document.getElementById('review-context')?.open||document.getElementById('pg-administrative')?.open),'Routing context and administrative identifiers start collapsed');
+ assert.deepEqual(reviewOrder,{approvalVisible:true,typeVisible:true,approvalBeforeGuide:true,guideBeforeNotes:true,planningOpen:false},'The proposal selector and workspace lead Review, with planning notes secondary');
+ assert(!await browser(()=>document.getElementById('review-context')?.open),'Advanced routing context starts collapsed');
+ assert(await visible('#pg-preview')&&!await visible('#pg-field-select'),'The live preview is embedded and the former question dropdown is absent');
+ assert(await visible('.pg-process-steps'),'The indicative approval path is visible without opening a disclosure');
  const types=await browser(()=>[...document.getElementById('hub-type').options].filter(o=>o.value&&!o.disabled).map(o=>({value:o.value,label:o.textContent.trim()})));
- assert(types.length>=10,'Every supported approval process is available');observations.proposalTypes=[];
- assert.deepEqual(types.map(t=>t.value),await browser(()=>window.AtlasProposalGuideData.types.map(t=>t.id)),'The single proposal selector exposes every supported guide');
+ assert(types.length>=10,'All proposal processes are available');observations.proposalTypes=[];
+ assert.deepEqual(types.map(t=>t.value),await browser(()=>window.AtlasProposalGuideData.types.map(t=>t.id)),'Proposal selector uses the complete official-guidance type registry');
  for(const type of types){
-  await set('#hub-type',type.value,'change');await until(()=>browser(()=>document.querySelectorAll('#proposal-guide [data-pg-field]').length>0),'field guide for '+type.label);
-  const fields=await browser(()=>[...document.querySelectorAll('#proposal-guide [data-pg-field]')].filter(n=>n.checkVisibility({checkVisibilityCSS:true,checkOpacity:true})).map(n=>n.dataset.pgField));
-  assert.equal(fields.length,1,type.label+' opens on one focused academic response');await accessibleInputs('#proposal-guide [data-pg-field]');
-  assert((await browser(()=>document.getElementById('proposal-guide').textContent)).trim().length>400,type.label+' supplies substantive drafting guidance');
-  const sections=await browser(()=>[...document.querySelectorAll('#pg-nav [data-pg-section]')].map(n=>n.dataset.pgSection)),seen=[];
-  assert.deepEqual(sections,['change','connections','prepare'],type.label+' offers the same three clear preparation parts');
+  await set('#hub-type',type.value,'change');
+  await until(()=>browser(()=>document.querySelectorAll('#pg-active-section [data-pg-field]').length>0),'initial fields for '+type.label);
   const beforeSectionNavigation=await project();
+  const expectedSections=await browser(()=>window.AtlasProposalGuideApp.activeTemplate().sections.map(section=>section.id));
+  const sections=await browser(()=>[...document.querySelectorAll('#pg-nav [data-pg-section]')].map(n=>n.dataset.pgSection));
+  assert.deepEqual(sections,expectedSections,type.label+' uses its Kuali-oriented section titles and order');
+  const seen=[];
   for(const sectionId of sections){
    await click('#pg-nav [data-pg-section="'+sectionId+'"]',true);
-   assert.deepEqual(await browser(()=>[...document.querySelectorAll('#proposal-guide [data-pg-active-section]')].map(n=>n.dataset.pgActiveSection)),[sectionId],'Only the selected academic section is mounted');
-   assert.equal(await browser(()=>document.activeElement.id),'pg-section-'+sectionId,'Section navigation gives the visible heading keyboard focus');
-   const expectedFields=await browser(id=>window.AtlasProposalGuide.studio(window.AtlasProposalGuideApp.activeTemplate()).sections.find(section=>section.id===id).fields.map(field=>field.id),sectionId);
-   if(expectedFields.length>1)assert(await visible('#pg-field-select'),'A compact chooser reaches every question in '+sectionId);
-   const choices=await browser(()=>{const select=document.getElementById('pg-field-select');return select?[...select.options].filter(option=>option.value).map(option=>option.value):[...document.querySelectorAll('#pg-active-section [data-pg-field]')].map(node=>node.dataset.pgField);});
-   assert.deepEqual(choices,expectedFields,'The question chooser preserves every applicable field in '+sectionId);
-   for(const fieldId of choices){
-    if(await visible('#pg-field-select'))await set('#pg-field-select',fieldId,'change');
-    assert.deepEqual(await browser(()=>[...document.querySelectorAll('#pg-active-section [data-pg-field]')].filter(node=>node.checkVisibility({checkVisibilityCSS:true,checkOpacity:true})).map(node=>node.dataset.pgField)),[fieldId],'Only the chosen academic response is visible');
-    assert.equal(await browser(()=>window.AtlasProposalGuideApp.activeField()),fieldId,'The visible question and navigation state agree');
-    await accessibleInputs('#proposal-guide [data-pg-field]');
-    assert(await browser(id=>document.querySelector('[data-pg-self-check="'+id+'"]')?.textContent.trim(),fieldId),'Every academic response has an actionable self-check');
-    seen.push(fieldId);
-   }
+   assert.deepEqual(await browser(()=>[...document.querySelectorAll('#proposal-guide [data-pg-active-section]')].map(n=>n.dataset.pgActiveSection)),[sectionId],'The selected section is active');
+   assert.equal(await browser(()=>document.activeElement.id),'pg-section-'+sectionId,'Section navigation focuses its heading');
+   const expectedFields=await browser(id=>window.AtlasProposalGuideApp.activeTemplate().sections.find(section=>section.id===id).fields.map(field=>field.id),sectionId);
+   const visibleFields=await browser(()=>[...document.querySelectorAll('#pg-active-section [data-pg-field]')].filter(n=>n.checkVisibility({checkVisibilityCSS:true,checkOpacity:true})).map(n=>n.dataset.pgField));
+   assert.deepEqual(visibleFields,expectedFields,'All fields in '+sectionId+' are available together without a question chooser');
+   await accessibleInputs('#pg-active-section [data-pg-field]');
+   for(const fieldId of expectedFields)assert(await browser(id=>document.querySelector('[data-pg-self-check="'+id+'"]')?.textContent.trim(),fieldId),'Field has review guidance');
+   seen.push(...expectedFields);
   }
-  const adminFields=await browser(()=>[...document.querySelectorAll('#pg-administrative [data-pg-field]')].map(n=>n.dataset.pgField));
-  assert.deepEqual([...seen,...adminFields].sort(),await browser(()=>window.AtlasProposalGuideApp.activeTemplate().fields.map(f=>f.id).sort()),'Section navigation preserves every applicable field for '+type.label);
-  assert.deepEqual(await project(),beforeSectionNavigation,'Browsing proposal sections and questions does not change faculty answers');
-  if(type.value==='programchange'){await click('#review-context > summary',true);assert(!await visible('#hub-level')&&!await visible('#hub-gen')&&await visible('#hub-proglevel'),'Program revisions show their relevant context and hide course-only questions');await click('#review-context > summary',true);}
-  if(type.value==='catalog')assert.deepEqual(await browser(()=>[...document.querySelectorAll('#review-approval select')].filter(n=>n.checkVisibility({checkVisibilityCSS:true,checkOpacity:true})).map(n=>n.id)),['hub-type'],'An informational catalog edit requires no irrelevant routing dropdowns');
-  observations.proposalTypes.push({...type,fields:seen,administrative:adminFields,sections});
+  assert.deepEqual(seen.sort(),await browser(()=>window.AtlasProposalGuideApp.activeTemplate().fields.map(f=>f.id).sort()),'No applicable field is missing for '+type.label);
+  const previewFields=await browser(()=>document.querySelectorAll('#pg-preview-outline .pg-preview-entry').length);
+  assert.equal(previewFields,seen.length,'Complete formatted draft is visible with the selected proposal structure');
+  assert.deepEqual(await project(),beforeSectionNavigation,'Navigating the form does not author faculty responses');
+  if(type.value==='programchange'){await click('#review-context > summary',true);assert(!await visible('#hub-level')&&!await visible('#hub-gen')&&await visible('#hub-proglevel'),'Program revisions show relevant context, not course-only questions');await click('#review-context > summary',true);}
+  if(type.value==='catalog')assert.deepEqual(await browser(()=>[...document.querySelectorAll('#review-approval select')].filter(n=>n.checkVisibility({checkVisibilityCSS:true,checkOpacity:true})).map(n=>n.id)),['hub-type'],'Informational catalog edits avoid unrelated routing dropdowns');
+  observations.proposalTypes.push({...type,fields:seen,sections});
  }
  await set('#hub-type','programchange','change');await set('[data-pg-option="program-change-kind"]','concentration','change');
  assert.deepEqual(await browser(()=>window.AtlasProposalGuideApp.activeTemplate().fields.map(f=>f.id)),['sponsor','affiliation','effective','justification','linked','parent-program','program-title','program-requirements'],'A concentration revision retains its exact distinct documented fields');
@@ -237,16 +234,14 @@ async function run(){
  assert.equal(await browser(()=>document.getElementById('pg-field-graduate-expectations').value),graduateText,'Changing context preserves an authored conditional response for later use');
  const courseText='This course provides a documented bridge between foundational programming and the analysis expected in advanced study.';
  assert(await set('#pg-field-justification',courseText),'Typing a justification preserves the focused text field');
- const beforeQuestionNavigation=await project(),changeQuestions=await browser(()=>window.AtlasProposalGuide.studio(window.AtlasProposalGuideApp.activeTemplate()).sections.find(section=>section.id==='change').fields.map(field=>field.id));
+ const beforeQuestionNavigation=await project(),courseSections=await browser(()=>window.AtlasProposalGuideApp.activeTemplate().sections.map(section=>section.id));
+ assert(courseSections.length>2,'New course includes multiple Kuali-oriented sections');
  await click('#pg-next-section',true);
- assert.equal(await browser(()=>window.AtlasProposalGuideApp.activeField()),changeQuestions[1],'Next question reaches the next applicable response');
+ assert.equal(await browser(()=>window.AtlasProposalGuideApp.activeSection()),courseSections[1],'Next moves between complete proposal sections');
  await click('#pg-previous-section',true);
- assert.equal(await browser(()=>document.getElementById('pg-field-justification').value),courseText,'Previous question returns to the exact authored response');
- await set('#pg-field-select',changeQuestions.at(-1),'change');await click('#pg-next-section',true);
- assert.equal(await browser(()=>window.AtlasProposalGuideApp.activeSection()),'connections','The last question continues to the next preparation part');
- await click('#pg-previous-section',true);
- assert.equal(await browser(()=>window.AtlasProposalGuideApp.activeField()),changeQuestions.at(-1),'Previous returns to the last question of the preceding part');
- assert.deepEqual(await project(),beforeQuestionNavigation,'Question and part navigation preserve every authored response');
+ assert.equal(await browser(()=>window.AtlasProposalGuideApp.activeSection()),courseSections[0],'Previous returns to the first section');
+ assert.equal(await browser(()=>document.getElementById('pg-field-justification').value),courseText,'Navigation preserves the justification');
+ assert.deepEqual(await project(),beforeQuestionNavigation,'Section navigation is read-only');
  await set('#pg-field-course-description','Students compare algorithms, analyze tradeoffs, and communicate the assumptions behind a computational solution.');
  const beforeExamples=await project(),exampleSelector='[data-pg-example-next="justification"]';
  await reveal('#pg-field-justification');assert(!await visible(exampleSelector),'Full examples begin inside optional guidance');

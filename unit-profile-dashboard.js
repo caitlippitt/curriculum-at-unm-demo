@@ -21,9 +21,17 @@
   const title=scope.kind==='campus'?'Explore academic groups':'Explore departments and programs';
   const intro=scope.kind==='campus'?'Choose a recorded academic group to explore its units and programs.':'Choose a recorded department or program affiliation to explore its curriculum.';
   const cards=children.map(s=>'<li><button type="button" class="up-scope-child" data-up-child-scope="'+esc(s.key)+'" data-up-scope-kind="'+s.kind+'" data-up-scope-name="'+esc(s.label)+'" data-up-count="'+s.rows.length+'" aria-label="'+esc('Explore '+s.label+', '+num(s.rows.length)+' programs and credentials')+'"><span class="up-scope-name">'+esc(s.label)+'</span><span class="up-scope-count"><strong>'+num(s.rows.length)+'</strong><span>programs and credentials</span></span></button></li>').join('');
+  // Share the exact published/owner-reviewed Arts & Sciences hierarchy used in Home and Collaborate.
+  const asCollege='College of Arts & Sciences',isArts=scope.kind==='group'&&scope.group===asCollege&&scope.campus==='Main + North Campus';
+  let divisionNav='';
+  if(isArts&&window.AtlasOrganization&&window.AtlasOrganizationData){
+   const tree=window.AtlasOrganization.build(H.parents,window.AtlasOrganizationData),college=tree.find({campus:scope.campus,college:asCollege});
+   const divisions=college?tree.children(college.id).filter(node=>node.type==='division'):[];
+   divisionNav='<section class="up-as-division-navigation"><h4>Arts &amp; Sciences divisions</h4><p>The same documented divisions are available in Home, Explore, and Collaborate. Select a division to view its parent program listings in Explore.</p><div class="up-as-division-links">'+divisions.map(d=>'<button type="button" data-profile-division="'+esc(d.division)+'"><span>'+esc(d.label)+'</span><strong>'+num(d.rows.length)+'</strong></button>').join('')+'</div></section>';
+  }
   const missing=scope.kind==='group'?scope.rows.filter(r=>!r.department):[];
   const unavailable=missing.length?'<div class="up-scope-unavailable" data-up-count="'+missing.length+'"><details><summary>Department information unavailable · '+num(missing.length)+' programs and credentials</summary><p>These offerings remain in this portfolio and in the complete program list below.</p><ul>'+missing.map(r=>'<li>'+link(r)+'</li>').join('')+'</ul></details></div>':'';
-  host.innerHTML='<h3 id="up-scope-nav-heading">'+title+'</h3><p class="up-scope-context">'+intro+'</p>'+parentButton+(children.length?'<ul class="up-scope-children">'+cards+'</ul>':'<p class="up-scope-empty">No department affiliations are recorded for this portfolio.</p>')+unavailable+'<p class="up-scope-footnote">Counts include parent programs and credentials. Concentrations stay within their parent offerings; joint affiliations retain their published labels.</p>';
+  host.innerHTML='<h3 id="up-scope-nav-heading">'+title+'</h3><p class="up-scope-context">'+intro+'</p>'+parentButton+divisionNav+(children.length?'<ul class="up-scope-children">'+cards+'</ul>':'<p class="up-scope-empty">No department affiliations are recorded for this portfolio.</p>')+unavailable+'<p class="up-scope-footnote">Counts include parent programs and credentials. Concentrations stay within their parent offerings; joint affiliations retain their published labels.</p>';
  }
  function chooseScope(key,moveFocus=true){const target=S.find(s=>s.key===key);if(!target)return false;$('up-campus').value=target.campus;$('up-kind').value=target.kind;scopeOptions(target.key);if(moveFocus){const heading=$('up-current-heading');heading.focus({preventScroll:true});heading.scrollIntoView({block:'start'});}return true;}
  function portfolio(){

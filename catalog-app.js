@@ -28,7 +28,7 @@ function applyRoute(){
  const id=NAV.fromHash(window.location.hash);if(id!==null&&id!==currentView)show(id,true,false);
 }
 
-let page=0,awardFilter='',divisionFilter='';const pageSize=16;
+let page=0,awardFilter='',divisionFilter='';const pageSize=16;let courseQuery='';
 const artsCollege='College of Arts & Sciences';
 const organization=window.AtlasOrganization.build(records,window.AtlasOrganizationData);
 const displayAffiliation=value=>[...new Set(String(value||'').split(';').map(item=>item.trim()).filter(Boolean))].join(' · ');
@@ -54,12 +54,65 @@ function renderAcademicBrowse(){
  const entries=[...grouped].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).map(([name,n])=>'<button type="button" data-explore-area="'+esc(name)+'"><span>'+esc(window.AtlasVisualModel.shortArea(name))+'</span><strong>'+n+'</strong></button>').join('');
  host.innerHTML='<div class="public-browse-heading"><h2>Browse academic areas</h2><p>Select a college or school to see its programs. Arts &amp; Sciences opens to its Humanities, Social Sciences, and Natural Sciences divisions.</p></div><div class="public-browse-area-grid">'+entries+'</div>';
 }
+const artsDivisionLabel=code=>({'humanities':'Humanities','social-sciences':'Social Sciences','natural-sciences':'Natural Sciences'}[code]||code);
+function scopeBreadcrumb(){
+ const host=$('publicContext');if(!host)return;
+ const scope=[{text:$('publicCampus').value?campusLabel($('publicCampus').value):'All campuses',clear:'campus'}];
+ const unit=$('publicUnit').value,dept=$('publicDepartment').value,level=$('publicLevel').value;
+ if(unit)scope.push({text:displayAffiliation(unit),clear:'unit'});
+ if(divisionFilter)scope.push({text:artsDivisionLabel(divisionFilter),clear:'division'});
+ if(dept)scope.push({text:displayAffiliation(dept),clear:'department'});
+ if(level)scope.push({text:awardFilter==='Shared Credit'?'Shared-credit programs':awardFilter==='Dual Degree'?'Dual-degree programs':level,clear:'level'});
+ if($('publicQ').value.trim())scope.push({text:'Search: '+$('publicQ').value.trim(),clear:'search'});
+ host.innerHTML='<div class="atlas-scope-crumbs">'+scope.map((step,i)=>'<button type="button" data-scope-clear="'+esc(step.clear)+'" aria-label="Clear '+esc(step.text)+' filter"'+(i===scope.length-1?' aria-current="location"':'')+'>'+esc(step.text)+(i===scope.length-1?' <span aria-hidden="true">×</span>':'')+'</button>').join('<span class="atlas-crumb-chevron" aria-hidden="true">›</span>')+'</div>'+'<button type="button" class="atlas-clear-filters" data-scope-clear="all">Clear filters</button>';
+ host.querySelector('[data-scope-clear="all"]').hidden=!unit&&!dept&&!level&&!divisionFilter&&!awardFilter&&!$('publicQ').value.trim()&&!$('publicCampus').value;
+}
+function clearScope(key){
+ if(key==='all'){reset();return;}
+ if(key==='search')$('publicQ').value='';
+ if(key==='campus'){$('publicCampus').value='';divisionFilter='';changeCampus();return;}
+ if(key==='unit'){$('publicUnit').value='';divisionFilter='';$('publicDepartment').value='';changeDepartment();return;}
+ if(key==='division'){divisionFilter='';$('publicDepartment').value='';}
+ if(key==='department')$('publicDepartment').value='';
+ if(key==='level'){$('publicLevel').value='';awardFilter='';}
+ page=0;render();
+}
+const normalizeCourseCode=value=>String(value||'').trim().toUpperCase().replace(/\s+/g,' ').replace(/^([A-Z]{2,8})(\d)/,'$1 $2');
+function courseFinder(){
+ const host=$('publicCourseResults'),raw=$('publicCourseCode').value.trim(),code=normalizeCourseCode(raw);courseQuery=code;
+ if(!raw){host.hidden=true;host.innerHTML='';return;}
+ host.hidden=false;
+ if(!/^[A-Z]{2,8} [0-9]{3,5}[A-Z]{0,3}$/.test(code)){
+  host.innerHTML='<p>Enter a complete course code such as <strong>GEOG 381L</strong> to search the captured references.</p>';return;
+ }
+ const analysis=window.AtlasProgramConnections?.analysis;
+ if(!analysis){host.innerHTML='<p>Course reference evidence is not available in this view. <a href="#view=collaboration">Open Collaborate</a> for additional reference information.</p>';return;}
+ const campus=$('publicCampus').value;
+ const matches=[];
+ for(const program of records){
+  if(campus&&program.campus!==campus)continue;
+  const profile=analysis.profile(program.id,{includeGeneralEducation:true});
+  const hit=profile?.courses.find(course=>course.code===code);
+  if(hit)matches.push({program,course:hit,scope:profile.scope});
+ }
+ matches.sort((a,b)=>a.program.name.localeCompare(b.program.name)||a.program.id.localeCompare(b.program.id));
+ // Compare published reference coverage across recorded academic affiliations.
+ // Do not split joint identities or infer academic ownership.
+ const areaGroups=new Map();
+ for(const {program} of matches){const key=displayAffiliation(program.unit||'')||campusLabel(program.campus);areaGroups.set(key,(areaGroups.get(key)||0)+1);}
+ const groups=[...areaGroups].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])),maxGroup=Math.max(1,...groups.map(item=>item[1]));
+ const byArea=groups.length>1?'<div class="atlas-course-area-summary"><h4>Where these references occur</h4><div class="atlas-course-area-bars">'+groups.slice(0,7).map(([area,n])=>'<div class="atlas-course-area-row"><span>'+esc(area)+'</span><span class="atlas-course-area-track" aria-hidden="true"><i style="width:'+Math.round(100*n/maxGroup)+'%"></i></span><strong>'+n+'</strong></div>').join('')+'</div>'+(groups.length>7?'<p>'+String(groups.length-7)+' additional recorded affiliations are represented in the program results below.</p>':'')+'</div>':'';
+
+ const count=matches.length,role=course=>course.concentrationDependent||course.concentrationOnly?'Concentration-dependent reference':course.requiredInScope?'Required in the parent scope':course.role==='choice'?'Specified choice':course.role==='elective'?'Elective reference':'Role unresolved or conditional';
+ const rows=matches.map(({program,course})=>'<li class="atlas-course-match"><div><a href="'+atlasHref(program)+'">'+esc(program.name)+'</a><span>'+esc(campusLabel(program.campus))+' · '+esc(displayAffiliation(program.department||program.unit))+'</span></div><small>'+esc(role(course))+'</small></li>').join('');
+ host.innerHTML='<div class="atlas-course-result-header"><h3>'+esc(code)+' · '+count+' '+(count===1?'program':'programs')+' with captured references</h3><button type="button" data-course-clear>Clear course</button></div>'+(count?byArea+'<ul class="atlas-course-matches">'+rows+'</ul>':'<p>No matching reference was captured in this campus scope. This does not establish that the course is absent from UNM curricula.</p>')+'<p class="atlas-course-basis">2026–2027 published catalog snapshot, captured December 9, 2026. Includes required, choice, elective, concentration-dependent and unresolved references. This is not evidence of course ownership, current scheduling, credit equivalency or an approved collaboration. <a href="#view=collaboration">Explore curricular connections</a>.</p>';
+}
 function filtered(){return hierarchy.filter({q:$('publicQ').value,campus:$('publicCampus').value,unit:$('publicUnit').value,department:$('publicDepartment').value,level:$('publicLevel').value}).filter(r=>(!awardFilter||r.award===awardFilter)&&divisionMatches(r));}
 function groups(rows,key){const m=new Map;for(const r of rows)m.set(r[key],(m.get(r[key])||0)+1);return [...m.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));}
 function homeRows(){const campus=$('homeCampus').value;return records.filter(r=>!campus||r.campus===campus);}
 function renderHomeOverview(){const rows=homeRows(),campus=$('homeCampus').value;window.AtlasVisuals.render({all:records,rows,hierarchy,campus,openDirectory:openHomeDirectory});}
 function openHomeDirectory(key='all',value='',query=''){reset();$('publicCampus').value=$('homeCampus').value;changeCampus();if(key==='unit'){$('publicUnit').value=value;changeDepartment();}if(key==='division'){divisionFilter=value;$('publicUnit').value=artsCollege;changeDepartment();}if(key==='level')$('publicLevel').value=value;if(key==='award'){awardFilter=value;$('publicLevel').value='Shared-credit & dual-degree pathways';}$('publicQ').value=query;show('explore');render();}
-function stats(rows){return [[rows.length,'Program, credential & pathway records'],[new Set(rows.map(r=>r.campus)).size,'Campuses'],[new Set(rows.map(r=>r.unit)).size,'Academic areas']].map(([n,t])=>'<div class="public-stat"><strong>'+n.toLocaleString()+'</strong><span>'+esc(t)+'</span></div>').join('');}
+function stats(rows){return [[rows.length,'matching catalog listings'],[new Set(rows.map(r=>r.campus)).size,'campuses represented'],[new Set(rows.map(r=>r.unit)).size,'recorded academic affiliations']].map(([n,t])=>'<div class="public-stat"><strong>'+n.toLocaleString()+'</strong><span>'+esc(t)+'</span></div>').join('');}
 function bars(rows,key){const g=groups(rows,key),max=Math.max(1,...g.map(x=>x[1]));return g.length?g.map(([v,n])=>'<button class="public-bar" type="button" data-filter-key="'+key+'" data-filter-value="'+esc(v)+'"><span>'+esc(campusLabel(v))+'</span><span class="public-bartrack" aria-hidden="true"><i style="width:'+100*n/max+'%"></i></span><strong>'+n+'</strong></button>').join(''):'<p class="muted">No matching listings. Broaden the filters.</p>';}
 function sourceLink(k,text){const s=sources[k];return s?'<a href="'+esc(s[1])+'" target="_blank" rel="noopener noreferrer">'+esc(text||s[0])+'</a>':'';}
 function atlasHref(r){return '?program='+r.id+'#view=program';}
@@ -76,7 +129,7 @@ function renderPicker(rows){const select=$('publicProgram'),old=select.value,sor
 function updateProgramLink(){const r=allRecords.find(x=>x.id===$('publicProgram').value),link=$('publicProgramOpen'),official=$('publicProgramCatalog'),related=$('publicProgramConnections');if(r){link.href=atlasHref(r);official.href=r.catalog;official.textContent=r.direct?(r.parent?'Official parent catalog entry':'Official catalog entry'):'Official campus catalog';related.href=connectionsHref(r);}link.hidden=official.hidden=related.hidden=!r;}
 function changeDepartment(){const c=$('publicCampus').value,u=$('publicUnit').value;options('publicDepartment',uniq(records.filter(r=>(!c||r.campus===c)&&(!u||r.unit===u)),'department'),'All departments',$('publicDepartment').value);page=0;render();}
 
-function render(){renderAcademicBrowse();const filterSummary=$('explore-filters')?.querySelector('summary'),activeFilters=['publicUnit','publicDepartment','publicLevel'].map(id=>$(id).value).filter(Boolean).concat(divisionFilter?[divisionFilter]:[]);if(filterSummary)filterSummary.textContent=activeFilters.length?'Filters: '+activeFilters.join(' · '):'Filter by academic area or credential';const rows=filtered();const max=Math.max(0,Math.ceil(rows.length/pageSize)-1);page=Math.max(0,Math.min(page,max));$('publicStats').innerHTML=stats(rows);$('publicCampusBars').innerHTML=bars(rows,'campus');$('publicLevelBars').innerHTML=bars(rows,'level');$('publicResults').innerHTML=rows.length?rows.slice(page*pageSize,(page+1)*pageSize).map(card).join(''):'<p class="public-note">No matching published listings. Clear filters or consult the official UNM Catalog; missing listings are not evidence that a program does not exist.</p>';$('publicPage').textContent=rows.length?'Showing '+(page*pageSize+1)+'–'+Math.min(rows.length,(page+1)*pageSize)+' of '+rows.length+' parent offerings':'No matches';$('publicPrev').disabled=page===0;$('publicNext').disabled=page>=max;renderPicker(rows);}
+function render(){renderAcademicBrowse();scopeBreadcrumb();const filterSummary=$('explore-filters')?.querySelector('summary'),activeFilters=['publicUnit','publicDepartment','publicLevel'].map(id=>$(id).value).filter(Boolean).concat(divisionFilter?[divisionFilter]:[]);if(filterSummary)filterSummary.textContent=activeFilters.length?'Filters: '+activeFilters.join(' · '):'Filter by academic area or credential';const rows=filtered().slice(),sortKey=$('publicSortOrder')?.value||'name';if(sortKey==='credential')rows.sort((a,b)=>a.level.localeCompare(b.level)||a.name.localeCompare(b.name));else if(sortKey==='area')rows.sort((a,b)=>a.unit.localeCompare(b.unit)||a.name.localeCompare(b.name));else rows.sort((a,b)=>a.name.localeCompare(b.name)||a.id.localeCompare(b.id));const max=Math.max(0,Math.ceil(rows.length/pageSize)-1);page=Math.max(0,Math.min(page,max));$('publicStats').innerHTML=stats(rows);$('publicCampusBars').innerHTML=bars(rows,'campus');$('publicLevelBars').innerHTML=bars(rows,'level');$('publicResults').innerHTML=rows.length?rows.slice(page*pageSize,(page+1)*pageSize).map(card).join(''):'<p class="public-note">No matching published listings. Clear filters or consult the official UNM Catalog; missing listings are not evidence that a program does not exist.</p>';$('publicPage').textContent=rows.length?'Showing '+(page*pageSize+1)+'–'+Math.min(rows.length,(page+1)*pageSize)+' of '+rows.length+' parent offerings':'No matches';$('publicPrev').disabled=page===0;$('publicNext').disabled=page>=max;renderPicker(rows);}
 function reset(){awardFilter='';divisionFilter=''; $('publicQ').value='';$('publicCampus').value='';$('publicLevel').value='';$('publicDepartment').value='';options('publicUnit',uniq(records,'unit'),'All colleges, schools & campuses');changeDepartment();}
 function search(){openHomeDirectory('all','',$('hubSearch').value);}
 function changeCampus(){const c=$('publicCampus').value;options('publicUnit',uniq(records.filter(r=>!c||r.campus===c),'unit'),'All colleges, schools & campuses',$('publicUnit').value);changeDepartment();}
@@ -90,10 +143,12 @@ function examples(){const words=fold($('examplesQ').value).split(' ').filter(Boo
 function init(){
 options('publicCampus',uniq(records,'campus'),'All campuses','Main + North Campus');options('publicUnit',uniq(records,'unit'),'All colleges, schools & campuses');options('publicLevel',uniq(records,'level'),'All levels and types');options('publicDepartment',uniq(records,'department'),'All departments');options('homeCampus',uniq(records,'campus'),'All campuses','Main + North Campus');$('homeCampus').addEventListener('change',renderHomeOverview);renderHomeOverview();
 $('publicSources').innerHTML='<p>2026–2027 published catalog identities, across five campus catalogs. The 598 parent program, credential and pathway records are counted once; 378 concentrations are nested beneath parent records. The two university-wide requirement records remain available through General Education resources. <a href="history.html">Historical coverage</a>.</p>';
-$('publicQ').addEventListener('input',()=>{page=0;render()});$('publicCampus').addEventListener('change',()=>{divisionFilter='';changeCampus();});$('publicUnit').addEventListener('change',()=>{divisionFilter='';changeDepartment();});for(const id of ['publicDepartment','publicLevel'])$(id).addEventListener('change',()=>{if(id==='publicLevel')awardFilter='';page=0;render()});$('publicProgram').addEventListener('change',updateProgramLink);$('publicReset').onclick=reset;
+$('publicQ').addEventListener('input',()=>{page=0;render()});$('publicSortOrder').addEventListener('change',()=>{page=0;render()});$('publicCourseFind').addEventListener('click',courseFinder);$('publicCourseCode').addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();courseFinder();}});$('publicCourseResults').addEventListener('click',event=>{if(event.target.closest('[data-course-clear]')){$('publicCourseCode').value='';courseFinder();$('publicCourseCode').focus();}});$('publicCampus').addEventListener('change',()=>{divisionFilter='';changeCampus();if(courseQuery)courseFinder();});$('publicUnit').addEventListener('change',()=>{divisionFilter='';changeDepartment();});for(const id of ['publicDepartment','publicLevel'])$(id).addEventListener('change',()=>{if(id==='publicLevel')awardFilter='';page=0;render()});$('publicProgram').addEventListener('change',updateProgramLink);$('publicReset').onclick=reset;
 $('publicPrev').onclick=()=>{page--;render();$('publicResults').scrollIntoView({block:'start'})};$('publicNext').onclick=()=>{page++;render();$('publicResults').scrollIntoView({block:'start'})};$('hubSearchGo').onclick=search;$('hubSearch').addEventListener('keydown',e=>{if(e.key==='Enter')search()});
 $('mobileNav').onclick=()=>{const open=$('hub-nav').classList.toggle('mobile-open');$('mobileNav').setAttribute('aria-expanded',String(open));};
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.hasAttribute('data-scope-clear')){clearScope(b.dataset.scopeClear);return;}
+ if(b.hasAttribute('data-profile-division')){$('homeCampus').value='Main + North Campus';openHomeDirectory('division',b.dataset.profileDivision);return;}
  if(b.hasAttribute('data-explore-area')){$('publicUnit').value=b.dataset.exploreArea;divisionFilter='';changeDepartment();return;}
  if(b.hasAttribute('data-explore-division')){divisionFilter=b.dataset.exploreDivision;$('publicDepartment').value='';page=0;render();return;}
  if(b.hasAttribute('data-explore-department')){$('publicDepartment').value=b.dataset.exploreDepartment;page=0;render();return;}

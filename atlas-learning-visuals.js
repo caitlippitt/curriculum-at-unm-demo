@@ -145,6 +145,22 @@
    const grid=el('div',null,'lv-outcome-overview');grid.setAttribute('aria-label','Recorded mapping for each learning outcome');
    for(const outcome of view.outcomes){const b=button('',null,'lv-outcome-card');b.dataset.lvOutcome=outcome.id;b.setAttribute('aria-pressed',String(outcome.id===view.selected.id));b.append(el('strong',outcome.label));const counts=el('span',null,'lv-outcome-counts');for(const stage of stageOrder){const item=el('span',null,'lv-outcome-stage lv-stage-'+stage);item.append(el('span',stage),el('b',String(outcome.stages[stage])));counts.append(item);}b.append(counts);b.setAttribute('aria-label',outcome.label+': '+outcome.stages.I+' introduction, '+outcome.stages.R+' reinforcement and '+outcome.stages.D+' demonstration mappings; '+outcome.unmapped+' courses without a mapping in this view');grid.append(b);}return grid;
   }
+  function alignmentSnapshot(view){
+   const courses=view.courses.slice(0,10),outcomes=view.state.outcomes.slice(0,6),extraCourses=Math.max(0,view.courses.length-courses.length),extraOutcomes=Math.max(0,view.state.outcomes.length-outcomes.length);
+   const wrap=details('alignment-snapshot','Compare learning opportunities across courses');wrap.classList.add('lv-alignment-snapshot');
+   wrap.append(el('p','A compact view of recorded Introduce, Reinforce and Demonstrate stages. A dash means no relationship was recorded, not that the outcome is absent from the course.','lv-note'));
+   const scroller=el('div',null,'lv-alignment-scroll');scroller.tabIndex=0;scroller.setAttribute('role','region');scroller.setAttribute('aria-label','Course-by-outcome learning alignment');const table=el('table',null,'lv-alignment-table'),head=el('thead'),top=el('tr');top.append(el('th','Course'));
+   for(const outcome of outcomes){const th=el('th',outcome.label||'Program outcome');th.scope='col';top.append(th);}head.append(top);table.append(head);
+   const body=el('tbody');
+   for(const course of courses){const tr=el('tr'),th=el('th',course.code||course.title||'Curriculum entry');th.scope='row';tr.append(th);
+    for(const outcome of outcomes){const cell=M.cell(view.state,course.id,outcome.id),td=el('td'),name=cell.stage?stageTitles[cell.stage]:'No mapping recorded',buttonNode=button(cell.stage||'—','map-stage-'+course.id+'-'+outcome.id,'lv-alignment-cell');
+     buttonNode.dataset.lvStage=cell.stage||'none';buttonNode.setAttribute('aria-label',(course.code||course.title||'Course')+' and '+(outcome.label||'program outcome')+': '+name+(cell.stage==='D'?(cell.artifact.trim()?'; assessment artifact recorded':'; assessment artifact not recorded'):'')+'. Edit mapping.');td.append(buttonNode);tr.append(td);}
+    body.append(tr);
+   }
+   table.append(body);scroller.append(table);wrap.append(scroller);
+   if(extraCourses||extraOutcomes)wrap.append(el('p','Previewing '+courses.length+' courses and '+outcomes.length+' outcomes. Use Full matrix below for every recorded course and outcome.','lv-note'));
+   return wrap;
+  }
   function selectedOutcome(view){
    const panel=el('section',null,'lv-selected-outcome'),head=el('div',null,'lv-selected-heading'),copy=el('div');
    copy.append(el('p','SELECTED LEARNING OUTCOME','lv-kicker'),el('h4',view.selected.label));
@@ -179,7 +195,7 @@
    try{
     const view=derive(project,{mode,outcomeId});currentView=view;outcomeId=view.selected?.id||'';
     const body=el('div',null,'lv-map-content');body.append(header());
-    if(!view.outcomes.length)body.append(empty(view));else{body.append(filterControls(view));if(!view.totalCourses){const prompt=el('div',null,'lv-course-prompt');prompt.append(el('p','Add curriculum courses to begin mapping these outcomes.'),routeButton('Open Program map','plan'),button('Open course editor','map-add-course'));body.append(prompt);}body.append(selectedOutcome(view));}
+    if(!view.outcomes.length)body.append(empty(view));else{body.append(filterControls(view));if(!view.totalCourses){const prompt=el('div',null,'lv-course-prompt');prompt.append(el('p','Add curriculum courses to begin mapping these outcomes.'),routeButton('Open Program map','plan'),button('Open course editor','map-add-course'));body.append(prompt);}body.append(selectedOutcome(view));if(view.visibleCourses&&view.state.outcomes.length)body.append(alignmentSnapshot(view));}
     const actions=el('div',null,'lv-actions');if(view.outcomes.length)actions.append(button('Add program outcome','map-add-outcome'));actions.append(button('Full matrix','map-matrix'),button('Coverage counts','map-summary'));
     const more=details('map-tools','Course roles and map files');const tools=el('div',null,'lv-actions');tools.append(button('Edit course roles','map-add-course'),button('Export or restore map','map-save'));more.append(tools);
     const guide=global.AtlasProposalPedagogy;if(guide){more.append(el('p',guide.mapping.selfCheck,'lv-note'));const p=el('p',null,'lv-note'),a=el('a','Research and mapping principles');a.href='PEDAGOGY.md';a.target='_blank';a.rel='noopener noreferrer';p.append(a);more.append(p);}body.append(actions,more);

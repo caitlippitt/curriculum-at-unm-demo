@@ -154,7 +154,7 @@ async function run(){
    if(headingStyle)assert.deepEqual(state.headingStyle,headingStyle,'Primary headings share typography at '+width+'px');else headingStyle=state.headingStyle;
    if(view!=='home')assert(state.title.startsWith(label+' |'),'The document title agrees with the current view');
    assert(state.details.every(d=>d.exists&&d.open===false),'Optional choices start closed in '+label+': '+JSON.stringify(state.details));
-   assert.deepEqual(state.release,{data:'20261214-hierarchy-visuals-1',meta:'20261214-hierarchy-visuals-1',text:'Interface updated December 14, 2026'},'The visible release and document metadata agree');
+   assert.deepEqual(state.release,{data:'20261214-connected-atlas-1',meta:'20261214-connected-atlas-1',text:'Interface updated December 14, 2026'},'The visible release and document metadata agree');
    const projectView=view==='plan'||view==='reviewers';
    assert.deepEqual(state.projectPanel,{count:1,visible:projectView,view:view==='reviewers'?'hub-reviewers':'hub-plan',footer:view==='reviewers'?'review-project-footer':'design-project-footer',last:true,afterContent:projectView?true:null},'One set of project controls follows the content at the bottom of Design or Review');
    assert.equal(state.notice,'');assert.equal(state.options,false);assert.equal(state.exportVisible,projectView,'The complete project download is directly available at the bottom of Design and Review');
@@ -278,6 +278,7 @@ async function run(){
  await reveal('#review-visual-overview');
  await until(async()=>Number((await text('#review-visual-overview .pv-proposal strong')).replace(/,/g,''))===expectedKnown,'Review displays the current draft');
  assert.equal(Number((await text('#review-visual-overview .pv-baseline strong')).replace(/,/g,'')),baselineKnown,'Review retains the original baseline total');
+ assert(await browser(()=>{const n=document.getElementById('review-readiness-content');return n&&n.textContent.includes('Curriculum context')&&n.textContent.includes('Starting point')&&n.textContent.includes('not an approval');}),'Review preparation describes the baseline, working curriculum and approval boundary');
  assert(/1 unknown/.test(await text('#review-visual-overview .pv-proposal small')),'Review does not display an unknown credit value as known zero');
  assert.equal(await browser(()=>document.getElementById('review-recorded-work').open),false,'Recorded planning work is secondary to the comparison');
  await click('#review-recorded-work > summary',true);
@@ -317,6 +318,7 @@ async function run(){
  for(const [row,role,stageValue] of learningRows){await set('map-'+row.id+'-role',role,'change');await set('map-stage-'+row.id+'-'+inquiry.id,stageValue,'change');}
  await set('lv-outcome-select',inquiry.id,'change');
  await until(()=>browser(id=>document.querySelector('#learning-visual-overview .lv-lane[data-lv-stage="D"] .lv-course-card[data-lv-course="'+id+'"]'),demonstrated.id),'recorded demonstrate relationship appears');
+ assert(await browser(()=>{const root=document.querySelector('#learning-visual-overview .lv-alignment-snapshot');return Boolean(root&&root.querySelectorAll('.lv-alignment-table tbody tr').length>0&&root.querySelector('.lv-alignment-cell[aria-label*="Introduce"]'));}),'The learning snapshot maps actual authored course/outcome stages');
  const artifactField='map-artifact-'+demonstrated.id+'-'+inquiry.id;
  const beforeArtifactLink=await project();
  await click('#learning-visual-overview .lv-artifact-action[data-lv-section="'+artifactField+'"]',true);

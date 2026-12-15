@@ -295,3 +295,9 @@ html[data-review-ready="true"] #atlasLoadStatus{display:none}
 .atlas-course-area-track{height:7px;background:#e6eee8;border-radius:4px;overflow:hidden}
 .atlas-course-area-track i{display:block;height:100%;background:#619587;border-radius:4px}
 .atlas-course-area-summary>p{font-size:11px;line-height:1.5;color:#556c60;margin:8px 0 0}
+
+/* Published program interpretation is explicit and subordinate to the requirements. */
+.atlas-catalog-interpretation{border-top:1px solid #dce6de;margin:15px 0 0;padding:12px 0;max-width:88ch}
+.atlas-catalog-interpretation h3{font-size:17px;line-height:1.3;color:#275848;margin:0 0 7px}
+.atlas-catalog-interpretation p{font-size:13px;line-height:1.55;color:#51685e;margin:4px 0 8px}
+.atlas-catalog-interpretation a{font-size:13px;font-weight:650;color:#17645f;text-underline-offset:3px}
